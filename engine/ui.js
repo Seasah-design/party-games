@@ -1,0 +1,101 @@
+// Small helpers shared by the engine and the games.
+import S from "../strings.js";
+
+/**
+ * Builds an element: el("button.go", {onclick: start}, "ابدأ")
+ * Text always becomes a text node, so player names can never turn into HTML.
+ * Never use innerHTML in this project.
+ */
+export function el(spec, props, ...kids) {
+  if (props != null && (typeof props !== "object" || props instanceof Node || Array.isArray(props))) {
+    kids.unshift(props);
+    props = null;
+  }
+  const [tag, ...classes] = spec.split(".");
+  const node = document.createElement(tag);
+  if (classes.length) node.className = classes.join(" ");
+  const { value, ...rest } = props || {};
+  for (const [k, v] of Object.entries(rest)) {
+    if (v == null || v === false) continue;
+    if (k in node) node[k] = v;
+    else node.setAttribute(k, v === true ? "" : v);
+  }
+  node.append(...kids.flat().filter((k) => k != null && k !== false));
+  if (value !== undefined) node.value = value; // after the kids, for <select>
+  return node;
+}
+
+/** A player's name, kept apart from the text around it (Arabic next to Latin). */
+export const nameTag = (name) => el("b", el("bdi", name));
+
+// Control characters, invisible characters and direction overrides.
+const JUNK = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
+const MAX_NAME = 16;
+
+export function cleanName(text) {
+  if (typeof text !== "string") return "";
+  const clean = text.slice(0, 200).replace(JUNK, "").replace(/\s+/g, " ").trim();
+  return Array.from(clean).slice(0, MAX_NAME).join("").trim();
+}
+
+export const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+export function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Like confirm(), but without freezing the page: a frozen host sends no heartbeat. */
+export function ask(text) {
+  return new Promise((resolve) => {
+    const box = el("dialog", { onclose: () => { box.remove(); resolve(box.returnValue === "yes"); } },
+      el("p", text),
+      el("div.row",
+        el("button.go", { onclick: () => box.close("yes") }, S.common.yes),
+        el("button", { onclick: () => box.close("no") }, S.common.no)));
+    if (!box.showModal) { resolve(confirm(text)); return; } // old browsers
+    document.body.append(box);
+    box.showModal();
+  });
+}
+
+/** Fills every element that has data-t="path.in.strings". */
+export function fillStrings(root = document) {
+  root.querySelectorAll("[data-t]").forEach((node) => {
+    node.textContent = node.dataset.t.split(".").reduce((o, k) => o[k], S);
+  });
+}
+
+/** Storage that doesn't throw in private mode. */
+export const store = {
+  get(key, area = localStorage_()) {
+    try { return JSON.parse(area.getItem(key)); } catch (e) { return null; }
+  },
+  set(key, value, area = localStorage_()) {
+    try {
+      if (value == null) area.removeItem(key);
+      else area.setItem(key, JSON.stringify(value));
+    } catch (e) { /* not saved, fine */ }
+  },
+};
+function localStorage_() { try { return window.localStorage; } catch (e) { return null; } }
+export function session() { try { return window.sessionStorage; } catch (e) { return null; } }
+
+/** Keeps the screen on, where the browser supports it (needs https or localhost). */
+export function keepAwake() {
+  if (!("wakeLock" in navigator)) return;
+  let lock = null, asking = false;
+  const ask = async () => {
+    if (asking || document.visibilityState !== "visible" || (lock && !lock.released)) return;
+    asking = true;
+    try { lock = await navigator.wakeLock.request("screen"); } catch (e) { /* try at the next tap */ }
+    asking = false;
+  };
+  document.addEventListener("visibilitychange", ask);
+  document.addEventListener("click", ask);
+  ask();
+}

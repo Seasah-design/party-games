@@ -1,0 +1,227 @@
+// The big screen: players, names, kicking, choosing a game, and passing
+// messages between the phones and the running game. No game rules in here.
+import S from "../strings.js";
+import games from "../games/index.js";
+import { createRoom } from "./net.js";
+import { ask, cleanName, el, keepAwake } from "./ui.js";
+
+const MAX_PLAYERS = 20;
+const MAX_RECORDS = 60; // including people who left in the middle of a round
+const KEY_RE = /^[a-z0-9]{16,40}$/;
+
+export async function runHost(app) {
+  // `id` is public: other phones see it in the voting list. `key` is the secret
+  // that lets a phone come back as the same player, so it never leaves the host.
+  const players = new Map(); // id -> {id, key, typed, name, online, left}
+  const lastView = new Map(); // id -> JSON of the last view we sent
+  let nextId = 1;
+  let room = null;
+  let game = null;        // the chosen game module
+  let round = null;       // Set of player ids while a game is running
+  let leaving = false;
+
+  const present = () => [...players.values()].filter((p) => !p.left);
+  const online = () => present().filter((p) => p.online);
+
+  // ---------- screen ----------
+  const badge = el("span.badge", { hidden: true });
+  const errorLine = el("p.err", { role: "alert" });
+  const brokerLine = el("p.err", { role: "status" });
+  const body = el("main", el("p.stage", S.host.creating));
+  app.replaceChildren(
+    el("header.top", el("h2", S.host.title), badge, el("button", { onclick: exit }, S.common.exit)),
+    body, errorLine, brokerLine,
+  );
+  const showError = (text) => { errorLine.textContent = text || ""; };
+
+  async function exit() {
+    if (present().length && !(await ask(S.host.confirmExit))) return;
+    leaving = true;
+    if (room) room.close();
+    setTimeout(() => { location.href = "./"; }, room ? 450 : 0);
+  }
+  window.addEventListener("beforeunload", (e) => {
+    if (!leaving && present().length) { e.preventDefault(); e.returnValue = ""; }
+  });
+  window.addEventListener("pagehide", () => { if (room) room.broadcast({ t: "bye" }); });
+
+  // ---------- players ----------
+  function uniqueName(name, me) {
+    const taken = new Set(present().filter((p) => p !== me).map((p) => p.name));
+    let result = name;
+    for (let n = 2; taken.has(result); n++) {
+      const tail = ` ${n}`;
+      result = Array.from(name).slice(0, 16 - tail.length).join("").trim() + tail;
+    }
+    return result;
+  }
+
+  function onHello(msg) {
+    const typed = cleanName(msg.n);
+    if (!typed || typeof msg.k !== "string" || !KEY_RE.test(msg.k)) return { deny: "name" };
+    let p = [...players.values()].find((x) => x.key === msg.k);
+    if ((!p || p.left) && present().length >= MAX_PLAYERS) return { deny: "full" };
+    if (!p) {
+      if (players.size >= MAX_RECORDS) return { deny: "full" };
+      p = { id: `p${nextId++}`, key: msg.k, left: true };
+      players.set(p.id, p);
+    }
+    if (p.left || p.typed !== typed) {
+      p.typed = typed;
+      p.name = uniqueName(typed, p);
+    }
+    p.left = false;
+    return { id: p.id, hi: { name: p.name } };
+  }
+
+  function onPresence(id, isOnline) {
+    const p = players.get(id);
+    if (!p) return;
+    p.online = isOnline;
+    if (isOnline) lastView.delete(id); // a new connection needs its view again
+    refresh();
+  }
+
+  function remove(id, msg) {
+    const p = players.get(id);
+    if (!p) return;
+    p.left = true;
+    p.online = false;
+    // Someone in the round keeps their place, in case they come back.
+    if (!round || !round.has(id)) players.delete(id);
+    lastView.delete(id);
+    room.drop(id, msg);
+    refresh();
+  }
+
+  function onMessage(id, msg) {
+    if (msg.t === "leave") { remove(id); return; }
+    if (msg.t !== "g" || !round || !round.has(id)) return;
+    if (!msg.m || typeof msg.m !== "object" || Array.isArray(msg.m)) return;
+    game.onMessage(id, msg.m);
+    refresh();
+  }
+
+  // ---------- game ----------
+  const gameRoot = el("div");
+  const settingsRoot = el("div");
+
+  const api = {
+    root: gameRoot,
+    players: () => [...players.values()].map(({ id, name, online: on, left }) => ({ id, name, online: !!on && !left })),
+    refresh,
+    start,
+    toLobby,
+    error: showError,
+  };
+
+  function start() {
+    showError("");
+    const list = online().map(({ id, name }) => ({ id, name }));
+    if (list.length < game.minPlayers) { showError(S.host.needPlayers(game.minPlayers)); return; }
+    const problem = game.onStart(list, game.settings);
+    if (problem) { showError(problem); return; }
+    round = new Set(list.map((p) => p.id));
+    forgetLeavers();
+    body.replaceChildren(gameRoot);
+    badge.hidden = false;
+    refresh();
+    scrollTo(0, 0);
+  }
+
+  function forgetLeavers() {
+    for (const p of [...players.values()]) if (p.left) players.delete(p.id);
+  }
+
+  function toLobby() {
+    round = null;
+    forgetLeavers();
+    badge.hidden = true;
+    showError("");
+    drawLobby();
+    refresh();
+    scrollTo(0, 0);
+  }
+
+  // What one phone may see right now. Nothing else is ever sent to it.
+  function viewFor(id) {
+    if (!round) return { t: "view", g: null };
+    if (!round.has(id)) return { t: "view", g: null, wait: true };
+    return { t: "view", g: game.id, v: game.viewFor(id) };
+  }
+
+  function refresh() {
+    if (!room) return;
+    if (round) game.hostView(game.state, api);
+    else drawPlayers();
+    for (const p of online()) {
+      const view = viewFor(p.id);
+      const json = JSON.stringify(view);
+      if (lastView.get(p.id) !== json && room.send(p.id, view)) lastView.set(p.id, json);
+    }
+  }
+
+  // ---------- lobby screen ----------
+  const playersTitle = el("h3");
+  const chips = el("div.chips");
+  const startNote = el("span.note");
+  const startButton = el("button.go.huge", { onclick: start }, S.host.start);
+  const gameButtons = el("div.chips");
+
+  function drawPlayers() {
+    const list = present();
+    playersTitle.textContent = S.host.players(list.length);
+    chips.replaceChildren(...(list.length
+      ? list.map((p) => el(p.online ? "button.chip" : "button.chip.off", {
+        title: S.host.kick(p.name),
+        "aria-label": S.host.kick(p.name),
+        onclick: async () => { if (await ask(S.host.confirmKick(p.name))) remove(p.id, { t: "kick" }); },
+      }, el("bdi", p.name), " ×"))
+      : [el("span.note", S.host.nobody)]));
+    const missing = !game || online().length < game.minPlayers;
+    startButton.disabled = missing;
+    startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : "";
+  }
+
+  function drawLobby() {
+    const address = (location.host + location.pathname).replace(/\/host(\.html)?$/, "");
+    body.replaceChildren(el("div.lobby",
+      el("section",
+        el("p.lead", S.host.howToJoin),
+        el("p.address", el("bdi", { dir: "ltr" }, address)),
+        el("div.code", { dir: "ltr" }, room.code),
+        playersTitle, chips,
+        el("div.row.actions", startButton, startNote)),
+      el("section.panel",
+        el("h3", S.host.chooseGame), gameButtons,
+        settingsRoot)));
+  }
+
+  async function choose(entry) {
+    game = (await entry.host()).default;
+    gameButtons.replaceChildren(...games.map((g) => el(g === entry ? "button.chip.on" : "button.chip", {
+      "aria-pressed": String(g === entry),
+      onclick: () => choose(g),
+    }, g.name)));
+    settingsRoot.replaceChildren(...(game.settingsView ? [game.settingsView(game.settings, api)].flat() : []));
+    drawPlayers();
+  }
+
+  // ---------- go ----------
+  keepAwake();
+  try {
+    room = await createRoom({
+      onHello, onPresence, onMessage,
+      onBroker: (ok) => { brokerLine.textContent = ok ? "" : S.host.brokerLost; },
+    });
+  } catch (e) {
+    body.replaceChildren(
+      el("p.lead", e.type === "browser-incompatible" ? S.errors.browser : S.host.failed),
+      el("button.go", { onclick: () => location.reload() }, S.common.retry),
+    );
+    return;
+  }
+  badge.append(S.host.code, " ", el("bdi", { dir: "ltr" }, room.code));
+  drawLobby();
+  await choose(games[0]);
+}
