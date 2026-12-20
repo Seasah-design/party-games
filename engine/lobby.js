@@ -3,8 +3,9 @@
 import S from "../strings.js";
 import games from "../games/index.js";
 import { createRoom } from "./net.js";
+import { qrCode } from "./qr.js";
 import { art, cardFace, findGame, setTheme } from "./theme.js";
-import { ask, cleanName, el, keepAwake } from "./ui.js";
+import { ask, cleanName, el, keepAwake, keepCopy } from "./ui.js";
 
 const MAX_PLAYERS = 20;
 const MAX_RECORDS = 60; // including people who left in the middle of a round
@@ -74,7 +75,7 @@ export async function runHost(app) {
       p.name = uniqueName(typed, p);
     }
     p.left = false;
-    return { id: p.id, hi: { name: p.name } };
+    return { id: p.id, hi: { name: p.name, now: Date.now() } };
   }
 
   function onPresence(id, isOnline) {
@@ -82,6 +83,10 @@ export async function runHost(app) {
     if (!p) return;
     p.online = isOnline;
     if (isOnline) lastView.delete(id); // a new connection needs its view again
+    if (isOnline && round && !round.has(id) && game.onJoin) { // some games let people in halfway
+      game.onJoin({ id, name: p.name });
+      round.add(id);
+    }
     refresh();
   }
 
@@ -101,8 +106,7 @@ export async function runHost(app) {
     if (msg.t === "leave") { remove(id); return; }
     if (msg.t !== "g" || !round || !round.has(id)) return;
     if (!msg.m || typeof msg.m !== "object" || Array.isArray(msg.m)) return;
-    game.onMessage(id, msg.m);
-    refresh();
+    if (game.onMessage(id, msg.m) !== false) refresh(); // false: nothing changed
   }
 
   // ---------- game ----------
@@ -110,11 +114,12 @@ export async function runHost(app) {
 
   const api = {
     root: gameRoot,
-    players: () => [...players.values()].map(({ id, name, online: on, left }) => ({ id, name, online: !!on && !left })),
+    players: () => [...players.values()].map(({ id, name, online: on, left }) => ({ id, name, online: !!on && !left, left: !!left })),
     refresh,
     start,
     toLobby,
     error: showError,
+    joinInfo,
   };
 
   function start() {
@@ -185,16 +190,24 @@ export async function runHost(app) {
     startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : "";
   }
 
-  function drawLobby() {
+  /** How to get in: the address, the QR code and the letters. */
+  function joinInfo() {
     const address = (location.host + location.pathname).replace(/\/host(\.html)?$/, "");
+    const link = new URL(`play.html#${room.code}`, location.href).href;
+    return el("div.joinInfo",
+      el("p.lead", S.host.howToJoin),
+      el("p.address", el("bdi", { dir: "ltr" }, address)),
+      el("div.codes", el("div.code", { dir: "ltr" }, room.code), qrCode(link, S.host.qr)));
+  }
+
+  function drawLobby() {
     title.textContent = entry ? entry.name : S.host.title;
-    body.replaceChildren(el("div.lobby",
+    body.replaceChildren(el(entry ? "div.lobby" : "div.lobby.choosing",
       el("section",
-        el("p.lead", S.host.howToJoin),
-        el("p.address", el("bdi", { dir: "ltr" }, address)),
-        el("div.code", { dir: "ltr" }, room.code),
+        joinInfo(),
         playersTitle, chips,
-        entry && el("div.row.actions", startButton, startNote)),
+        entry && el("div.row.actions", startButton,
+          el("button.huge", { onclick: () => choose(null) }, S.host.otherGame), startNote)),
       entry ? setup() : el("section",
         el("h2", S.host.chooseGame),
         el("div.games.actions", games.map((g) =>
@@ -204,8 +217,7 @@ export async function runHost(app) {
 
   const setup = () => el("section.panel",
     el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules))),
-    game.settingsView && game.settingsView(game.settings, api),
-    el("button.actions", { onclick: () => choose(null) }, S.host.otherGame));
+    game.settingsView && game.settingsView(game.settings, api));
 
   /** Picks a game, or goes back to the cards with null. */
   async function choose(next) {
@@ -222,6 +234,7 @@ export async function runHost(app) {
 
   // ---------- go ----------
   keepAwake();
+  keepCopy();
   try {
     room = await createRoom({
       onHello, onPresence, onMessage,

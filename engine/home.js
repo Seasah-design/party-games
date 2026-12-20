@@ -2,9 +2,9 @@
 import S from "../strings.js";
 import games from "../games/index.js";
 import { cardFace, findGame, setTheme } from "./theme.js";
-import { el, keepAwake } from "./ui.js";
+import { el, keepAwake, keepCopy } from "./ui.js";
 
-const LOCAL = "#local-"; // index.html#local-<game id>: the game on one phone
+const LOCAL = "#local-"; // index.html#local-<game id>: the game without a room
 
 export function runHome(app) {
   const menu = el("main",
@@ -19,25 +19,29 @@ export function runHome(app) {
       cardFace(g),
       el("div.row",
         el("a.button.go", { href: `host.html#${g.id}` }, S.home.host),
-        g.local && el("a.button", { href: LOCAL + g.id }, S.home.local))))));
+        g.local && el("a.button", { href: LOCAL + g.id }, g.localName || S.home.local))))));
 
-  const running = new Map(); // game id -> its one-phone screen, kept while the page is open
+  const running = new Map(); // #local-... -> its screen, kept while the page is open
 
   async function route() {
-    const game = location.hash.startsWith(LOCAL) && findGame(location.hash.slice(LOCAL.length));
+    const { hash } = location;
+    const [id, part] = hash.startsWith(LOCAL) ? hash.slice(LOCAL.length).split("/") : [];
+    const game = findGame(id); // "part" is for games with a second window
     const local = game && game.local;
     setTheme(local ? game : null);
+    app.classList.toggle("host", !!local && !!game.wide); // made for a big screen
     if (!local) { app.replaceChildren(menu); scrollTo(0, 0); return; }
-    if (!running.has(game.id)) {
+    if (!running.has(hash)) {
       const body = el("div");
-      running.set(game.id, el("main.phone",
-        el("header.top", el("h2", game.name), el("a.button", { href: "#" }, S.common.back)), body));
+      const header = el("header.top", el("h2", game.name), el("a.button", { href: "#" }, S.common.back));
+      running.set(hash, game.wide ? [header, el("main", body)] : [el("main.phone", header, body)]);
       keepAwake();
-      (await game.local()).runLocal(body);
+      (await game.local()).runLocal(body, part);
     }
-    if (location.hash === LOCAL + game.id) app.replaceChildren(running.get(game.id));
+    if (location.hash === hash) app.replaceChildren(...running.get(hash));
     scrollTo(0, 0);
   }
+  keepCopy();
   window.addEventListener("hashchange", route);
   route();
 }

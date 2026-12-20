@@ -14,12 +14,16 @@ const key = myKey();
 
 export function runPhone(app) {
   keepAwake();
+  const linked = location.hash.slice(1).toUpperCase(); // play.html#ABCD, from the QR code
+  const valid = (r) => r && isCode(r.code) && cleanName(r.name) && (!isCode(linked) || linked === r.code);
   const active = store.get("party-active", session()); // set while in a room
-  if (active && isCode(active.code) && cleanName(active.name)) play(active.code, cleanName(active.name), true);
-  else form();
+  const last = store.get("party-room");                // the same, but it survives closing the browser
+  if (valid(active)) play(active.code, cleanName(active.name), true);
+  else if (isCode(linked) && valid(last)) play(linked, cleanName(last.name), true);
+  else form("", isCode(linked) ? linked : valid(last) ? last.code : "");
+  window.addEventListener("hashchange", () => location.reload()); // another QR code in the same tab
 
   function form(error = "", code = "") {
-    store.set("party-active", null, session());
     setTheme(null);
     const codeInput = el("input.codeInput", {
       id: "code", maxLength: 4, dir: "ltr", lang: "en", value: code, autocomplete: "off",
@@ -49,6 +53,7 @@ export function runPhone(app) {
   }
 
   function play(code, name, resume) {
+    let ahead = 0; // how far the host's clock is ahead of this one
     let view = null;
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
@@ -62,13 +67,22 @@ export function runPhone(app) {
       key, name, resume,
       onStatus(status) {
         banner.hidden = status === "online";
-        if (status === "online") store.set("party-active", { code, name }, session());
+        if (status !== "online") return;
+        store.set("party-active", { code, name }, session());
+        store.set("party-room", { code, name });
       },
       onMessage(msg) {
-        if (msg.t === "hi") title.replaceChildren(el("bdi", msg.name));
+        if (msg.t === "hi") {
+          title.replaceChildren(el("bdi", msg.name));
+          if (Number.isFinite(msg.now)) ahead = msg.now - Date.now();
+        }
         if (msg.t === "view") { view = msg; draw(); }
       },
-      onEnd(reason) { form(reason === "leave" ? "" : S.errors[reason] || S.errors.network, reason === "notfound" ? "" : code); },
+      onEnd(reason) {
+        store.set("party-active", null, session());
+        store.set("party-room", null);
+        form(reason === "leave" ? "" : S.errors[reason] || S.errors.network, reason === "notfound" ? "" : code);
+      },
     });
 
     async function draw() {
@@ -84,7 +98,7 @@ export function runPhone(app) {
       if (!entry) { body.replaceChildren(message(S.play.oldPage, "")); return; }
       const game = (await entry.player()).default;
       if (turn !== drawn) return;
-      game.playerView(view.v, { root: body, send: (m) => net.send({ t: "g", m }) });
+      game.playerView(view.v, { root: body, send: (m) => net.send({ t: "g", m }), now: () => Date.now() + ahead });
     }
   }
 

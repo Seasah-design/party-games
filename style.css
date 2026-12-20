@@ -59,6 +59,7 @@ label { font-weight: 800; }
 .note { font-size: .9rem; color: var(--mute); margin: .4rem 0; }
 .lead { font-size: 1.2rem; margin: 0 0 .5rem; }
 .err { margin: 1rem 0 0; }
+.err:empty { margin: 0; }
 .err:not(:empty), .banner { background: #c9243c; color: #fff; font-weight: 800; border-radius: 12px; padding: 8px 14px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 1rem; }
 .top h2 { overflow-wrap: anywhere; }
@@ -98,16 +99,24 @@ button.gameCard:hover { transform: translateY(-4px); }
 .hero .row { justify-content: center; margin-top: 1.2rem; }
 
 /* ---------- big screen: everything scales with the window ---------- */
-.host { max-width: 1700px; padding-inline: 3vw; }
+.host { max-width: 66rem; padding-inline: 3vw; padding-bottom: 20px; }
 @media (min-width: 900px) { html:has(.host) { font-size: clamp(18px, 1.55vw, 40px); } }
 .lobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; }
-@media (max-width: 899px) { .lobby { grid-template-columns: 1fr; } }
+.lobby.choosing { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.lobby .games { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.lobby .gameCard { padding-bottom: 14px; }
+.lobby .gameCard .art { width: 50%; max-width: 6.5rem; }
+@media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
 .address { font-size: 1.5rem; font-weight: 800; margin: 0 0 .6rem; overflow-wrap: anywhere; }
 .code {
   display: inline-block; padding: .1em .25em 0 .37em; margin-bottom: 1.2rem;
   font: 400 clamp(64px, 7rem, 22vw)/1.1 Lalezar, sans-serif; letter-spacing: .12em;
   background: var(--ink); color: var(--bg); border-radius: 24px;
 }
+.codes { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1.2rem; }
+.codes .code { margin: 0; font-size: clamp(56px, 3.7rem, 18vw); letter-spacing: .08em; padding-inline: .3em .22em; }
+@media (min-width: 900px) { .lobby .codes { flex-wrap: nowrap; gap: .8rem; } .lobby .qr { flex: none; width: 8.6rem; } }
+.qr { width: 9rem; background: #fff; fill: #000; border-radius: 14px; }
 .badge { font-family: Lalezar, sans-serif; font-size: 1.6rem; margin-inline-start: auto; }
 .huge { font-size: 1.3rem; padding: .4em 1.4em; }
 .stage { font-size: clamp(44px, 5rem, 18vw); margin: .3rem 0 1rem; }
@@ -119,7 +128,9 @@ button.gameCard:hover { transform: translateY(-4px); }
 fieldset { border: 0; padding: 0; margin: 1rem 0 0; }
 legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .field { display: block; margin-top: 1rem; }
-.host .actions { margin-top: 1.4rem; }
+.host .actions { margin-top: 1.1rem; }
+.lobby .joinInfo + h3 ~ .chips { max-height: 9.5rem; overflow: auto; gap: 8px; } /* the start button stays in view */
+.lobby .joinInfo + h3 ~ .chips .chip { min-height: 42px; padding: 2px 12px; font-size: 1.05rem; }
 
 /* ---------- phone ---------- */
 .phone { max-width: 460px; margin: 0 auto; }

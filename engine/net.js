@@ -5,7 +5,7 @@
 // Every message is a JSON string: {t: "type", ...}
 //
 //   phone -> host   hello {k: secret key, n: name}   hb   leave   g {m: game message}
-//   host -> phone   hi {name}   no {r: reason}   hb   view {...}   kick   bye   old
+//   host -> phone   hi {name, now: host's clock}   no {r: reason}   hb   view {...}   kick   bye   old
 
 // Change PREFIX if you copy this site, so that your rooms never mix with ours.
 const PREFIX = "ahlan-party-7q3k";
@@ -36,7 +36,7 @@ const HOST_DROP = 40000;      // host closes a dead connection after this long
 const JOIN_TIMEOUT = 15000;
 const GIVE_UP = 90000;        // phone stops looking for a room that is gone
 const MAX_MESSAGE = 2000;     // characters, phone -> host
-const MAX_PER_SECOND = 20;    // messages, phone -> host
+const MAX_PER_SECOND = 40;    // messages, phone -> host (a drawing sends about 22)
 const MAX_CONNECTIONS = 60;
 
 export const isCode = (code) => CODE_RE.test(code);

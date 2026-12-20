@@ -20,7 +20,7 @@ export function el(spec, props, ...kids) {
     if (k in node) node[k] = v;
     else node.setAttribute(k, v === true ? "" : v);
   }
-  node.append(...kids.flat().filter((k) => k != null && k !== false));
+  node.append(...kids.flat(Infinity).filter((k) => k != null && k !== false));
   if (value !== undefined) node.value = value; // after the kids, for <select>
   return node;
 }
@@ -78,6 +78,11 @@ export const store = {
 };
 function localStorage_() { try { return window.localStorage; } catch (e) { return null; } }
 export function session() { try { return window.sessionStorage; } catch (e) { return null; } }
+
+/** Saves a copy of the site on this computer, for when the internet fails: see sw.js. */
+export function keepCopy() {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { /* no copy, fine */ });
+}
 
 /** Keeps the screen on, where the browser supports it (needs https or localhost). */
 export function keepAwake() {

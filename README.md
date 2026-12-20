@@ -1,11 +1,12 @@
 # Arabic party games
 
-A small Jackbox-style site. One big screen opens a room and shows a 4-letter code; everyone joins from their phone's browser. No app, no accounts, no server of our own.
+A small Jackbox-style site. One big screen opens a room and shows a 4-letter code and a QR code; everyone joins from their phone's browser. No app, no accounts, no server of our own.
 
 The games:
 
 - **من المندسّ؟** (find the imposter), 3 players or more. It can also be played on one phone, passed around.
 - **أغلق الصندوق** (Shut the Box), 2 players or more. Roll two dice on your turn, then shut their total or the number on each die. The first to shut 1 to 9 wins.
+- **ارسم وخمّن** (Draw and Guess), 3 players or more, in teams or everyone alone. Roll the die, move along a winding street with obstacles, and draw the secret word before the time is up, on a real board or on the phone. Only the drawer's phone gets the word. It can also be played without phones (see below).
 
 ## Run it on your computer
 
@@ -32,6 +33,15 @@ Real phones on the same Wi-Fi can use `http://<your computer's IP address>:8000`
 
 To change something later, upload the changed file again the same way. It can take up to 10 minutes before everyone sees the new version.
 
+## Draw and Guess without phones
+
+The backup for when the Wi-Fi fails: the "بلا هواتف" button on the game's card.
+
+- **One screen:** the drawer holds a button (or the W key) to see the word while the others look away.
+- **Two windows:** the laptop shows the drawer's window, the TV shows the game. Set Windows to *extend* the desktop (Windows key + P).
+
+The space bar presses the main button. The computer keeps a copy of the site after the first visit, so this mode also opens without internet. Open it once at home before you go.
+
 ## Add words
 
 Open `games/imposter/words.js`. Each line is a word and the hint the imposter gets:
@@ -40,9 +50,19 @@ Open `games/imposter/words.js`. Each line is a word and the hint the imposter ge
 ["فلافل", "مقلي"],
 ```
 
-Add lines to a category, or add a whole new category in the same form. It appears in the settings by itself. Words and hints are in Levantine Arabic; all other text is in Modern Standard Arabic, in `strings.js`.
+Add lines to a category, or add a whole new category in the same form. It appears in the settings by itself.
+
+Draw and Guess has its words in `games/draw/words.js`, by category and level. They can also be changed on the big screen with the "الكلمات" button; those changes stay in that browser. The jokes, funny rules and awards are in `games/draw/fun.js`.
+
+Words and hints are in Levantine Arabic; all other text is in Modern Standard Arabic, in `strings.js`.
 
 A word is not repeated until its category has run out. The browser remembers this between visits.
+
+### Pictures and explanations
+
+"شو يعني؟" shows a short text, and often a picture, from `games/draw/hints.json`. That file ships with the game, so a round never waits for the internet. The pictures come from Arabic Wikipedia and Wikimedia Commons, and the author and licence are shown under each one. The "الصور" button lets the host look through them and hide any.
+
+Words added in the editor are looked up on Arabic Wikipedia once, when the game is chosen, and then remembered. Without an article, the word's own hint is shown.
 
 ## Add a game
 
@@ -68,6 +88,7 @@ export default {
   onMessage(playerId, msg),      // from a phone: check everything in it!
   viewFor(playerId),             // what this phone may see right now (plain JSON)
   hostView(state, api),          // draw into api.root; runs after every change
+  onJoin(player),                // optional: lets people in while the game runs
 }
 ```
 
@@ -79,12 +100,16 @@ export default {
 }
 ```
 
-On the host, `api` has `root`, `players()`, `refresh()` (call it after changing the state), `start()` (new round), `toLobby()` and `error(text)`.
+`api.now()` on the phone is the big screen's clock, for timers. If `onMessage` returns `false`, nothing is drawn or sent again.
+
+On the host, `api` has `root`, `players()`, `refresh()` (call it after changing the state), `start()` (new round), `toLobby()`, `error(text)` and `joinInfo()` (the address, code and QR code).
 
 Two rules:
 
 - Put only what that player may know in `viewFor`. Anything in it can be read by a curious player.
 - Build elements with `el()` from `engine/ui.js`, never with `innerHTML`.
+
+A game can also have a version without a room: `local.js` with `runLocal(root, part)`, and `local` in `games/index.js`. Add `wide: true` if it is made for a big screen.
 
 `onMessage` and `viewFor` are only called for players in the current round. Others see a "wait for the next round" screen.
 
@@ -97,6 +122,8 @@ Two rules:
 | `engine/lobby.js` | the big screen's lobby, players and messages |
 | `engine/phone.js` | the phone's join form and reconnecting |
 | `engine/home.js` | the menu |
+| `engine/qr.js` | draws the QR code |
+| `sw.js` | keeps a copy of the site for when the internet fails; list new files here |
 | `engine/theme.js` | switching themes, game cards |
 | `engine/ui.js` | shared helpers |
 | `style.css` | shared styles and the lobby's theme |
@@ -104,13 +131,21 @@ Two rules:
 | `games/imposter/deck.js` | draws words without repeating |
 | `games/imposter/local.js` | the one-phone mode |
 | `games/shutbox/parts.js` | dice and boxes, for both screens |
+| `games/draw/rules.js` | Draw and Guess: turns, board and awards |
+| `games/draw/board.js` | the winding street, and where its obstacles are |
+| `games/draw/host.js`, `player.js`, `local.js` | its big screen, phone, and mode without phones |
+| `games/draw/ink.js` | drawing, and sending it to the big screen |
+| `games/draw/words.js`, `deck.js` | the words, and drawing them without repeating |
+| `games/draw/fun.js` | jokes, funny rules and awards |
+| `games/draw/hints.json`, `hints.js` | pictures and explanations |
 
 ## Known limits
 
+- The big screen's browser is the server, so that computer knows the secret word. It only shows it while someone holds the button, and only sends it to the drawer's phone.
 - If the host tab closes or the laptop sleeps, the game ends.
 - Some networks (work, school, hotels, some mobile operators) block direct connections between devices. The phone then says it could not reach the big screen; switching between Wi-Fi and mobile data often helps. The usual cure is a TURN relay server, which this version does not have. The place to add one is marked in `engine/net.js`.
 - Rooms are found through the free public PeerJS server. If it is down, nobody can join, but a running game continues.
-- The one-phone mode needs the internet to open the page, but not to play.
+- The modes without a room work without internet, but only on a device that has opened the site before. Rooms always need the internet.
 - Keeping the screen awake needs `https` or `localhost`, so it does not work over a plain `http://192.168…` address.
 
 ## Test log
@@ -119,5 +154,6 @@ Two rules:
 |---|---|---|---|
 | 2026-12-20 | Chromium, Windows | 5 simulated phones on the same computer, public PeerJS server | Works: full round, late joiner, reload, reconnect, kick, leave |
 | 2026-12-20 | Chromium, Windows | 3 simulated phones, Shut the Box | Works: full game, reload, dropout and skip |
+| 2026-12-20 | Chromium, Windows | 4 to 5 simulated phones, Draw and Guess | Works: teams 2v2 and 2v3, solo, late joiner, drawing on the phone (25 to 50 ms), reconnect while drawing, awards, two windows, no internet |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

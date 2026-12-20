@@ -1,6 +1,6 @@
 // Every game on the site, in the order the cards appear.
 // The host loads host.js, phones load player.js. `local` is optional: a version
-// for one phone. Each game's look is in its style.css, listed in styles.css.
+// for one phone, or for a big screen without phones (`wide`). Each game's look is in its style.css, listed in styles.css.
 import S from "../strings.js";
 
 export default [
@@ -18,5 +18,15 @@ export default [
     art: "games/shutbox/art.svg",
     host: () => import("./shutbox/host.js"),
     player: () => import("./shutbox/player.js"),
+  },
+  {
+    id: "draw",
+    ...S.draw.card,
+    art: "games/draw/art.svg",
+    host: () => import("./draw/host.js"),
+    player: () => import("./draw/player.js"),
+    local: () => import("./draw/local.js"),
+    localName: S.draw.local,
+    wide: true,
   },
 ];
