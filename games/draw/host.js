@@ -21,6 +21,10 @@ let manual = false;  // the host wants to judge from this screen
 let frame = null;    // what is on the screen: {root, parts: {name: {node, key}}}
 let sheet = null;    // the running drawing: {key, ink, pad}
 
+// Alone, the piece and the drawer are the same person, except at the end of playing together.
+const namesDrawer = (st) => !st.solo || rules.player(st.drawer).team !== st.turn;
+const allNames = (st) => st.teams.map((t) => t.name).join(" + ");
+const score = (st) => `${S.turns(st.no)}${st.record ? ` · ${S.record}` : st.best ? ` · ${S.best(st.best)}` : ""}`;
 const turnKey = (st) => `${st.id}.${st.no}`;
 const limits = (st) => { const { oneColor, noEraser } = TWISTS[st.twist] || {}; return { oneColor, noEraser }; };
 const twistText = (st) => (st.twist == null ? null : TWISTS[st.twist].text);
@@ -30,6 +34,7 @@ const game = {
   minPlayers: 2,
   settings: {
     solo: false,
+    together: true, // only when two people play
     teams: [0, 1].map((i) => ({ name: S.teamNames[i], color: rules.TEAM_COLORS[i] })),
     length: 40,
     seconds: 60,
@@ -71,17 +76,18 @@ const game = {
     }
     if (st.phase === "won") {
       const t = st.teams[st.winner];
+      if (st.together) return { ...view, together: true, name: allNames(st), color: t.color, mine: true, score: score(st) };
       return { ...view, name: t.name, color: t.color, mine: me.team === st.winner };
     }
     const isDrawer = playerId === st.drawer;
     const team = st.teams[st.turn];
     Object.assign(view, {
-      isDrawer, mine: me.team === st.turn, team: { name: team.name, color: team.color }, drawer: rules.player(st.drawer).name,
+      isDrawer, mine: me.team === st.turn, named: namesDrawer(st), team: { name: team.name, color: team.color }, drawer: rules.player(st.drawer).name,
     });
     if (["roll", "rolling", "moving"].includes(st.phase)) return view;
     Object.assign(view, { cat: st.cat, level: st.level, twist: twistText(st) });
     if (st.phase === "draw") Object.assign(view, { end: st.end, time: st.time, over: st.over });
-    if (st.phase === "result") return { ...view, word: st.word, ok: st.ok, text: st.text, guesser: st.guesser };
+    if (st.phase === "result") return { ...view, word: st.word, ok: st.ok, text: st.text, guesser: st.guesser, lost: st.lost };
     if (isDrawer) {
       view.word = st.word;
       view.pad = st.pad === "phone";
@@ -163,9 +169,12 @@ const onPaper = (st) => !!st.pad && ["draw", "who", "result"].includes(st.phase)
 
 const PARTS = {
   pick: {
-    key: (st) => [st.solo, st.teams, st.players.map((p) => [p.name, p.team, p.color, rules.isOnline(p.id)]), rules.here().length],
+    key: (st) => [st.solo, st.together, st.teams, st.players.map((p) => [p.name, p.team, p.color, rules.isOnline(p.id)]), rules.here().length],
     draw(st) {
-      const problem = rules.notReady();
+      const problem = rules.notReady(), pair = rules.isPair();
+      const way = (label, on) => el(st.together === on ? "button.chip.on" : "button.chip", {
+        "aria-pressed": String(st.together === on), onclick: () => { game.settings.together = on; press({ t: "together", on }); },
+      }, label);
       const chip = (p) => el(rules.isOnline(p.id) ? "button.chip" : "button.chip.off",
         { onclick: () => { rules.moveOn(p.id); api.refresh(); } }, st.solo && dot(p.color), el("bdi", p.name));
       return el("div.pick",
@@ -174,10 +183,12 @@ const PARTS = {
           : el("div.teamCards", st.teams.map((t, i) => el("section.teamCard", { style: `--team:${t.color}` },
             el("h3", el("bdi", t.name)),
             el("div.chips", rules.here().filter((p) => p.team === i).map(chip))))),
+        pair && el("div.chips", way(S.together, true), way(S.rivals, false)),
+        pair && el("p.lead.center", st.together ? S.togetherHelp : S.rivalsHelp),
         el("div.row",
           el("button.go.huge.primary", { disabled: !!problem, onclick: () => press({ t: "begin" }) }, S.begin),
           el("button.huge", { onclick: leave }, strings.common.back),
-          el("span.note", problem || (st.few ? S.fewPeople : api.hasDrawerWindow ? "" : S.tapNames))));
+          el("span.note", problem || (st.few && !pair ? S.fewPeople : api.hasDrawerWindow ? "" : S.tapNames))));
     },
   },
 
@@ -222,8 +233,9 @@ const PARTS = {
       confetti(120);
       const t = st.teams[st.winner];
       return el("div.award",
-        el("div.awardTitle", S.congrats),
-        el("div.awardName", dot(t.color), " ", el("bdi", t.name)),
+        el("div.awardTitle", st.together ? S.arrivedTogether : S.congrats),
+        el("div.awardName", st.together ? el("bdi", allNames(st)) : [dot(t.color), " ", el("bdi", t.name)]),
+        st.together && el("p.lead", score(st)),
         el("div.row",
           el("button.go.huge.primary", { onclick: () => api.start() }, S.again),
           el("button.huge", { onclick: leave }, strings.common.toLobby)));
@@ -235,7 +247,7 @@ function title(st) {
   const t = st.teams[st.turn];
   return el("header.turnOf",
     el("h2", dot(t.color), " ", S.turnOf, " ", el("bdi", t.name)),
-    !st.solo && el("p.note", "✎ ", S.draws, " ", nameTag(rules.player(st.drawer).name)));
+    namesDrawer(st) && el("p.note", "✎ ", S.draws, " ", nameTag(rules.player(st.drawer).name)));
 }
 
 const button = (spec, label, msg) => el(`button${spec}`, { onclick: () => press(msg) }, label);
@@ -255,7 +267,7 @@ function peekButton(st) {
 }
 
 const SIDES = {
-  roll: (st) => [dice(st.roll), button(".go.huge.primary", S.roll, { t: "roll" })],
+  roll: (st) => [dice(st.roll), button(".go.huge.primary", S.roll, { t: "roll" }), st.together && el("p.note", score(st))],
   rolling: (st) => [dice(st.roll, true)],
   moving: (st) => [dice(st.roll), st.slip && el("div.stage.slip", S.stepBack)],
   card: (st) => [
@@ -289,7 +301,8 @@ const SIDES = {
     el("p.note", S.wordWas),
     el("div.word", st.word),
     el(st.ok ? "p.cheer" : "p.cheer.sad", st.text),
-    st.ok ? el("p.lead", S.guessedBy, " ", nameTag(st.guesser), st.extra && [" · ", S.extra]) : el("p.lead", S.goesBack),
+    st.ok ? el("p.lead", S.guessedBy, " ", nameTag(st.guesser), st.extra && [" · ", S.extra]) : el("p.lead", st.lost ? S.bothLose : S.goesBack),
+    st.ok && st.together && st.teams[st.turn].pos === st.length - 1 && st.teams.some((t) => t.pos < st.length - 1) && el("p.lead", S.oneArrived),
     button(".go.huge.primary", S.next, { t: "next" }),
   ].flat(),
 };

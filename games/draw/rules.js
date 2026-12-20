@@ -1,7 +1,7 @@
 // ارسم وخمّن - the rules. Runs on the big screen only and draws nothing: host.js
 // does that. The whole state is plain JSON, so it can be saved and restored.
 import strings from "../../strings.js";
-import { pick } from "../../engine/ui.js";
+import { pick, store } from "../../engine/ui.js";
 import { squareColor, squareKind } from "./board.js";
 import { takeWord } from "./deck.js";
 import { AWARDS, GUESSED, NOBODY, TWISTS } from "./fun.js";
@@ -14,6 +14,7 @@ const GRACE = 20000;      // after the time is up, before it counts as "nobody"
 const AWARD_TIME = 8000;  // each award stays this long
 const MIN_DRAWINGS = 2;   // to get a drawing award
 const MIN_FOR_TEAMS = 4;  // two teams of two; fewer people play alone
+const BEST = "party-draw-best"; // {board length: fewest turns}, for two people playing together
 
 export const TEAM_COLORS = [
   "#ef3b84", "#2e8bff", "#1fbf66", "#ff7a1a", "#8a4bff", "#00b3b3", "#ffc629", "#a0522d", "#ff66c4", "#5ad1ff",
@@ -26,7 +27,8 @@ export const TEAM_COLORS = [
 //   teams: [{name, color, pos}], turn (index in teams), drawer (player id),
 //   roll, prev, slip (stepping back), cat, level, word, note, twist, asked (the hint was opened),
 //   pad (drawing on the phone), end, time, over (time is up), left, secs,
-//   ok, text, extra, winner (index in teams), awards, shown }
+//   ok, text, extra, lost (the guesser stepped back too), winner (index in teams), awards, shown,
+//   together (two people against the board: everyone must arrive), best (fewest turns before), record }
 // phase: pick > roll > rolling > moving > card > draw > who > result > ... > award > won
 let st = null;
 let before = null; // the previous game: people keep their team or colour
@@ -62,7 +64,7 @@ export function newGame(players, settings, hostApi) {
   const solo = settings.solo || few;
   st = {
     id: Date.now().toString(36), phase: "pick", no: 0, shown: 0, winner: null,
-    solo, few, length: settings.length, seconds: settings.seconds,
+    solo, few, together: settings.together, length: settings.length, seconds: settings.seconds,
     players: [],
     teams: solo ? [] : settings.teams.map((t) => ({ name: t.name, color: t.color, pos: 0 })),
   };
@@ -125,8 +127,13 @@ export function notReady() {
   return st.teams.some((_, i) => members(i).filter((p) => !hasLeft(p.id)).length < 2) ? S.teamNeeds : "";
 }
 
+/** Two people alone can play together or against each other. */
+export const isPair = () => st.solo && here().length === 2;
+
 function begin() {
   if (notReady()) return;
+  st.together = isPair() && st.together;
+  st.best = st.together ? (store.get(BEST) || {})[st.length] || null : null;
   st.players = here();
   if (st.solo) {
     st.teams = st.players.map((p) => ({ name: p.name, color: p.color, pos: 0 }));
@@ -139,22 +146,36 @@ function begin() {
 
 /** Who has drawn least, so that everyone in the team takes turns. */
 function chooseDrawer(except) {
-  const all = members(st.turn);
+  const all = st.together ? st.players : members(st.turn);
   const able = all.filter((p) => isOnline(p.id) && p.id !== except);
   const from = able.length ? able : all;
   return from.reduce((a, b) => (b.turns < a.turns ? b : a)).id;
 }
 
-function startTurn(team) {
+function startTurn(team, drawer) {
   st.turn = team;
   st.no++;
   Object.assign(st, {
-    phase: "roll", drawer: chooseDrawer(), roll: st.roll || 6, word: "", note: "", twist: null, asked: false, slip: false,
-    pad: "", over: false, ok: null, text: "", extra: false,
+    phase: "roll", drawer: drawer || chooseDrawer(), roll: st.roll || 6, word: "", note: "", twist: null, asked: false, slip: false,
+    pad: "", over: false, ok: null, text: "", extra: false, lost: false,
   });
 }
 
+// Playing together: people take turns drawing until every piece is at the finish.
+// Someone whose piece is already there draws for a piece that is still on its way.
+const isHome = (team) => st.teams[team].pos === st.length - 1;
+const onTheWay = () => st.players.filter((p) => !isHome(p.team) && !hasLeft(p.id));
+
+function nextTogether() {
+  const last = st.players.findIndex((p) => p.id === st.drawer);
+  const order = st.players.map((_, i) => st.players[(last + 1 + i) % st.players.length]);
+  const drawer = order.find((p) => isOnline(p.id)) || order[0];
+  const open = onTheWay();
+  startTurn(open.includes(drawer) ? drawer.team : open[0].team, drawer.id);
+}
+
 function nextTurn() {
+  if (st.together) { nextTogether(); return; }
   const count = st.teams.length;
   // Skip a team when nobody in it is connected, unless that goes for all of them.
   for (let i = 1; i <= count; i++) {
@@ -249,21 +270,32 @@ function finish(guesserId) {
     guesser.guessed++;
     guesser.best = guesser.best == null ? st.secs : Math.min(guesser.best, st.secs);
     play.win();
-    if (st.solo) {
+    if (st.solo && guesser.team !== st.turn) {
       const g = st.teams[guesser.team];
       g.pos = Math.max(g.pos, Math.min(st.length - 2, g.pos + 1));
     }
-    if (team.pos === st.length - 1) st.winner = st.turn;
+    if (team.pos === st.length - 1) { if (!st.together) st.winner = st.turn; }
     else if (st.twist != null && team.pos < st.length - 2) { team.pos++; st.extra = true; }
     return;
   }
   if (!st.over) play.buzz();
+  // With only two people the guesser loses a step as well. Otherwise staying silent would pay.
+  if (st.together || isPair()) {
+    st.teams.forEach((t, i) => {
+      if (i !== st.turn && t.pos > 0 && !isHome(i)) { t.pos--; st.lost = true; }
+    });
+  }
   const back = () => { if (team.pos > st.prev) { team.pos--; later(160, back); } };
   later(700, back);
 }
 
 function next() {
   if (!st.ok) st.teams[st.turn].pos = st.prev; // in case it was still walking back
+  if (st.together && !onTheWay().length) {
+    st.winner = st.turn;
+    st.record = !st.best || st.no < st.best;
+    if (st.record) store.set(BEST, { ...store.get(BEST), [st.length]: st.no });
+  }
   if (st.winner == null) { nextTurn(); return; }
   st.awards = awards();
   st.shown = -1;
@@ -319,6 +351,7 @@ export function act(msg, by) {
   const inTeam = isHost || (me && me.team === st.turn);
   switch (`${st.phase} ${msg.t}`) {
     case "pick begin": if (!isHost) return false; begin(); return true;
+    case "pick together": if (!isHost) return false; st.together = msg.on; return true;
     case "pick team":
       if (isHost || st.solo || !Number.isInteger(msg.team) || !st.teams[msg.team]) return false;
       me.team = msg.team;
@@ -327,7 +360,7 @@ export function act(msg, by) {
       if (isHost || !st.solo || !TEAM_COLORS.includes(msg.color) || colorTaken(msg.color, by)) return false;
       me.color = msg.color;
       return true;
-    case "roll roll": if (!inTeam) return false; roll(); return true;
+    case "roll roll": if (!inTeam && !drawer) return false; roll(); return true;
     case "card skip":
       if (!drawer) return false;
       player(st.drawer).skips++;

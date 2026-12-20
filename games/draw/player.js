@@ -41,7 +41,7 @@ export default {
 };
 
 const turnLine = (view) => el("h3.center", dot(view.team.color), " ", S.turnOf, " ", el("bdi", view.team.name));
-const drawerLine = (view) => !view.solo && el("p.lead.center", "✎ ", S.draws, " ", nameTag(view.drawer));
+const drawerLine = (view) => view.named && el("p.lead.center", "✎ ", S.draws, " ", nameTag(view.drawer));
 
 // ---------- everyone ----------
 
@@ -62,9 +62,9 @@ const SCREENS = {
       el("p.note.center", S.waitBegin)]),
 
   roll: (view, { send }) => [
-    view.isDrawer ? el("div.notice", S.yourTurn) : view.mine ? el("div.notice.calm", S.yourTeamTurn) : turnLine(view),
+    view.isDrawer ? el("div.notice", S.yourTurn) : view.mine && !view.solo ? el("div.notice.calm", S.yourTeamTurn) : turnLine(view),
     !view.isDrawer && drawerLine(view),
-    view.mine ? el("button.rollButton", { onclick: () => send({ t: "roll" }) }, dice(6), S.roll) : el("p.note.center", S.watch),
+    view.isDrawer || (view.mine && !view.solo) ? el("button.rollButton", { onclick: () => send({ t: "roll" }) }, dice(6), S.roll) : el("p.note.center", S.watch),
   ],
   rolling,
   moving: rolling,
@@ -85,6 +85,7 @@ const SCREENS = {
     el("div.word.center", view.word),
     el(view.ok ? "p.cheer" : "p.cheer.sad", view.text),
     view.ok && el("p.lead.center", S.guessedBy, " ", nameTag(view.guesser)),
+    view.lost && el("p.lead.center", S.bothLose),
     view.isDrawer && el("button.go.wide", { onclick: () => send({ t: "next" }) }, S.next),
   ],
 
@@ -95,8 +96,9 @@ const SCREENS = {
     el("p.awardLine", `«${view.line}»`)),
 
   won: (view) => el(view.mine ? "div.award.mine" : "div.award",
-    el("div.awardTitle", view.mine ? strings.common.won : S.winner),
-    el("div.awardName", dot(view.color), " ", el("bdi", view.name))),
+    el("div.awardTitle", view.together ? S.arrivedTogether : view.mine ? strings.common.won : S.winner),
+    el("div.awardName", !view.together && [dot(view.color), " "], el("bdi", view.name)),
+    view.score && el("p.lead", view.score)),
 };
 
 // ---------- the drawer ----------
