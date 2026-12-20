@@ -8,7 +8,7 @@ const FILES = [
   "engine/home.js", "engine/theme.js", "engine/ui.js", "engine/lobby.js", "engine/net.js", "engine/qr.js",
   "games/index.js", "games/styles.css",
   "games/imposter/art.svg", "games/imposter/style.css", "games/imposter/local.js", "games/imposter/deck.js", "games/imposter/words.js",
-  "games/shutbox/art.svg", "games/shutbox/style.css",
+  "games/shutbox/art.svg", "games/shutbox/style.css", "games/cipher/art.svg", "games/cipher/style.css",
   "games/draw/art.svg", "games/draw/style.css", "games/draw/local.js", "games/draw/host.js", "games/draw/player.js",
   "games/draw/rules.js", "games/draw/board.js", "games/draw/deck.js", "games/draw/words.js", "games/draw/fun.js", "games/draw/parts.js",
   "games/draw/ink.js", "games/draw/sound.js", "games/draw/hints.js", "games/draw/hints.json",

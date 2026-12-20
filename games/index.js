@@ -29,4 +29,11 @@ export default [
     localName: S.draw.local,
     wide: true,
   },
+  {
+    id: "cipher",
+    ...S.cipher.card,
+    art: "games/cipher/art.svg",
+    host: () => import("./cipher/host.js"),
+    player: () => import("./cipher/player.js"),
+  },
 ];

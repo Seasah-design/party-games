@@ -7,6 +7,7 @@ The games:
 - **من المندسّ؟** (find the imposter), 3 players or more. It can also be played on one phone, passed around.
 - **أغلق الصندوق** (Shut the Box), 2 players or more. Roll two dice on your turn, then shut their total or the number on each die. The first to shut 1 to 9 wins.
 - **ارسم وخمّن** (Draw and Guess), 2 players or more: everyone alone, or in teams from 4 players. Two people can play together (both pieces must reach the finish, in as few turns as possible) or against each other; when a word isn't guessed, both lose ground. Roll the die, move along a winding street with obstacles, and draw the secret word before the time is up, on a real board or on the phone. Only the drawer's phone gets the word. It can also be played without phones (see below).
+- **فك الشيفرة** (crack the code), a word game for two teams, for 2 or 3 people against the board, or for two people together. Only the leaders join with their phones: they see the key and give one word and a number. Everyone else talks and taps on the big screen. The group can add its own words.
 
 ## Run it on your computer
 
@@ -138,10 +139,13 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | `games/draw/words.js`, `deck.js` | the words, and drawing them without repeating |
 | `games/draw/fun.js` | jokes, funny rules and awards |
 | `games/draw/hints.json`, `hints.js` | pictures and explanations |
+| `games/cipher/rules.js` | فك الشيفرة: the key, turns, undo |
+| `games/cipher/deck.js`, `words.js` | its words, the group's own words, checking a clue |
+| `games/cipher/host.js`, `player.js`, `parts.js` | its big screen, phones, and what both draw |
 
 ## Known limits
 
-- The big screen's browser is the server, so that computer knows the secret word. It only shows it while someone holds the button, and only sends it to the drawer's phone.
+- The big screen's browser is the server, so that computer knows the secret word. It only shows it while someone holds the button, and only sends it to the drawer's phone. The same goes for the key in فك الشيفرة: it stays in that browser's memory, is never shown there before the end, and is only sent to the leaders' phones.
 - If the host tab closes or the laptop sleeps, the game ends.
 - Some networks (work, school, hotels, some mobile operators) block direct connections between devices. The phone then says it could not reach the big screen; switching between Wi-Fi and mobile data often helps. The usual cure is a TURN relay server, which this version does not have. The place to add one is marked in `engine/net.js`.
 - Rooms are found through the free public PeerJS server. If it is down, nobody can join, but a running game continues.
@@ -155,5 +159,6 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | 2026-12-20 | Chromium, Windows | 5 simulated phones on the same computer, public PeerJS server | Works: full round, late joiner, reload, reconnect, kick, leave |
 | 2026-12-20 | Chromium, Windows | 3 simulated phones, Shut the Box | Works: full game, reload, dropout and skip |
 | 2026-12-20 | Chromium, Windows | 4 to 5 simulated phones, Draw and Guess | Works: teams 2v2 and 2v3, solo, late joiner, drawing on the phone (25 to 50 ms), reconnect while drawing, awards, two windows, no internet |
+| 2026-12-20 | Chromium, Windows | 2 to 3 simulated phones, فك الشيفرة | Works: all three modes won and lost, undo, reload, a leader leaving and being replaced, own words; a viewer's phone never received the key |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |
