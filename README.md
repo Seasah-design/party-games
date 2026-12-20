@@ -2,7 +2,10 @@
 
 A small Jackbox-style site. One big screen opens a room and shows a 4-letter code; everyone joins from their phone's browser. No app, no accounts, no server of our own.
 
-The first game is **من المندسّ؟** (find the imposter). It can also be played on one phone, passed around.
+The games:
+
+- **من المندسّ؟** (find the imposter), 3 players or more. It can also be played on one phone, passed around.
+- **أغلق الصندوق** (Shut the Box), 2 players or more. Roll two dice on your turn, then shut their total or the number on each die. The first to shut 1 to 9 wins.
 
 ## Run it on your computer
 
@@ -95,6 +98,7 @@ Two rules:
 | `engine/ui.js` | shared helpers |
 | `games/imposter/deck.js` | draws words without repeating |
 | `games/imposter/local.js` | the one-phone mode |
+| `games/shutbox/parts.js` | dice and boxes, for both screens |
 
 ## Known limits
 
@@ -109,5 +113,6 @@ Two rules:
 | Date | Host | Phones | Result |
 |---|---|---|---|
 | 2026-12-20 | Chromium, Windows | 5 simulated phones on the same computer, public PeerJS server | Works: full round, late joiner, reload, reconnect, kick, leave |
+| 2026-12-20 | Chromium, Windows | 3 simulated phones, Shut the Box | Works: full game, reload, dropout and skip |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

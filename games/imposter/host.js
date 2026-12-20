@@ -157,8 +157,8 @@ const SCREENS = {
       ];
     },
     actions: (st, api) => [
-      el("button.go.huge", { onclick: api.start }, S.newRound),
-      el("button.huge", { onclick: api.toLobby }, S.toLobby),
+      el("button.go.huge", { onclick: api.start }, strings.common.newRound),
+      el("button.huge", { onclick: api.toLobby }, strings.common.toLobby),
     ],
   },
 };

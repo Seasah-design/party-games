@@ -93,6 +93,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
   .spy { max-width: 200px; grid-row: 1; }
 }
 
+.games { margin: 1rem 0 0; }
+.games dt { font: 400 1.5rem/1.2 Lalezar, Cairo, sans-serif; }
+.games dd { margin: 0 0 .8rem; max-width: 30em; }
+
 /* ---------- big screen: everything scales with the window ---------- */
 .host { max-width: 1700px; padding-inline: 3vw; }
 @media (min-width: 900px) { html:has(.host) { font-size: clamp(18px, 1.55vw, 40px); } }
@@ -107,7 +111,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .badge { font-family: Lalezar, sans-serif; font-size: 1.6rem; margin-inline-start: auto; }
 .huge { font-size: 1.3rem; padding: .4em 1.4em; }
 .stage { font-size: clamp(44px, 5rem, 18vw); margin: .3rem 0 1rem; }
-.verdict { display: inline-block; background: var(--red); color: #fff; border-radius: 24px; padding: .12em .5em 0; }
+.verdict { display: inline-block; background: var(--red); color: #fff; border-radius: 24px; padding: .25em .5em .05em; }
 .answer { font-size: 1.7rem; margin: 0; }
 fieldset { border: 0; padding: 0; margin: 1rem 0 0; }
 legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
@@ -140,6 +144,40 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .reveal .small { font-size: .95rem; }
 .vote { display: grid; gap: 10px; margin: 12px 0; }
 .vote button { min-height: 56px; justify-content: flex-start; font-size: 1.2rem; }
+
+/* ---------- shut the box (--player is the player's colour) ---------- */
+.rules { margin: 1rem 0 0; }
+.dice { display: flex; gap: 16px; justify-content: center; margin: 1rem 0; }
+.die {
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 6%;
+  width: 92px; height: 92px; padding: 13px; direction: ltr;
+  background: var(--player); border: 3px solid var(--ink); border-radius: 20px;
+}
+.pip { background: #fff; border-radius: 50%; }
+.small .die { width: 60px; height: 60px; padding: 8px; border-radius: 14px; }
+.tumble .die { animation: tumble .35s linear infinite; }
+.tumble .die + .die { animation-direction: reverse; }
+@keyframes tumble { 50% { transform: translateY(-16px) rotate(180deg); } 100% { transform: rotate(360deg); } }
+.box { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+.tile {
+  display: flex; align-items: center; justify-content: center; padding: .35em 0 .2em;
+  font: 400 1.6rem/1 Lalezar, sans-serif; color: #fff;
+  background: var(--player); border: 2px solid var(--player); border-radius: 8px;
+}
+.tile.shut { background: none; color: var(--mute); border-style: dashed; border-color: currentColor; opacity: .45; text-decoration: line-through; }
+.boxTitle { margin: 1.4rem 0 .5rem; }
+.turn.active { border: 6px solid var(--player); }
+.turn .big { font-size: 1.5rem; min-height: 72px; }
+.host .table { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; min-height: 10rem; }
+.host .tile { padding: .6em 0 .45em; }
+.host .table .stage { overflow-wrap: anywhere; margin-bottom: .4rem; }
+.host .die { width: 7rem; height: 7rem; padding: 1rem; border-radius: 1.4rem; }
+.boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 14px; margin-top: 1rem; }
+.player { background: var(--card); border: 5px solid transparent; border-radius: 18px; padding: 10px 14px 14px; }
+.player.active { border-color: var(--player); }
+.player.off { opacity: .5; }
+.playerName { display: flex; justify-content: space-between; gap: 10px; font-size: 1.2rem; font-weight: 800; margin-bottom: .3rem; }
+@media (max-width: 899px) { .host .table { grid-template-columns: 1fr; } .host .die { width: 92px; height: 92px; padding: 13px; } }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

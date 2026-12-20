@@ -87,7 +87,7 @@ export function runLocal(root) {
         el("span.mid", S.imposterIs), el("span.big", el("bdi", r.imposter)),
         el("span.mid", S.wordIs, " ", el("b", r.word))),
       el("div.row.actions",
-        el("button.go.grow", { onclick: start }, S.newRound),
+        el("button.go.grow", { onclick: start }, strings.common.newRound),
         el("button", { onclick: () => setup() }, S.editNames)),
     );
   }

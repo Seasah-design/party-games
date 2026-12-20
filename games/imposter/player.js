@@ -36,7 +36,7 @@ const SCREENS = {
 
   result: (view) => [
     el(view.imposter ? "div.reveal.imp" : "div.reveal",
-      el("span.big", view.won ? S.won : S.lost),
+      el("span.big", view.won ? strings.common.won : strings.common.lost),
       el("span.mid", view.caught ? S.caught : S.escaped),
       el("span.mid", S.wordIs, " ", el("b", view.word)),
       view.imposter && view.caught && el("span.small", S.canStillWin)),
