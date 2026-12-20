@@ -57,8 +57,8 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .count { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: var(--bar); height: var(--bar); padding: 0 8px; border-radius: 12px; color: #fff; font-size: calc(var(--bar) * .52); font-weight: 800; line-height: 1; }
 .count small { font-size: max(12px, calc(var(--bar) * .3)); font-weight: 800; }
 .count.red { background: var(--red); } .count.blue { background: var(--blue); } .count.green { background: var(--green); } .count.grey { background: #4d6075; }
-.turn { display: flex; align-items: center; height: var(--bar); padding: 0 12px; border: 3px solid transparent; border-radius: 12px; font-size: clamp(14px, 2.9vmin, 44px); font-weight: 800; white-space: nowrap; }
-.turn.red { border-color: var(--red); } .turn.blue { border-color: var(--blue); } .turn.green { border-color: var(--green); }
+.scoreBar .turn { display: flex; align-items: center; height: var(--bar); padding: 0 12px; border: 3px solid transparent; border-radius: 12px; font-size: clamp(14px, 2.9vmin, 44px); font-weight: 800; white-space: nowrap; }
+.scoreBar .turn.red { border-color: var(--red); } .scoreBar .turn.blue { border-color: var(--blue); } .scoreBar .turn.green { border-color: var(--green); }
 .helpButton { flex: none; width: var(--bar); min-height: var(--bar); padding: 0; font-size: calc(var(--bar) * .48); }
 .clueLine { display: grid; place-items: center; min-height: 48px; }
 .clue { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0; text-align: center; font-weight: 800; line-height: 1.25; font-size: clamp(17px, 2.6vmin, 52px); }

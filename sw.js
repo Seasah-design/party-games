@@ -1,14 +1,19 @@
 // Keeps a copy of the site on the host's computer, so that the games without
-// phones still open when the internet fails. With internet, the newest version
+// phones, and the test mode, still open when the internet fails. With internet, the newest version
 // always wins: the copy is only used when the network does not answer.
 const COPY = "party-copy";
 const PATIENCE = 4000; // ms to wait for a bad network before using the copy
 const FILES = [
-  "./", "index.html", "host.html", "style.css", "strings.js", "icon.svg",
+  "./", "index.html", "host.html", "play.html", "test.html", "style.css", "strings.js", "icon.svg",
   "engine/home.js", "engine/theme.js", "engine/ui.js", "engine/lobby.js", "engine/net.js", "engine/qr.js",
+  "engine/phone.js", "engine/test.js", "engine/localnet.js",
   "games/index.js", "games/styles.css",
   "games/imposter/art.svg", "games/imposter/style.css", "games/imposter/local.js", "games/imposter/deck.js", "games/imposter/words.js",
-  "games/shutbox/art.svg", "games/shutbox/style.css", "games/cipher/art.svg", "games/cipher/style.css",
+  "games/imposter/host.js", "games/imposter/player.js",
+  "games/shutbox/art.svg", "games/shutbox/style.css", "games/shutbox/host.js", "games/shutbox/player.js", "games/shutbox/parts.js",
+  "games/cipher/art.svg", "games/cipher/style.css", "games/cipher/host.js", "games/cipher/player.js", "games/cipher/parts.js",
+  "games/cipher/rules.js", "games/cipher/deck.js", "games/cipher/words.js",
+  "games/mic/art.svg", "games/mic/style.css", "games/mic/host.js", "games/mic/player.js", "games/mic/lists.js", "games/mic/words.js", "games/mic/sound.js",
   "games/draw/art.svg", "games/draw/style.css", "games/draw/local.js", "games/draw/host.js", "games/draw/player.js",
   "games/draw/rules.js", "games/draw/board.js", "games/draw/deck.js", "games/draw/words.js", "games/draw/fun.js", "games/draw/parts.js",
   "games/draw/ink.js", "games/draw/sound.js", "games/draw/hints.js", "games/draw/hints.json",

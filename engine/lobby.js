@@ -5,10 +5,11 @@ import games from "../games/index.js";
 import { createRoom } from "./net.js";
 import { qrCode } from "./qr.js";
 import { art, cardFace, findGame, setTheme } from "./theme.js";
-import { ask, cleanName, el, keepAwake, keepCopy } from "./ui.js";
+import { ask, cleanName, el, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
 const MAX_RECORDS = 60; // including people who left in the middle of a round
+const SAVED = "party-host";   // in this tab only, for when the page is refreshed
 const KEY_RE = /^[a-z0-9]{16,40}$/;
 
 export async function runHost(app) {
@@ -41,13 +42,38 @@ export async function runHost(app) {
   async function exit() {
     if (present().length && !(await ask(S.host.confirmExit))) return;
     leaving = true;
+    store.set(SAVED, null, session());
     if (room) room.close();
     setTimeout(() => { location.href = "./"; }, room ? 450 : 0);
   }
   window.addEventListener("beforeunload", (e) => {
-    if (!leaving && present().length) { e.preventDefault(); e.returnValue = ""; }
+    if (!leaving && !testNet && present().length) { e.preventDefault(); e.returnValue = ""; }
   });
-  window.addEventListener("pagehide", () => { if (room) room.broadcast({ t: "bye" }); });
+  window.addEventListener("pagehide", () => { if (room && !leaving) room.broadcast({ t: "brb" }); });
+
+  // ---------- surviving a refresh ----------
+  // The room, its players and the chosen game always come back. A running game
+  // does too if it has save() and restore(); otherwise everyone is in the lobby.
+  let savedJson = "";
+  function save() {
+    if (leaving || testNet) return;
+    const running = round && game.save;
+    const data = {
+      code: room.code, nextId, game: entry && entry.id,
+      players: present().map(({ id, key, typed, name }) => ({ id, key, typed, name })),
+      round: running ? [...round] : null, state: running ? game.save() : null,
+    };
+    const json = JSON.stringify(data);
+    if (json !== savedJson) { savedJson = json; store.set(SAVED, data, session()); }
+  }
+  function loadSaved() {
+    const [visit] = performance.getEntriesByType("navigation");
+    const data = visit && visit.type !== "navigate" && !testNet ? store.get(SAVED, session()) : null;
+    if (!data || !Array.isArray(data.players)) return null;
+    for (const p of data.players) players.set(p.id, { ...p, online: false, left: false });
+    nextId = data.nextId;
+    return data;
+  }
 
   // ---------- players ----------
   function uniqueName(name, me) {
@@ -167,6 +193,7 @@ export async function runHost(app) {
       const json = JSON.stringify(view);
       if (lastView.get(p.id) !== json && room.send(p.id, view)) lastView.set(p.id, json);
     }
+    save();
   }
 
   // ---------- lobby screen ----------
@@ -235,11 +262,12 @@ export async function runHost(app) {
   // ---------- go ----------
   keepAwake();
   keepCopy();
+  const before = loadSaved();
   try {
     room = await createRoom({
       onHello, onPresence, onMessage,
       onBroker: (ok) => { brokerLine.textContent = ok ? "" : S.host.brokerLost; },
-    });
+    }, before && before.code);
   } catch (e) {
     body.replaceChildren(
       el("p.lead", e.type === "browser-incompatible" ? S.errors.browser : S.host.failed),
@@ -248,5 +276,11 @@ export async function runHost(app) {
     return;
   }
   badge.append(S.host.code, " ", el("bdi", { dir: "ltr" }, room.code));
-  await choose(findGame(location.hash.slice(1)) || null); // host.html#shutbox opens that game
+  await choose(findGame(before ? before.game : location.hash.slice(1)) || null); // host.html#shutbox opens that game
+  if (before && before.round && game && game.restore && !round && game.restore(before.state, api)) {
+    round = new Set(before.round);
+    body.replaceChildren(gameRoot);
+    badge.hidden = false;
+    refresh();
+  }
 }

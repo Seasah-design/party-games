@@ -36,4 +36,11 @@ export default [
     host: () => import("./cipher/host.js"),
     player: () => import("./cipher/player.js"),
   },
+  {
+    id: "mic",
+    ...S.mic.card,
+    art: "games/mic/art.svg",
+    host: () => import("./mic/host.js"),
+    player: () => import("./mic/player.js"),
+  },
 ];

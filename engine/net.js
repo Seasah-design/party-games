@@ -5,7 +5,8 @@
 // Every message is a JSON string: {t: "type", ...}
 //
 //   phone -> host   hello {k: secret key, n: name}   hb   leave   g {m: game message}
-//   host -> phone   hi {name, now: host's clock}   no {r: reason}   hb   view {...}   kick   bye   old
+//   host -> phone   hi {name, now: host's clock}   no {r: reason}   hb   view {...}   kick   bye   old   brb (refreshing)
+import { TEST_CODE, testNet } from "./ui.js";
 
 // Change PREFIX if you copy this site, so that your rooms never mix with ours.
 const PREFIX = "ahlan-party-7q3k";
@@ -34,6 +35,7 @@ const PHONE_SILENCE = 7000;   // phone reconnects after this long without one
 const HOST_SILENCE = 9000;    // host shows a phone as offline after this long
 const HOST_DROP = 40000;      // host closes a dead connection after this long
 const JOIN_TIMEOUT = 15000;
+const RECLAIM = 12;           // after a refresh, tries to get the same code back
 const GIVE_UP = 90000;        // phone stops looking for a room that is gone
 const MAX_MESSAGE = 2000;     // characters, phone -> host
 const MAX_PER_SECOND = 40;    // messages, phone -> host (a drawing sends about 22)
@@ -48,6 +50,7 @@ export function randomKey() {
 }
 
 function randomCode() {
+  if (testNet) return TEST_CODE;
   return Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join("");
 }
 
@@ -55,6 +58,7 @@ function randomCode() {
 
 let library = null;
 function loadPeerJS() {
+  if (testNet) return library || (library = Promise.resolve(testNet(window)));
   if (window.Peer) return Promise.resolve(window.Peer);
   library = library || PEERJS_URLS.reduce(
     (before, url) => before.catch(() => loadScript(url)),
@@ -116,16 +120,19 @@ function openPeer(Peer, id) {
  *   onPresence(id, online)  a phone came or went
  *   onMessage(id, msg)      anything else a phone sent (untrusted!)
  *   onBroker(ok)            whether new phones can currently find this room
+ * `wanted` is the code this room had before the page was refreshed.
  */
-export async function createRoom({ onHello, onPresence, onMessage, onBroker }) {
+export async function createRoom({ onHello, onPresence, onMessage, onBroker }, wanted) {
   const Peer = await loadPeerJS();
   let peer, code;
   for (let tries = 0; !peer; tries++) {
-    code = randomCode();
+    const again = wanted && tries < RECLAIM;
+    code = again ? wanted : randomCode();
     try {
       peer = await openPeer(Peer, peerId(code));
     } catch (e) {
-      if (e.type !== "unavailable-id" || tries >= 7) throw e; // code taken: try another
+      if (e.type !== "unavailable-id" || tries >= (wanted ? RECLAIM : 0) + 7) throw e; // code taken: try another
+      if (again) await new Promise((r) => { setTimeout(r, 1000); }); // the broker still remembers the old page
     }
   }
 
@@ -307,6 +314,7 @@ export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }
         onMessage(msg);
         break;
       case "hb": transmit(conn, { t: "hb" }); break;
+      case "brb": fail(no, "closed"); break;
       case "no": end(msg.r === "full" ? "full" : "name"); break;
       case "kick": case "bye": case "old": end(msg.t); break;
       default: onMessage(msg);

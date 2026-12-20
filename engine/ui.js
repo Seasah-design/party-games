@@ -64,15 +64,21 @@ export function ask(text) {
   });
 }
 
+// In test mode (see test.js) this page is a frame, and each phone needs its own storage.
+const testFrame = (() => { try { return window.parent.partyTestNet ? window.frameElement : null; } catch (e) { return null; } })();
+export const testNet = testFrame && window.parent.partyTestNet;
+export const TEST_CODE = "TEST";
+const prefix = testFrame && testFrame.dataset.phone ? `test-${testFrame.dataset.phone}-` : "";
+
 /** Storage that doesn't throw in private mode. */
 export const store = {
   get(key, area = localStorage_()) {
-    try { return JSON.parse(area.getItem(key)); } catch (e) { return null; }
+    try { return JSON.parse(area.getItem(prefix + key)); } catch (e) { return null; }
   },
   set(key, value, area = localStorage_()) {
     try {
-      if (value == null) area.removeItem(key);
-      else area.setItem(key, JSON.stringify(value));
+      if (value == null) area.removeItem(prefix + key);
+      else area.setItem(prefix + key, JSON.stringify(value));
     } catch (e) { /* not saved, fine */ }
   },
 };
