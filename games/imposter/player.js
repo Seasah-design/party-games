@@ -18,7 +18,7 @@ const SCREENS = {
         : [el("span.mid", S.yourWord), el("span.big", view.word), el("span.small", S.dontSay)];
     return [
       el("p.note", S.category, ": ", el("b", view.category)),
-      el(open && view.imposter ? "button.reveal.imp" : "button.reveal", { onclick: flip }, face),
+      el(open && view.imposter ? "button.reveal.hot" : "button.reveal", { onclick: flip }, face),
       open && el("p.note.center", S.tapToHide),
       el("p.center", S.starts, " ", nameTag(view.first)),
     ];
@@ -35,7 +35,7 @@ const SCREENS = {
   ],
 
   result: (view) => [
-    el(view.imposter ? "div.reveal.imp" : "div.reveal",
+    el(view.imposter ? "div.reveal.hot" : "div.reveal",
       el("span.big", view.won ? strings.common.won : strings.common.lost),
       el("span.mid", view.caught ? S.caught : S.escaped),
       el("span.mid", S.wordIs, " ", el("b", view.word)),

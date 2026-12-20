@@ -1,88 +1,22 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="lobby">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ألعاب السهرة</title>
-<meta name="theme-color" content="#ffd23f" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1c1020" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#17224d">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Cairo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=El+Messiri:wght@700&family=Cairo:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="games/styles.css">
 </head>
 <body>
-<div class="wrap">
-
-<main id="home">
-  <div class="hero">
-    <div>
-      <h1 data-t="home.title"></h1>
-      <p data-t="home.intro"></p>
-      <dl class="games">
-        <dt data-t="imposter.name"></dt><dd data-t="home.imposterText"></dd>
-        <dt data-t="shutbox.name"></dt><dd data-t="home.shutboxText"></dd>
-      </dl>
-    </div>
-    <svg class="spy" viewBox="0 0 300 300" aria-hidden="true">
-      <circle class="halo" cx="150" cy="150" r="148" fill="#ffd23f"/>
-      <ellipse cx="150" cy="282" rx="90" ry="10" fill="#1c1020" opacity=".2"/>
-      <g class="bob">
-        <rect x="70" y="70" width="160" height="210" rx="80" fill="#e8344e" stroke="#1c1020" stroke-width="7"/>
-        <rect x="45" y="150" width="34" height="80" rx="17" fill="#c41f39" stroke="#1c1020" stroke-width="7"/>
-        <path d="M60 78 Q150 20 240 78 L250 92 L50 92 Z" fill="#1c1020"/>
-        <rect x="95" y="34" width="110" height="52" rx="12" fill="#1c1020"/>
-        <rect x="95" y="68" width="110" height="10" fill="#ffd23f"/>
-        <rect x="88" y="118" width="54" height="34" rx="12" fill="#1c1020"/>
-        <rect x="158" y="118" width="54" height="34" rx="12" fill="#1c1020"/>
-        <rect x="140" y="128" width="20" height="7" fill="#1c1020"/>
-        <rect x="98" y="124" width="16" height="6" rx="3" fill="#fff" opacity=".7"/>
-        <path d="M150 172 C130 160 104 168 98 186 C116 178 134 184 150 180 C166 184 184 178 202 186 C196 168 170 160 150 172Z" fill="#1c1020"/>
-        <text x="150" y="250" text-anchor="middle" font-family="Lalezar, sans-serif" font-size="40" fill="#1c1020">؟</text>
-      </g>
-    </svg>
-  </div>
-  <div class="modes">
-    <section class="mode panel">
-      <h3 data-t="home.hostTitle"></h3>
-      <p data-t="home.hostText"></p>
-      <a class="button go" href="host.html" data-t="home.hostButton"></a>
-    </section>
-    <section class="mode panel">
-      <h3 data-t="home.joinTitle"></h3>
-      <p data-t="home.joinText"></p>
-      <a class="button" href="play.html" data-t="home.joinButton"></a>
-    </section>
-    <section class="mode panel">
-      <h3 data-t="home.localTitle"></h3>
-      <p data-t="home.localText"></p>
-      <a class="button" href="#local" data-t="home.localButton"></a>
-    </section>
-  </div>
-</main>
-
-<main id="local" class="phone" hidden>
-  <header class="top"><h2 data-t="home.localTitle"></h2><a class="button" href="#" data-t="common.back"></a></header>
-  <div id="localBody"></div>
-</main>
-
-</div>
+<div class="wrap" id="app"></div>
 <script type="module">
-import { fillStrings, keepAwake } from "./engine/ui.js";
-import { runLocal } from "./games/imposter/local.js";
-
-fillStrings();
-let started = false;
-function route() {
-  const local = location.hash === "#local";
-  document.getElementById("home").hidden = local;
-  document.getElementById("local").hidden = !local;
-  if (local && !started) { started = true; runLocal(document.getElementById("localBody")); keepAwake(); }
-  scrollTo(0, 0);
-}
-addEventListener("hashchange", route);
-route();
+import { runHome } from "./engine/home.js";
+runHome(document.getElementById("app"));
 </script>
 </body>
 </html>

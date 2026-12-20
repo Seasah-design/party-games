@@ -46,9 +46,11 @@ A word is not repeated until its category has run out. The browser remembers thi
 
 ## Add a game
 
-1. Make a folder `games/<id>/` with `host.js` and `player.js`.
-2. Add one entry to `games/index.js`.
-3. Put its interface text in `strings.js`.
+1. Make a folder `games/<id>/` with `host.js`, `player.js`, `style.css` and a picture, `art.svg`.
+2. Add one entry to `games/index.js` and one line to `games/styles.css`.
+3. Put its interface text in `strings.js`, including the `card` with its name, tagline and rules.
+
+The game's theme is the `[data-theme="<id>"]` block at the top of its `style.css`. Copy one from another game and change the colours, heading font and background pattern. The engine puts it on the game's card, on the big screen when the game is chosen, and on every phone.
 
 The engine handles rooms, joining, names, reconnecting and sending. A game only has rules and drawing.
 
@@ -57,7 +59,6 @@ The engine handles rooms, joining, names, reconnecting and sending. A game only 
 ```js
 export default {
   id: "mygame",
-  name: "…",
   minPlayers: 3,
   settings: {},                  // passed to onStart
   settingsView(settings, api),   // optional: elements for the lobby
@@ -95,7 +96,11 @@ Two rules:
 | `engine/net.js` | connections (PeerJS / WebRTC) |
 | `engine/lobby.js` | the big screen's lobby, players and messages |
 | `engine/phone.js` | the phone's join form and reconnecting |
+| `engine/home.js` | the menu |
+| `engine/theme.js` | switching themes, game cards |
 | `engine/ui.js` | shared helpers |
+| `style.css` | shared styles and the lobby's theme |
+| `games/<id>/style.css` | one game's theme and styles |
 | `games/imposter/deck.js` | draws words without repeating |
 | `games/imposter/local.js` | the one-phone mode |
 | `games/shutbox/parts.js` | dice and boxes, for both screens |

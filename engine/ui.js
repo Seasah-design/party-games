@@ -52,21 +52,15 @@ export function shuffle(list) {
 /** Like confirm(), but without freezing the page: a frozen host sends no heartbeat. */
 export function ask(text) {
   return new Promise((resolve) => {
-    const box = el("dialog", { onclose: () => { box.remove(); resolve(box.returnValue === "yes"); } },
+    const answer = (yes) => { box.remove(); resolve(yes); };
+    const box = el("dialog", { onclose: () => answer(false) }, // the Escape key
       el("p", text),
       el("div.row",
-        el("button.go", { onclick: () => box.close("yes") }, S.common.yes),
-        el("button", { onclick: () => box.close("no") }, S.common.no)));
+        el("button.go", { onclick: () => answer(true) }, S.common.yes),
+        el("button", { onclick: () => answer(false) }, S.common.no)));
     if (!box.showModal) { resolve(confirm(text)); return; } // old browsers
     document.body.append(box);
     box.showModal();
-  });
-}
-
-/** Fills every element that has data-t="path.in.strings". */
-export function fillStrings(root = document) {
-  root.querySelectorAll("[data-t]").forEach((node) => {
-    node.textContent = node.dataset.t.split(".").reduce((o, k) => o[k], S);
   });
 }
 

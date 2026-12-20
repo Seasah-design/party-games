@@ -13,7 +13,7 @@ const ROLL_TIME = 1100;  // ms the dice tumble
 const STUCK_TIME = 2600; // ms to read "nothing to shut"
 
 // White text has to stay readable on every one of these.
-const COLORS = ["#d42a44", "#1f66c9", "#1a7a45", "#b34a00", "#7d3fc4", "#0a7482", "#b82a86", "#7a5230"];
+const COLORS = ["#d42a44", "#1f66c9", "#1a7a45", "#b34a00", "#7d3fc4", "#0a7482", "#b82a86", "#3a3f4b"];
 
 /** What may be shut with this roll: up to two choices, each a list of numbers. */
 export function choices(open, a, b) {
@@ -31,7 +31,6 @@ const rollDie = () => 1 + Math.floor(Math.random() * 6);
 
 const game = {
   id: "shutbox",
-  name: S.name,
   minPlayers: 2,
 
   // {round, phase: roll | rolling | choose | stuck | result, turn: a counter,
@@ -81,8 +80,6 @@ const game = {
   },
 
   // ---------- big screen ----------
-
-  settingsView: () => el("p.rules", S.rules),
 
   hostView(st, api) {
     host = api;

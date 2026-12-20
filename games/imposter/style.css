@@ -1,0 +1,29 @@
+/* من المندسّ؟ - yellow by day, aubergine by night, and a red suspect. */
+[data-theme="imposter"] {
+  color-scheme: light dark;
+  --bg: #ffd23f;
+  --ink: #1c1020;
+  --card: #fff8e6;
+  --line: #1c1020;
+  --mute: #5a4630;
+  --accent: #e8344e;
+  --on-accent: #fff;
+  --display: Lalezar, Cairo, sans-serif;
+  --display-weight: 400;
+  --top: 0px;
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%23b07a00' stroke-opacity='.17' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M34 36a15 15 0 1 1 22 13c-6 4-8 7-8 14M48 78v1' transform='matrix(-1 0 0 1 96 0)'/%3E%3Cpath d='M34 36a15 15 0 1 1 22 13c-6 4-8 7-8 14M48 78v1' transform='translate(176 84) rotate(14) scale(-1 1)'/%3E%3C/svg%3E") 0 0 / 180px;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="imposter"] { --bg: #1c1020; --ink: #fff1d0; --card: #2b1a31; --line: #fff1d0; --mute: #c9b48f; }
+}
+
+.cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.cats label { display: flex; gap: 8px; align-items: center; min-height: 48px; padding: 4px 14px; cursor: pointer; border: 2px solid var(--line); border-radius: 999px; }
+.cats input { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); }
+.vote { display: grid; gap: 10px; margin: 12px 0; }
+.vote button { min-height: 56px; justify-content: flex-start; font-size: 1.2rem; }
+.vote .on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.bar { display: grid; grid-template-columns: 8em 1fr 2em; gap: 12px; align-items: center; margin: .4rem 0; font-weight: 800; }
+.bar bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar i { display: block; height: 1.6rem; background: var(--mute); border-radius: 8px; }
+.bar.imp i { background: var(--accent); }

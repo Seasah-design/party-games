@@ -8,7 +8,6 @@ const TWO_IMPOSTERS_FROM = 6;
 
 const game = {
   id: "imposter",
-  name: S.name,
   minPlayers: 3,
   settings: { categories: new Set(CATEGORIES), hint: true, imposters: 1 },
 

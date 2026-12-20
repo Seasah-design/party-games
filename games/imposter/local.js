@@ -61,7 +61,7 @@ export function runLocal(root) {
       );
       return;
     }
-    show(el(imposter ? "button.reveal.imp" : "button.reveal", {
+    show(el(imposter ? "button.reveal.hot" : "button.reveal", {
       onclick: careful(() => {
         r.open = false;
         r.turn++;
@@ -83,7 +83,7 @@ export function runLocal(root) {
 
   function done() {
     show(
-      el("div.reveal.imp",
+      el("div.reveal.hot",
         el("span.mid", S.imposterIs), el("span.big", el("bdi", r.imposter)),
         el("span.mid", S.wordIs, " ", el("b", r.word))),
       el("div.row.actions",

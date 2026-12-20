@@ -3,6 +3,7 @@
 import S from "../strings.js";
 import games from "../games/index.js";
 import { createRoom } from "./net.js";
+import { art, cardFace, findGame, setTheme } from "./theme.js";
 import { ask, cleanName, el, keepAwake } from "./ui.js";
 
 const MAX_PLAYERS = 20;
@@ -16,7 +17,8 @@ export async function runHost(app) {
   const lastView = new Map(); // id -> JSON of the last view we sent
   let nextId = 1;
   let room = null;
-  let game = null;        // the chosen game module
+  let entry = null;       // the chosen game, as listed in games/index.js
+  let game = null;        // and its module, once loaded
   let round = null;       // Set of player ids while a game is running
   let leaving = false;
 
@@ -24,12 +26,13 @@ export async function runHost(app) {
   const online = () => present().filter((p) => p.online);
 
   // ---------- screen ----------
+  const title = el("h2", S.host.title);
   const badge = el("span.badge", { hidden: true });
   const errorLine = el("p.err", { role: "alert" });
   const brokerLine = el("p.err", { role: "status" });
   const body = el("main", el("p.stage", S.host.creating));
   app.replaceChildren(
-    el("header.top", el("h2", S.host.title), badge, el("button", { onclick: exit }, S.common.exit)),
+    el("header.top", title, badge, el("button", { onclick: exit }, S.common.exit)),
     body, errorLine, brokerLine,
   );
   const showError = (text) => { errorLine.textContent = text || ""; };
@@ -104,7 +107,6 @@ export async function runHost(app) {
 
   // ---------- game ----------
   const gameRoot = el("div");
-  const settingsRoot = el("div");
 
   const api = {
     root: gameRoot,
@@ -145,9 +147,10 @@ export async function runHost(app) {
 
   // What one phone may see right now. Nothing else is ever sent to it.
   function viewFor(id) {
-    if (!round) return { t: "view", g: null };
-    if (!round.has(id)) return { t: "view", g: null, wait: true };
-    return { t: "view", g: game.id, v: game.viewFor(id) };
+    const pick = entry ? entry.id : null; // so that phones wear the same theme
+    if (!round) return { t: "view", g: null, pick };
+    if (!round.has(id)) return { t: "view", g: null, pick, wait: true };
+    return { t: "view", g: entry.id, v: game.viewFor(id) };
   }
 
   function refresh() {
@@ -166,7 +169,6 @@ export async function runHost(app) {
   const chips = el("div.chips");
   const startNote = el("span.note");
   const startButton = el("button.go.huge", { onclick: start }, S.host.start);
-  const gameButtons = el("div.chips");
 
   function drawPlayers() {
     const list = present();
@@ -185,26 +187,37 @@ export async function runHost(app) {
 
   function drawLobby() {
     const address = (location.host + location.pathname).replace(/\/host(\.html)?$/, "");
+    title.textContent = entry ? entry.name : S.host.title;
     body.replaceChildren(el("div.lobby",
       el("section",
         el("p.lead", S.host.howToJoin),
         el("p.address", el("bdi", { dir: "ltr" }, address)),
         el("div.code", { dir: "ltr" }, room.code),
         playersTitle, chips,
-        el("div.row.actions", startButton, startNote)),
-      el("section.panel",
-        el("h3", S.host.chooseGame), gameButtons,
-        settingsRoot)));
+        entry && el("div.row.actions", startButton, startNote)),
+      entry ? setup() : el("section",
+        el("h2", S.host.chooseGame),
+        el("div.games.actions", games.map((g) =>
+          el("button.gameCard", { "data-theme": g.id, onclick: () => choose(g) }, cardFace(g)))))));
+    drawPlayers();
   }
 
-  async function choose(entry) {
-    game = (await entry.host()).default;
-    gameButtons.replaceChildren(...games.map((g) => el(g === entry ? "button.chip.on" : "button.chip", {
-      "aria-pressed": String(g === entry),
-      onclick: () => choose(g),
-    }, g.name)));
-    settingsRoot.replaceChildren(...(game.settingsView ? [game.settingsView(game.settings, api)].flat() : []));
-    drawPlayers();
+  const setup = () => el("section.panel",
+    el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules))),
+    game.settingsView && game.settingsView(game.settings, api),
+    el("button.actions", { onclick: () => choose(null) }, S.host.otherGame));
+
+  /** Picks a game, or goes back to the cards with null. */
+  async function choose(next) {
+    const loaded = next && (await next.host()).default;
+    if (round) return; // started in the meantime
+    entry = next;
+    game = loaded;
+    showError("");
+    setTheme(entry);
+    drawLobby();
+    refresh();
+    scrollTo(0, 0);
   }
 
   // ---------- go ----------
@@ -222,6 +235,5 @@ export async function runHost(app) {
     return;
   }
   badge.append(S.host.code, " ", el("bdi", { dir: "ltr" }, room.code));
-  drawLobby();
-  await choose(games[0]);
+  await choose(findGame(location.hash.slice(1)) || null); // host.html#shutbox opens that game
 }

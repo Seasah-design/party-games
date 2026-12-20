@@ -1,7 +1,7 @@
 // The phone: join form, connection status, and showing the running game's view.
 import S from "../strings.js";
-import games from "../games/index.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
+import { art, findGame, setTheme } from "./theme.js";
 import { cleanName, el, keepAwake, session, store } from "./ui.js";
 
 // A secret that identifies this phone, so it can come back as the same player.
@@ -20,6 +20,7 @@ export function runPhone(app) {
 
   function form(error = "", code = "") {
     store.set("party-active", null, session());
+    setTheme(null);
     const codeInput = el("input.codeInput", {
       id: "code", maxLength: 4, dir: "ltr", lang: "en", value: code, autocomplete: "off",
       autocapitalize: "characters", spellcheck: false, enterKeyHint: "next",
@@ -72,18 +73,23 @@ export function runPhone(app) {
 
     async function draw() {
       const turn = ++drawn;
+      const entry = findGame(view.g || view.pick);
+      setTheme(entry);
       if (!view.g) {
-        body.replaceChildren(view.wait
-          ? message(S.play.waitTitle, S.play.waitText)
-          : message(S.play.joinedTitle, S.play.joinedText));
+        const [heading, text] = view.wait ? [S.play.waitTitle, S.play.waitText]
+          : [S.play.joinedTitle, entry ? S.play.joinedText : S.play.choosing];
+        body.replaceChildren(entry ? waiting(entry, heading, text) : message(heading, text));
         return;
       }
-      const entry = games.find((g) => g.id === view.g);
       if (!entry) { body.replaceChildren(message(S.play.oldPage, "")); return; }
       const game = (await entry.player()).default;
       if (turn !== drawn) return;
       game.playerView(view.v, { root: body, send: (m) => net.send({ t: "g", m }) });
     }
+  }
+
+  function waiting(game, title, text) {
+    return el("div.panel.waiting", art(game), el("h2", game.name), el("p.lead", title), el("p", text));
   }
 
   function message(title, text) {

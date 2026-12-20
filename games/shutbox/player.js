@@ -34,7 +34,7 @@ export default {
     const mine = [el("h3.boxTitle", S.yourBox), box(view.open, view.color)];
     if (view.phase === "result") {
       api.root.replaceChildren(
-        el(view.won ? "div.reveal.imp" : "div.reveal",
+        el(view.won ? "div.reveal.hot" : "div.reveal",
           el("span.big", view.won ? strings.common.won : strings.common.lost),
           el("span.mid", view.won ? S.boxShut : [S.winner, " ", el("b", el("bdi", view.winner))])),
         ...mine);
