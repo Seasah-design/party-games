@@ -27,7 +27,7 @@ const twistText = (st) => (st.twist == null ? null : TWISTS[st.twist].text);
 
 const game = {
   id: "draw",
-  minPlayers: 3,
+  minPlayers: 2,
   settings: {
     solo: false,
     teams: [0, 1].map((i) => ({ name: S.teamNames[i], color: rules.TEAM_COLORS[i] })),
@@ -177,7 +177,7 @@ const PARTS = {
         el("div.row",
           el("button.go.huge.primary", { disabled: !!problem, onclick: () => press({ t: "begin" }) }, S.begin),
           el("button.huge", { onclick: leave }, strings.common.back),
-          el("span.note", problem || (api.hasDrawerWindow ? "" : S.tapNames))));
+          el("span.note", problem || (st.few ? S.fewPeople : api.hasDrawerWindow ? "" : S.tapNames))));
     },
   },
 

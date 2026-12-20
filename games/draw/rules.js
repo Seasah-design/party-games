@@ -13,6 +13,7 @@ const ROLL_TIME = 1000;   // ms the die spins
 const GRACE = 20000;      // after the time is up, before it counts as "nobody"
 const AWARD_TIME = 8000;  // each award stays this long
 const MIN_DRAWINGS = 2;   // to get a drawing award
+const MIN_FOR_TEAMS = 4;  // two teams of two; fewer people play alone
 
 export const TEAM_COLORS = [
   "#ef3b84", "#2e8bff", "#1fbf66", "#ff7a1a", "#8a4bff", "#00b3b3", "#ffc629", "#a0522d", "#ff66c4", "#5ad1ff",
@@ -20,7 +21,7 @@ export const TEAM_COLORS = [
 ];
 
 // st = {
-//   id, phase, no (turn counter), solo, length, seconds,
+//   id, phase, no (turn counter), solo, few (too few for teams), length, seconds,
 //   players: [{id, name, team, color, turns, drawn, ok, guessed, best, skips, hints}],
 //   teams: [{name, color, pos}], turn (index in teams), drawer (player id),
 //   roll, prev, slip (stepping back), cat, level, word, note, twist, asked (the hint was opened),
@@ -57,11 +58,13 @@ function later(ms, step) {
 export function newGame(players, settings, hostApi) {
   api = hostApi;
   before = st || before;
+  const few = !settings.solo && players.length < MIN_FOR_TEAMS;
+  const solo = settings.solo || few;
   st = {
     id: Date.now().toString(36), phase: "pick", no: 0, shown: 0, winner: null,
-    solo: settings.solo, length: settings.length, seconds: settings.seconds,
+    solo, few, length: settings.length, seconds: settings.seconds,
     players: [],
-    teams: settings.solo ? [] : settings.teams.map((t) => ({ name: t.name, color: t.color, pos: 0 })),
+    teams: solo ? [] : settings.teams.map((t) => ({ name: t.name, color: t.color, pos: 0 })),
   };
   for (const p of players) {
     addPlayer(p);
@@ -118,7 +121,7 @@ export const colorTaken = (color, id) => st.players.some((p) => p.id !== id && p
 
 /** A text if the game can't begin yet. */
 export function notReady() {
-  if (st.solo) return here().length < 3 ? S.soloNeeds : "";
+  if (st.solo) return here().length < 2 ? S.soloNeeds : "";
   return st.teams.some((_, i) => members(i).filter((p) => !hasLeft(p.id)).length < 2) ? S.teamNeeds : "";
 }
 

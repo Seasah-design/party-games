@@ -6,7 +6,7 @@ The games:
 
 - **من المندسّ؟** (find the imposter), 3 players or more. It can also be played on one phone, passed around.
 - **أغلق الصندوق** (Shut the Box), 2 players or more. Roll two dice on your turn, then shut their total or the number on each die. The first to shut 1 to 9 wins.
-- **ارسم وخمّن** (Draw and Guess), 3 players or more, in teams or everyone alone. Roll the die, move along a winding street with obstacles, and draw the secret word before the time is up, on a real board or on the phone. Only the drawer's phone gets the word. It can also be played without phones (see below).
+- **ارسم وخمّن** (Draw and Guess), 2 players or more: everyone alone, or in teams from 4 players. Roll the die, move along a winding street with obstacles, and draw the secret word before the time is up, on a real board or on the phone. Only the drawer's phone gets the word. It can also be played without phones (see below).
 
 ## Run it on your computer
 

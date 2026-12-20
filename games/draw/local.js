@@ -9,7 +9,7 @@ import player from "./player.js";
 
 const S = strings.draw;
 const SAVED = "party-draw-game"; // {names, state}, to continue after a reload
-const MIN = 3, MAX = 20;
+const MIN = 2, MAX = 20;
 
 const line = "BroadcastChannel" in window ? new BroadcastChannel("party-draw") : null;
 const say = (msg) => { if (line) line.postMessage(msg); };
