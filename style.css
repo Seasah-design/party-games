@@ -142,6 +142,8 @@ button.gameCard:hover { transform: translateY(-4px); }
 .setupTop { display: flex; gap: 18px; align-items: center; }
 .setupTop .art { flex: none; width: 7.5rem; }
 .setupTop p { margin: 0; }
+.setupTop p.noRoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--mute); font-size: .85rem; }
+.setupTop p.noRoom .button { min-height: 40px; padding: 4px 14px; font-size: .9rem; }
 fieldset { border: 0; padding: 0; margin: 1rem 0 0; }
 legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .field { display: block; margin-top: 1rem; }

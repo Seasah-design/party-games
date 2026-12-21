@@ -242,8 +242,11 @@ export async function runHost(app) {
     drawPlayers();
   }
 
+  // A game that also has a version without a room (one phone, or no phones) offers it here, not on the home page.
   const setup = () => el("section.panel",
-    el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules))),
+    el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules),
+      entry.local && el("p.noRoom", S.host.noRoom, " ",
+        el("a.button", { href: `index.html#local-${entry.id}` }, entry.localName || S.home.local)))),
     game.settingsView && game.settingsView(game.settings, api));
 
   /** Picks a game, or goes back to the cards with null. */

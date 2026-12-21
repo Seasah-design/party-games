@@ -18,9 +18,8 @@ export function runHome(app) {
       el("p.note", el("a.testLink", { href: "test.html" }, S.home.test))),
     el("div.games", games.map((g) => el("article.gameCard", { "data-theme": g.id },
       cardFace(g),
-      el("div.row",
-        el("a.button.go", { href: `host.html#${g.id}` }, S.home.host),
-        g.local && el("a.button", { href: LOCAL + g.id }, g.localName || S.home.local))))));
+      // The version without a room (one phone, no phones) is offered inside, on the room's page.
+      el("div.row", el("a.button.go", { href: `host.html#${g.id}` }, S.home.host))))));
 
   const running = new Map(); // #local-... -> its screen, kept while the page is open
 
