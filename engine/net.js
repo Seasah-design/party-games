@@ -19,13 +19,36 @@ const PEERJS_URLS = [
 ];
 
 // STUN servers help two devices find each other. They replace PeerJS's defaults,
-// whose TURN (relay) servers no longer exist (checked December 2026). If strict
-// networks turn out to be common, add a TURN server to this list:
-//   { urls: "turn:...", username: "...", credential: "..." }
-const PEER_OPTIONS = {
-  debug: 0,
-  config: { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }] },
-};
+// whose TURN (relay) servers no longer exist (checked December 2026).
+const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
+
+// A relay (TURN) server carries the messages when a network blocks devices from
+// reaching each other directly (some Wi-Fi routers, offices, hotels). Ours comes
+// from a free Metered account (metered.ca, Open Relay). This address holds its
+// front-end key, which is meant to be public: it can only fetch relay servers.
+// Leave it empty to use STUN only. If the relay can't be reached in time, the
+// page carries on with STUN only.
+const RELAY_URL = "";
+const RELAY_WAIT = 3000;
+// play.html?relay or host.html?relay sends everything through the relay: for testing it.
+const RELAY_ONLY = new URLSearchParams(location.search).has("relay");
+
+let peerOptions = null;
+function getPeerOptions() {
+  if (peerOptions) return peerOptions;
+  if (testNet) return Promise.resolve({});
+  const relays = !RELAY_URL ? Promise.resolve([]) : Promise.race([
+    fetch(RELAY_URL, { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
+    new Promise((resolve) => { setTimeout(() => resolve([]), RELAY_WAIT); }),
+  ]).then((list) => (Array.isArray(list) ? list.filter((s) => s && s.urls) : []), () => []);
+  peerOptions = relays.then((list) => {
+    if (!list.length) peerOptions = null; // try the relay again next time
+    const config = { iceServers: [...STUN, ...list] };
+    if (RELAY_ONLY && list.length) config.iceTransportPolicy = "relay";
+    return { debug: 0, config };
+  });
+  return peerOptions;
+}
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I and no O
 const CODE_RE = /^[A-HJ-NP-Z]{4}$/;
@@ -104,9 +127,9 @@ const closeSoon = (conn) => setTimeout(() => conn.close(), 400); // let the last
 
 // ---------- host ----------
 
-function openPeer(Peer, id) {
+function openPeer(Peer, id, options) {
   return new Promise((resolve, reject) => {
-    const peer = new Peer(id, PEER_OPTIONS);
+    const peer = new Peer(id, options);
     const fail = (e) => { clearTimeout(timer); peer.destroy(); reject(e); };
     const timer = setTimeout(() => fail(Object.assign(new Error("timeout"), { type: "network" })), JOIN_TIMEOUT);
     peer.on("error", fail);
@@ -129,7 +152,7 @@ export async function createRoom({ onHello, onPresence, onMessage, onBroker }, w
     const again = wanted && tries < RECLAIM;
     code = again ? wanted : randomCode();
     try {
-      peer = await openPeer(Peer, peerId(code));
+      peer = await openPeer(Peer, peerId(code), await getPeerOptions());
     } catch (e) {
       if (e.type !== "unavailable-id" || tries >= (wanted ? RECLAIM : 0) + 7) throw e; // code taken: try another
       if (again) await new Promise((r) => { setTimeout(r, 1000); }); // the broker still remembers the old page
@@ -282,10 +305,11 @@ export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }
     teardown();
     let Peer;
     try { Peer = await loadPeerJS(); } catch (e) { fail(no, "network"); return; }
+    const options = await getPeerOptions();
     if (done || no !== attemptNo) return;
 
     joinTimer = setTimeout(() => fail(no, "timeout"), JOIN_TIMEOUT);
-    const mine = new Peer(`${PREFIX}-phone-${randomKey()}`, PEER_OPTIONS);
+    const mine = new Peer(`${PREFIX}-phone-${randomKey()}`, options);
     peer = mine;
     // Once connected, the broker is no longer needed, so its errors don't matter.
     mine.on("error", (e) => { if (!online) fail(no, e.type); });
