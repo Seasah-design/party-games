@@ -11,6 +11,12 @@ const typeName = (v) => `${TYPES[v.type]} ${S.types[v.type].name}`;
 const big = (icon) => el("div.fhEmoji", icon);
 const plus = (n) => el("div.fhDelta", `+${n}`);
 const asked = (v) => el("div.fhQ", (v.type === "hands" ? HANDS : "") + v.q);
+/** This player's own answer, so they can say it out loud. */
+function mine(v) {
+  if (v.mine == null) return el("div.fhMine", el("small", S.yourAnswer), el("b", S.noAnswer));
+  const text = v.type === "hands" ? (v.mine === "up" ? S.raise : S.dontRaise) : v.type === "point" ? `👉 ${v.mine}` : String(v.mine);
+  return el("div.fhMine", el("small", S.yourAnswer), el("b", el("bdi", text)));
+}
 
 const game = {
   playerView(v, api) {
@@ -54,7 +60,7 @@ const SCREENS = {
     const box = el("div.fhAnswer");
     const head = [el("p", S.taskOf(v.k + 1), " · ", typeName(v)),
       v.fk ? el("div.fhQ.fake", S.noQuestion, el("small", S.types[v.type].faker)) : asked(v)];
-    if (v.done) { box.append(el("div.fhOk", "✓"), el("p", S.answered)); return [...head, box]; }
+    if (v.done) { box.append(el("div.fhOk", "✓"), mine(v), el("p", S.answered)); return [...head, box]; }
     if (v.type === "hands") {
       box.className = "fhAnswer fhHands";
       box.append(once(el("button.go", { "data-main": "" }, S.raise), () => ({ t: "ans", v: "up" }), send, box),
@@ -80,11 +86,14 @@ const SCREENS = {
     }
     return [...head, box];
   },
-  reveal: (v, send) => {
+  // The big screen shows only the scores now: everyone says their own answer out loud.
+  talk: (v, send) => {
     const ready = el(v.skip ? "button.go" : "button", { "data-main": "" }, v.skip ? S.ready : S.readyQ);
     ready.addEventListener("click", () => send({ t: "skip" }));
-    return [asked(v), el("h2", v.fk ? S.nowYouKnow : S.talk), el("p", S.onTheScreen), ready];
+    return [v.fk ? el("div.fhQ.fake", S.noQuestion) : asked(v), mine(v),
+      el("h2", v.fk ? S.defend : S.sayAloud), ready];
   },
+  suspense: () => [big("🥁"), el("h2", S.lookUp)],
   vote: (v, send) => {
     if (v.voted) return [el("div.fhOk", "✓"), el("h2", S.votedFor(v.voted)), el("p", S.waitOthers)];
     const box = el("div.fhAnswer.fhPeople");
@@ -95,7 +104,7 @@ const SCREENS = {
     const r = v.res;
     const [icon, text] = v.fk ? (r.caught ? ["🙈", S.gotCaught] : ["😏", S.notCaught])
       : r.caught ? ["🎯", S.foundIt] : ["🤔", r.top ? S.isInnocent(r.top) : S.noOne];
-    return [big(icon), el("h2", el("bdi", text)), r.pts ? plus(r.pts) : null, !r.last && el("p", S.newTask)];
+    return [big(icon), el("h2", el("bdi", text)), r.pts ? plus(r.pts) : null, asked(v), !r.last && el("p", S.newTask)];
   },
   roundEnd: (v) => [el("p", S.itWas), el("h1", v.fk ? S.itWasYou : el("bdi", v.faker)),
     ...(v.delta ? [plus(v.delta), el("p", S.thisRound)] : [el("p", S.nothing)])],

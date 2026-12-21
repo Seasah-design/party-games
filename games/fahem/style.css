@@ -55,6 +55,13 @@
 .fhChip.done::after { content: "✓"; color: var(--teal); }
 .fhChip.off { opacity: .4; }
 .fhPlus { color: var(--teal); }
+.fhScores { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 90%; }
+.fhScores .fhChip { font-size: max(20px, calc(var(--u) * 2.6)); }
+.fhScores .fhChip b { margin-inline-start: .3em; }
+.fhVotes, .fhFake { margin-inline-start: .5em; font-style: normal; color: var(--gold); }
+.fhCard.fake, .fhChip.fake { outline: .2em solid var(--pink); outline-offset: .15em; }
+@keyframes fhDrum { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.08); } }
+.fhDrum { animation: fhDrum .35s ease-in-out infinite; }
 .fhPrompt { max-width: 85%; padding: .35em .8em; border-radius: .5em; background: var(--card); font-size: max(24px, calc(var(--u) * 3.6)); font-weight: 800; line-height: 1.3; animation: fhPop .45s; }
 .fhAnswers { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 95%; }
 .fhCard { min-width: 8em; padding: .4em 1em; border-top: .3em solid var(--c); border-radius: .8em; background: var(--card); animation: fhPop .4s both; font-size: max(14px, calc(var(--u) * 1.6)); }
@@ -105,4 +112,7 @@
 .fhPeople button { min-height: 56px; border-color: var(--c); font-size: 1.1rem; }
 .fhWrite input { font-size: 1.2rem; }
 .fhOk { color: var(--teal); font-size: 3rem; line-height: 1; }
+.fhMine { padding: 10px; border: 3px dashed var(--gold); border-radius: 14px; }
+.fhMine small { display: block; color: var(--mute); }
+.fhMine b { font-size: 1.6rem; overflow-wrap: anywhere; }
 .fhDelta { color: var(--teal); font-size: 2.4rem; font-weight: 800; }
