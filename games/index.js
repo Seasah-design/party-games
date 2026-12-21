@@ -52,4 +52,11 @@ export default [
     player: () => import("./letters/player.js"),
     test: () => import("./letters/test.js"), // extra buttons for test.html
   },
+  {
+    id: "fahem",
+    ...S.fahem.card,
+    art: "games/fahem/art.svg",
+    host: () => import("./fahem/host.js"),
+    player: () => import("./fahem/player.js"),
+  },
 ];

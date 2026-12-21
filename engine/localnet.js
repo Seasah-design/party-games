@@ -10,11 +10,21 @@ class Emitter {
 }
 
 class Connection extends Emitter {
-  constructor() { super(); this.open = false; this.other = null; this.next = 0; }
+  constructor() { super(); this.open = false; this.other = null; this.queue = []; }
+  // Messages arrive in the order they were sent, like on a real connection:
+  // one timer at a time, so two timers can never fire the wrong way round.
   send(data) {
-    const { other } = this;
-    this.next = Math.max(this.next, performance.now() + delay()); // never overtakes the one before
-    setTimeout(() => { if (other.open) other.emit("data", data); }, this.next - performance.now());
+    this.queue.push({ data, at: performance.now() + delay() });
+    if (this.queue.length === 1) this.deliver();
+  }
+  deliver() {
+    const first = this.queue[0];
+    if (!first) return;
+    setTimeout(() => {
+      this.queue.shift();
+      if (this.other.open) this.other.emit("data", first.data);
+      this.deliver();
+    }, Math.max(0, first.at - performance.now()));
   }
   close() {
     if (!this.open) return;

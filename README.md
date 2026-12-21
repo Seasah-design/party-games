@@ -10,10 +10,11 @@ The games:
 - **فك الشيفرة** (crack the code), a word game for two teams, for 2 or 3 people against the board, or for two people together. Only the leaders join with their phones: they see the key and give one word and a number. Everyone else talks and taps on the big screen. The group can add its own words.
 - **التقط المايك** (catch the mic), a singing race. A word appears on the big screen, the first to press the mic on their phone sings a song with that word, and the others vote. It runs by itself on timers. The host can change the word lists and take them to another computer in a file.
 - **اسم، حيوان، نبات، جماد، بلاد** (the letters game). The big screen picks a letter, everyone types one word per category on their phone, then the group rejects wrong answers category by category. A unique answer is worth 20, a shared one 5, the others 10. It runs by itself on timers; the categories can be changed.
+- **عامل حالو فاهم** (the faker), 3 to 8 players. Each round one player, the faker, does not get the question and has to answer as if they knew it: raise a hand, pick a number, point at someone, or write a word. Then the question and the answers are shown, everyone talks and votes. Three investigations per round; a faker who survives all three earns 3500 points. Only the innocents' phones get the question before the reveal, and only the faker's phone knows it is the faker. The big screen can be refreshed in the middle of a round.
 
 ## Test mode
 
-`test.html` shows the big screen and 3 to 6 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 6 press a phone's main button, the element with `data-main`. A game can add its own buttons there, through `test` in `games/index.js`: the letters game fills the phones with sample answers.
+`test.html` shows the big screen and 3 to 8 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 8 press a phone's main button, the element with `data-main`. A game can add its own buttons there, through `test` in `games/index.js`: the letters game fills the phones with sample answers.
 
 ## Run it on your computer
 
@@ -152,11 +153,13 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | `games/cipher/host.js`, `player.js`, `parts.js` | its big screen, phones, and what both draw |
 | `games/mic/host.js`, `player.js` | التقط المايك: rules and big screen, phone |
 | `games/mic/lists.js`, `words.js` | its word lists and their editor, the original words |
+| `games/letters/host.js`, `player.js`, `content.js` | اسم، حيوان…: rules and big screen, phone, letters and categories |
+| `games/fahem/host.js`, `player.js`, `prompts.js` | عامل حالو فاهم: rules and big screen, phone, the questions (25 per type) |
 
 ## Known limits
 
 - The big screen's browser is the server, so that computer knows the secret word. It only shows it while someone holds the button, and only sends it to the drawer's phone. The same goes for the key in فك الشيفرة: it stays in that browser's memory, is never shown there before the end, and is only sent to the leaders' phones.
-- If the host tab closes or the laptop sleeps, the game ends. After a refresh, the room and its players come back with the same code. التقط المايك also keeps its scores; the other games return to the lobby.
+- If the host tab closes or the laptop sleeps, the game ends. After a refresh, the room and its players come back with the same code. التقط المايك, the letters game and عامل حالو فاهم also keep their game; the other games return to the lobby.
 - Some networks (work, school, hotels, some mobile operators) block direct connections between devices. The phone then says it could not reach the big screen; switching between Wi-Fi and mobile data often helps. A TURN relay server carries the messages in that case: set `RELAY_URL` in `engine/net.js` to the address from a free Metered account (Open Relay). Until it is set, there is no relay. Add `?relay` to the address of both pages to send everything through the relay, to test it.
 - Rooms are found through the free public PeerJS server. If it is down, nobody can join, but a running game continues.
 - The modes without a room work without internet, but only on a device that has opened the site before. Rooms always need the internet.
@@ -171,5 +174,7 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | 2026-12-20 | Chromium, Windows | 4 to 5 simulated phones, Draw and Guess | Works: teams 2v2 and 2v3, solo, late joiner, drawing on the phone (25 to 50 ms), reconnect while drawing, awards, two windows, no internet |
 | 2026-12-20 | Chromium, Windows | 2 to 3 simulated phones, فك الشيفرة | Works: all three modes won and lost, undo, reload, a leader leaving and being replaced, own words; a viewer's phone never received the key |
 | 2026-12-20 | Chromium, Windows | 2 to 4 simulated phones, التقط المايك | Works: early press, votes, ties, lock-out, late joiner, pause, word files; refresh of a phone and of the big screen; test mode without a network |
+| 2026-12-21 | Chromium, Windows | 3 simulated phones, the letters game | Works: early finish, rejections, scores, pause, late joiner, refresh of a phone and of the big screen |
+| 2026-12-21 | Chromium, Windows | 3 to 8 simulated phones, عامل حالو فاهم | Works: all four types, caught, survived, ties, no votes, skip by majority, forged messages refused; the faker's phone never received the question before the reveal; refresh of a phone and of the big screen; fits 1280×720 and 1920×1080 |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

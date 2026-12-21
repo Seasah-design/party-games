@@ -1,9 +1,9 @@
-// Test mode, for every game: the big screen and up to 6 phones on one screen,
+// Test mode, for every game: the big screen and up to 8 phones on one screen,
 // without a network. Each is the real page in a frame. net.js and ui.js notice
 // `partyTestNet` on this page, and then use it instead of PeerJS.
 //
 // test.html opens the game picker, test.html#mic opens that game.
-// The keys 1 to 6 press the main button of that phone: the element with data-main.
+// The keys 1 to 8 press the main button of that phone: the element with data-main.
 // A game can add its own buttons (its `test` in games/index.js), shown while it is on the big screen.
 import S from "../strings.js";
 import games from "../games/index.js";
@@ -11,7 +11,7 @@ import { makeLocalNet } from "./localnet.js";
 import { TEST_CODE, el, store } from "./ui.js";
 
 const TV = [1280, 720], PHONE = [360, 640], GAP = 14;
-const START = 3, MAX = 6;
+const START = 3, MAX = 8;
 
 export function runTest(app) {
   const phones = [];
