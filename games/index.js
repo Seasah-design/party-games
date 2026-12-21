@@ -59,4 +59,12 @@ export default [
     host: () => import("./fahem/host.js"),
     player: () => import("./fahem/player.js"),
   },
+  {
+    id: "arena",
+    ...S.arena.card,
+    art: "games/arena/art.svg",
+    host: () => import("./arena/host.js"),
+    player: () => import("./arena/player.js"),
+    test: () => import("./arena/test.js"), // the judge's buttons for test.html
+  },
 ];

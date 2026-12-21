@@ -11,6 +11,7 @@ The games:
 - **التقط المايك** (catch the mic), a singing race. A word appears on the big screen, the first to press the mic on their phone sings a song with that word, and the others vote. It runs by itself on timers. The host can change the word lists and take them to another computer in a file.
 - **اسم، حيوان، نبات، جماد، بلاد** (the letters game). The big screen picks a letter, everyone types one word per category on their phone, then the group rejects wrong answers category by category. A unique answer is worth 20, a shared one 5, the others 10. It runs by itself on timers; the categories can be changed.
 - **عامل حالو فاهم** (the faker), 3 to 8 players. Each round one player, the faker, does not get the question and has to answer as if they knew it: raise a hand, pick a number, point at someone, or write a word. Everyone says their answer out loud and votes; the big screen shows only the scores until the vote is over, then reveals the question, every answer and the votes. Three investigations per round; a faker who survives all three earns 3500 points. Only the innocents' phones get the question before the reveal, and only the faker's phone knows it is the faker. The big screen can be refreshed in the middle of a round.
+- **الساحة** (the arena), 2 to 10 players. From 4 players each one has 2 or 3 tiles on a board, every tile with its own category. A randomly chosen challenger attacks a tile next to their land, and its owner duels them with a chess clock (30 s each by default): the clue is on the big screen, the player whose turn it is answers out loud, and a judge marks it on their phone (right: +0.5 s and the other player's turn; pass: −3 s and a new clue). Whoever runs out of time loses all their land and is out, but keeps judging and predicting. The others predict each duel's winner for 10 points. The last one standing wins. With 2 or 3 players there is no board: duels until someone has won two. Only the judge's phone gets the answer; questions are CSV files in `games/arena/questions/` (see the README there); the photo category uses 40 free photos from Wikimedia Commons, saved in the site, credited in `images/CREDITS.md`.
 
 ## Test mode
 
@@ -155,11 +156,13 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | `games/mic/lists.js`, `words.js` | its word lists and their editor, the original words |
 | `games/letters/host.js`, `player.js`, `content.js` | اسم، حيوان…: rules and big screen, phone, letters and categories |
 | `games/fahem/host.js`, `player.js`, `prompts.js` | عامل حالو فاهم: rules and big screen, phone, the questions (25 per type) |
+| `games/arena/host.js`, `player.js`, `layouts.js`, `questions.js` | الساحة: rules, clocks and big screen; phone; the boards for 4 to 10 players; the CSV reader |
+| `games/arena/questions/` | الساحة's question files, one CSV per category, and how to add one |
 
 ## Known limits
 
 - The big screen's browser is the server, so that computer knows the secret word. It only shows it while someone holds the button, and only sends it to the drawer's phone. The same goes for the key in فك الشيفرة: it stays in that browser's memory, is never shown there before the end, and is only sent to the leaders' phones.
-- If the host tab closes or the laptop sleeps, the game ends. After a refresh, the room and its players come back with the same code. التقط المايك, the letters game and عامل حالو فاهم also keep their game; the other games return to the lobby.
+- If the host tab closes or the laptop sleeps, the game ends. After a refresh, the room and its players come back with the same code. التقط المايك, the letters game, عامل حالو فاهم and الساحة also keep their game; the other games return to the lobby.
 - Some networks (work, school, hotels, some mobile operators) block direct connections between devices. The phone then says it could not reach the big screen; switching between Wi-Fi and mobile data often helps. A TURN relay server carries the messages in that case: set `RELAY_URL` in `engine/net.js` to the address from a free Metered account (Open Relay). Until it is set, there is no relay. Add `?relay` to the address of both pages to send everything through the relay, to test it.
 - Rooms are found through the free public PeerJS server. If it is down, nobody can join, but a running game continues.
 - The modes without a room work without internet, but only on a device that has opened the site before. Rooms always need the internet.
@@ -176,5 +179,6 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | 2026-12-20 | Chromium, Windows | 2 to 4 simulated phones, التقط المايك | Works: early press, votes, ties, lock-out, late joiner, pause, word files; refresh of a phone and of the big screen; test mode without a network |
 | 2026-12-21 | Chromium, Windows | 3 simulated phones, the letters game | Works: early finish, rejections, scores, pause, late joiner, refresh of a phone and of the big screen |
 | 2026-12-21 | Chromium, Windows | 3 to 8 simulated phones, عامل حالو فاهم | Works: all four types, caught, survived, ties, no votes, skip by majority, forged messages refused; the faker's phone never received the question before the reveal; refresh of a phone and of the big screen; fits 1280×720 and 1920×1080 |
+| 2026-12-21 | Chromium, Windows | 2, 3 and 10 simulated phones, and 2 real phones over PeerJS, الساحة | Works: full games on the board and in duels, land changes hands, predictions scored, forged judge taps and picks refused, only the judge's phone got the answer; big-screen refresh resumes the duel paused with the clocks kept; fits 1280×720 and phones at 360×640 |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

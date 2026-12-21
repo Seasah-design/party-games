@@ -18,6 +18,9 @@ const FILES = [
   "games/letters/art.svg", "games/letters/style.css", "games/letters/host.js", "games/letters/player.js", "games/letters/content.js",
   "games/letters/sound.js", "games/letters/test.js",
   "games/fahem/art.svg", "games/fahem/style.css", "games/fahem/host.js", "games/fahem/player.js", "games/fahem/prompts.js", "games/fahem/sound.js",
+  "games/arena/art.svg", "games/arena/style.css", "games/arena/host.js", "games/arena/player.js", "games/arena/sound.js",
+  "games/arena/questions.js", "games/arena/layouts.js", "games/arena/test.js",
+  "games/arena/questions/categories.csv", "games/arena/questions/capitals.csv", "games/arena/questions/photos.csv", // the photos load when a duel needs them, so phones stay light
   "games/draw/art.svg", "games/draw/style.css", "games/draw/local.js", "games/draw/host.js", "games/draw/player.js",
   "games/draw/rules.js", "games/draw/board.js", "games/draw/deck.js", "games/draw/words.js", "games/draw/fun.js", "games/draw/parts.js",
   "games/draw/ink.js", "games/draw/sound.js", "games/draw/hints.js", "games/draw/hints.json",
