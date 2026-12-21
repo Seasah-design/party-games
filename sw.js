@@ -1,6 +1,7 @@
 // Keeps a copy of the site on the host's computer, so that the games without
 // phones, and the test mode, still open when the internet fails. With internet, the newest version
 // always wins: the copy is only used when the network does not answer.
+// Changing this file makes every browser fetch the new version of it.
 const COPY = "party-copy";
 const PATIENCE = 4000; // ms to wait for a bad network before using the copy
 const FILES = [
@@ -36,9 +37,19 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(answer(request));
 });
 
+// Our own files are always checked with the server ("no-cache" is a short
+// "has it changed?" question), so that a page never mixes an old cached file
+// with new ones after an update. The fonts may come from the browser's cache.
+function ask(request) {
+  if (FONTS.test(request.url)) return fetch(request);
+  // A page: a redirect must reach the browser as it is, hence "manual".
+  if (request.mode === "navigate") return fetch(request.url, { cache: "no-cache", credentials: "same-origin", redirect: "manual" });
+  return fetch(request, { cache: "no-cache" });
+}
+
 async function answer(request) {
   const copy = await caches.open(COPY);
-  const network = fetch(request).then((response) => {
+  const network = ask(request).then((response) => {
     if (response.ok || response.type === "opaque") copy.put(request, response.clone()).catch(() => {});
     return response;
   });
