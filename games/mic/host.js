@@ -140,7 +140,7 @@ function togglePause() {
 
 const game = {
   id: "mic",
-  minPlayers: 1,
+  minPlayers: 2,
   settings: loadSettings(),
   get state() { return st; },
 

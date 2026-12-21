@@ -152,7 +152,7 @@ function tick() {
 
 const game = {
   id: "letters",
-  minPlayers: 1,
+  minPlayers: 2,
   settings: loadSettings(),
   get state() { return st; },
 
