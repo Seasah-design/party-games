@@ -112,6 +112,7 @@ const SCREENS = {
     return [big("🤔"), el("h2", el("bdi", S.otherPicks(v.ch.name)))];
   },
   predict: (v, send) => {
+    if (v.judgeNext) return [big("⚖️"), el("h2", S.judgeNext), versus(v), catLine(v.cat), el("p", S.judgeNextText)];
     if (!v.can) {
       return [big("⚔️"), el("h2", el("bdi", v.me === v.a.p ? S.youAttack(v.b.name) : S.attacked(v.a.name))), catLine(v.cat), el("p", S.getReady)];
     }

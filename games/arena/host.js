@@ -60,11 +60,17 @@ function targets() {
   });
 }
 
-/** Who can judge: everyone not in the duel and online, in turn. With 2 players, the one waiting. */
+/**
+ * Who can judge: everyone not in the duel and online, in turn. With 2 players, the one waiting.
+ * The judge is chosen before the predictions and doesn't predict, so they gain nothing from either result.
+ * A judge who takes over in the middle of a duel is, if possible, someone who didn't predict.
+ */
 function chooseJudge() {
-  if (st.duo) { st.judge = null; return; }
+  if (st.order.length === 2) { st.judge = null; return; }
   const free = st.order.filter((id) => !duelists().includes(id) && isOn(id));
-  st.judge = free.length ? free[st.judgeTurn++ % free.length] : null;
+  const clean = free.filter((id) => !(id in st.guesses));
+  const list = clean.length ? clean : free;
+  st.judge = list.length ? list[st.judgeTurn++ % list.length] : null;
 }
 const judgeOf = () => (st.duo ? other(st.turn) : st.judge);
 
@@ -116,7 +122,9 @@ function choose(choice) {
     st.cat = choice.cat;
   }
   preload(st.cat, st.next[st.cat], 3); // while the others predict
-  const guessers = st.order.filter((id) => !duelists().includes(id) && isOn(id));
+  st.guesses = {};
+  chooseJudge();
+  const guessers = st.order.filter((id) => !duelists().includes(id) && id !== st.judge && isOn(id));
   if (guessers.length) { enter("predict", PREDICT); sounds.up(); } else startReady();
 }
 
@@ -133,7 +141,7 @@ function startReady() {
 function startDuel() {
   st.duelNo++;
   st.duo = st.order.length === 2;
-  chooseJudge();
+  if (!st.duo && (!st.judge || !isOn(st.judge))) chooseJudge(); // chosen at the pick; gone since
   // A category with no clues left: the duel moves to the one with the most.
   if (left0(st.cat) <= 0) {
     const best = Object.keys(st.cats).sort((a, b) => left0(b) - left0(a))[0];
@@ -304,7 +312,7 @@ const game = {
       return true;
     }
     if (msg.t === "guess" && st.phase === "predict") {
-      if (duelists().includes(id) || !duelists().includes(msg.p)) return false;
+      if (duelists().includes(id) || id === st.judge || !duelists().includes(msg.p)) return false;
       st.guesses[id] = msg.p; // they may change their mind until the time is up
       return true;
     }
@@ -337,7 +345,10 @@ const game = {
       }
     }
     if (["predict", "ready", "duel"].includes(phase)) Object.assign(v, { a: face(st.challenger), b: face(st.defender), cat: cat(st.cat) });
-    if (phase === "predict" && !duelists().includes(id)) { v.guess = st.guesses[id] || null; v.can = true; }
+    if (phase === "predict" && !duelists().includes(id)) {
+      if (id === st.judge) v.judgeNext = true; // judges this duel, so no prediction
+      else { v.guess = st.guesses[id] || null; v.can = true; }
+    }
     if (phase === "duel") {
       v.turn = face(st.turn);
       v.clk = duelists().map((p) => [p, st.clocks[p], p === st.turn && !st.paused ? st.since : 0]);
@@ -478,7 +489,8 @@ const STAGES = {
     el("div.arBanner.low", el("h2", el("bdi", st.mode === "board" ? S.picksTile(nameOf(st.challenger)) : S.picksDuel(nameOf(st.challenger)))),
       st.mode === "duel" && el("div.arOptions", st.options.map((k) => catBadge(k))))],
   predict: () => [mapView(),
-    el("div.arBanner", versus(), catBadge(st.cat), el("h2", S.predictNow), el("p", S.predicted(Object.keys(st.guesses).length)))],
+    el("div.arBanner", versus(), catBadge(st.cat), el("h2", S.predictNow), el("p", S.predicted(Object.keys(st.guesses).length)),
+      st.judge && el("p", el("bdi", S.judgeIs(nameOf(st.judge)))))],
   ready: () => [mapView(),
     el("div.arBanner", versus(), catBadge(st.cat), el("h1.arCount", String(Math.max(1, Math.ceil(left() / 1000)))))],
   duel: () => {

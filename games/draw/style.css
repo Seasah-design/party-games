@@ -173,6 +173,8 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 1rem/1.7 Cai
 }
 .padScreen header { display: flex; align-items: center; gap: 10px; }
 .padWord { flex: 1; font: 400 1.5rem/1.15 var(--display); }
+.peek.padWord { width: auto; min-height: 44px; padding: 2px 8px; font: inherit; font-size: .8rem; }
+.peek.padWord b { font-size: 1.4rem; }
 .padScreen .ring { width: 56px; margin: 0; flex: none; }
 .padScreen .ring b { font-size: 1.4rem; }
 .padScreen .paper { flex: 1; }

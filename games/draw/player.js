@@ -13,6 +13,20 @@ let lastView = "";
 let onScreen = false;  // draw on this screen instead of on a real board
 let meaning = false;   // the "شو يعني؟" box is open
 
+/**
+ * The secret word, shown only while the drawer holds it down: the drawer's own teammates
+ * usually sit right next to them, and they are the ones guessing.
+ */
+function secretWord(word, spec = "button.peek") {
+  const face = el("span", S.peek);
+  const node = el(spec, face);
+  const show = (on) => { node.classList.toggle("on", on); face.replaceChildren(on ? el("b", word) : S.peek); };
+  node.addEventListener("pointerdown", (e) => { e.preventDefault(); show(true); });
+  for (const name of ["pointerup", "pointerleave", "pointercancel"]) node.addEventListener(name, () => show(false));
+  node.addEventListener("contextmenu", (e) => e.preventDefault());
+  return node;
+}
+
 export default {
   playerView(view, api) {
     const json = JSON.stringify(view);
@@ -105,7 +119,7 @@ const SCREENS = {
 
 function wordCard(view, tools) {
   return category(view.cat, view.level,
-    el("div.word", view.word),
+    secretWord(view.word),
     el("button.ask", { onclick: () => { meaning = true; tools.send({ t: "hint" }); tools.redraw(); } }, S.meaning));
 }
 
@@ -164,7 +178,7 @@ function padScreen(view, tools) {
   return el("div.padScreen",
     el("header",
       view.over ? el("b.timeUp", S.timeUp) : ring(view.end, view.time, view.cat, tools.now),
-      el("b.padWord", view.word),
+      secretWord(view.word, "button.peek.padWord"),
       el("button", { onclick: () => { meaning = true; tools.send({ t: "hint" }); tools.redraw(); } }, S.meaning)),
     pad.box, pad.tools, judge(view, tools), meaningBox(view, tools));
 }

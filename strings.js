@@ -761,6 +761,8 @@ export default {
     yourTurn: "دورك! أجب بصوت عالٍ 🗣️",
     theirTurn: (name) => `دور ${name}`,
     judgeTitle: "⚖️ أنت الحكم",
+    judgeNext: "دورك في التحكيم",
+    judgeNextText: "الحكم لا يتوقّع الفائز، ليبقى حكمه عادلًا. ستظهر لك الإجابات عند بدء المبارزة.",
     judgeFor: (name) => `الدور الآن: ${name}`,
     answer: "الجواب",
     alsoOk: "يُقبل أيضًا",
