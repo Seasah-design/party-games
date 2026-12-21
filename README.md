@@ -9,10 +9,11 @@ The games:
 - **ارسم وخمّن** (Draw and Guess), 2 players or more: everyone alone, or in teams from 4 players. Two people can play together (both pieces must reach the finish, in as few turns as possible) or against each other; when a word isn't guessed, both lose ground. Roll the die, move along a winding street with obstacles, and draw the secret word before the time is up, on a real board or on the phone. Only the drawer's phone gets the word. It can also be played without phones (see below).
 - **فك الشيفرة** (crack the code), a word game for two teams, for 2 or 3 people against the board, or for two people together. Only the leaders join with their phones: they see the key and give one word and a number. Everyone else talks and taps on the big screen. The group can add its own words.
 - **التقط المايك** (catch the mic), a singing race. A word appears on the big screen, the first to press the mic on their phone sings a song with that word, and the others vote. It runs by itself on timers. The host can change the word lists and take them to another computer in a file.
+- **اسم، حيوان، نبات، جماد، بلاد** (the letters game). The big screen picks a letter, everyone types one word per category on their phone, then the group rejects wrong answers category by category. A unique answer is worth 20, a shared one 5, the others 10. It runs by itself on timers; the categories can be changed.
 
 ## Test mode
 
-`test.html` shows the big screen and 3 to 6 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 6 press a phone's main button, the element with `data-main`.
+`test.html` shows the big screen and 3 to 6 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 6 press a phone's main button, the element with `data-main`. A game can add its own buttons there, through `test` in `games/index.js`: the letters game fills the phones with sample answers.
 
 ## Run it on your computer
 

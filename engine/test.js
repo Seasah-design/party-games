@@ -4,7 +4,9 @@
 //
 // test.html opens the game picker, test.html#mic opens that game.
 // The keys 1 to 6 press the main button of that phone: the element with data-main.
+// A game can add its own buttons (its `test` in games/index.js), shown while it is on the big screen.
 import S from "../strings.js";
+import games from "../games/index.js";
 import { makeLocalNet } from "./localnet.js";
 import { TEST_CODE, el, store } from "./ui.js";
 
@@ -17,6 +19,18 @@ export function runTest(app) {
   const shelf = el("div.testPhones");
   const addButton = el("button", { onclick: () => { add(); fit(); } }, S.test.add);
   const screen = el("div.testTv", tv.box);
+  const extras = el("span.testExtras");
+  const phoneSides = () => phones.map(({ view }) => ({ window: view.contentWindow, document: view.contentDocument }));
+  games.filter((g) => g.test).forEach(async (g) => {
+    for (const tool of (await g.test()).default) {
+      extras.append(el("button", { hidden: true, "data-game": g.id, onclick: () => tool.run(phoneSides()) }, tool.label));
+    }
+  });
+  setInterval(() => { // show the buttons of the game on the big screen
+    let shown = null;
+    try { shown = tv.view.contentDocument.documentElement.dataset.theme; } catch (e) { /* still loading */ }
+    for (const b of extras.children) b.hidden = b.dataset.game !== shown;
+  }, 500);
 
   window.partyTestNet = makeLocalNet((id) => {
     if (id.endsWith(`-${TEST_CODE}`) && !phones.length) { for (let i = 0; i < START; i++) add(); fit(); }
@@ -74,7 +88,7 @@ export function runTest(app) {
   }
 
   app.replaceChildren(el("div.test",
-    el("header", el("b", S.test.title), el("span", S.test.how), addButton, el("button", { onclick: leave }, S.common.exit)),
+    el("header", el("b", S.test.title), el("span", S.test.how), extras, addButton, el("button", { onclick: leave }, S.common.exit)),
     el("div.testBody", screen, shelf)));
   window.addEventListener("keydown", press);
   new ResizeObserver(fit).observe(app.firstChild);

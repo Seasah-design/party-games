@@ -14,6 +14,8 @@ const FILES = [
   "games/cipher/art.svg", "games/cipher/style.css", "games/cipher/host.js", "games/cipher/player.js", "games/cipher/parts.js",
   "games/cipher/rules.js", "games/cipher/deck.js", "games/cipher/words.js",
   "games/mic/art.svg", "games/mic/style.css", "games/mic/host.js", "games/mic/player.js", "games/mic/lists.js", "games/mic/words.js", "games/mic/sound.js",
+  "games/letters/art.svg", "games/letters/style.css", "games/letters/host.js", "games/letters/player.js", "games/letters/content.js",
+  "games/letters/sound.js", "games/letters/test.js",
   "games/draw/art.svg", "games/draw/style.css", "games/draw/local.js", "games/draw/host.js", "games/draw/player.js",
   "games/draw/rules.js", "games/draw/board.js", "games/draw/deck.js", "games/draw/words.js", "games/draw/fun.js", "games/draw/parts.js",
   "games/draw/ink.js", "games/draw/sound.js", "games/draw/hints.js", "games/draw/hints.json",

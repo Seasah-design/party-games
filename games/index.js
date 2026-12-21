@@ -1,6 +1,7 @@
 // Every game on the site, in the order the cards appear.
 // The host loads host.js, phones load player.js. `local` is optional: a version
 // for one phone, or for a big screen without phones (`wide`). Each game's look is in its style.css, listed in styles.css.
+// `test` is optional too: buttons that test.html shows while this game is on the big screen.
 import S from "../strings.js";
 
 export default [
@@ -42,5 +43,13 @@ export default [
     art: "games/mic/art.svg",
     host: () => import("./mic/host.js"),
     player: () => import("./mic/player.js"),
+  },
+  {
+    id: "letters",
+    ...S.letters.card,
+    art: "games/letters/art.svg",
+    host: () => import("./letters/host.js"),
+    player: () => import("./letters/player.js"),
+    test: () => import("./letters/test.js"), // extra buttons for test.html
   },
 ];
