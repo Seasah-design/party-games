@@ -35,3 +35,52 @@
 .zt .nums b { display: block; font: 400 2.2rem/1.1 var(--display); }
 @media (min-width: 900px) { .zt #title .panel, .zt #end .panel { max-width: 28rem; translate: 5.5vw; } } /* beside the tree's face */
 @media (max-width: 899px) { .zt .setupTop .art { width: 4.5rem; } }
+
+/* ---------- the room: lobby ---------- */
+.ztHow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 1rem; }
+.ztHow div { padding: 10px; border-radius: 14px; background: #f3b93f55; font-size: .9rem; line-height: 1.5; }
+.ztHow b { display: block; font-size: 1.6rem; }
+
+/* ---------- big screen: the grove fills the window, nothing scrolls ---------- */
+.host:has(.ztGame) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: none; padding-block: calc(var(--top) + 10px) 12px; padding-inline: max(12px, 1.2vw); }
+.host:has(.ztGame) > header { margin: 0 0 8px; }
+.host:has(.ztGame) > header h2 { font-size: 1.4rem; }
+.host:has(.ztGame) > main { flex: 1; min-height: 0; }
+.host:has(.ztGame) > main > div { height: 100%; }
+.ztGame { position: relative; height: 100%; overflow: hidden; border: 3px solid var(--line); border-radius: 20px; }
+.ztGame canvas { display: block; width: 100%; height: 100%; }
+.ztOver { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; }
+.ztCard { width: 100%; max-width: 46rem; max-height: 100%; overflow: auto; }
+.ztCard .row { justify-content: center; }
+.ztNames { justify-content: center; }
+.ztWho { display: inline-flex; align-items: center; gap: .4em; padding: .1em .7em; border-radius: 2em; background: var(--c); color: #fff; font: 800 1.15rem/1.6 Cairo, Tahoma, sans-serif; white-space: nowrap; }
+.ztWho.off { opacity: .5; }
+.ztWho small { font-size: .75em; font-weight: 600; }
+.ztTurn { position: absolute; top: 12px; right: 12px; display: grid; gap: 4px; padding: 8px 18px 10px; text-align: center; background: var(--card); border: 3px solid var(--line); border-radius: 20px; }
+.ztTurn small { display: block; font-weight: 800; }
+.ztTurn strong .ztWho { font-size: 2rem; line-height: 1.5; }
+.ztTurn p { margin: 0; font-weight: 800; }
+.ztTurn p .ztWho { font-size: .95rem; }
+.ztControls { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; }
+.ztControls button { min-width: 48px; padding: 0 10px; }
+.ztControls [data-sure] { background: var(--accent); color: var(--on-accent); }
+.ztCols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: .6rem; text-align: start; }
+.ztRank { margin: 0; padding: 0; list-style: none; }
+.ztRank li { display: grid; grid-template-columns: 1.6em 1fr auto; align-items: center; gap: 6px; padding: 2px 0; }
+.ztRank .ztWho { justify-self: start; font-size: 1rem; }
+.ztAwards { display: grid; gap: 8px; align-content: start; }
+.ztAwards > div { display: grid; grid-template-columns: 2.2rem 1fr; line-height: 1.4; }
+.ztAwards b { grid-row: span 2; font-size: 1.5rem; }
+.ztAwards span { font-size: .9rem; color: var(--mute); }
+
+/* ---------- phone ---------- */
+.ztPhone .panel { display: grid; gap: 12px; justify-items: center; }
+.ztPhone p { margin: 0; }
+.ztPhone.now .panel { border-color: var(--accent); }
+.ztYou { color: var(--accent); }
+.ztPick { width: min(100%, 48vh); aspect-ratio: 1; border: 6px solid var(--line); border-radius: 50%; font: 400 3.4rem/1 var(--display); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ztPick.hit, .ztPick:active { transform: scale(.95); filter: brightness(1.2); }
+.ztScore { font: 400 4rem/1.1 var(--display); color: var(--accent); }
+.ztPhone .nums { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
+.ztPhone .nums b { display: block; font: 400 2rem/1.1 var(--display); }
+.ztCredit { direction: ltr; text-align: center; font-size: .7rem; margin: .7rem 0 0; }

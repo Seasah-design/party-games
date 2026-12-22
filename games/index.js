@@ -4,16 +4,6 @@
 // `test` is optional too: buttons that test.html shows while this game is on the big screen.
 import S from "../strings.js";
 
-/** Games for one player on one device: a page of their own, without a room. Only the menu shows them. */
-export const solo = [
-  {
-    id: "zaytoun",
-    ...S.zaytoun.card,
-    art: "games/zaytoun/art.svg",
-    page: "games/zaytoun/index.html",
-  },
-];
-
 export default [
   {
     id: "imposter", // also the name of its theme
@@ -53,6 +43,15 @@ export default [
     art: "games/mic/art.svg",
     host: () => import("./mic/host.js"),
     player: () => import("./mic/player.js"),
+  },
+  {
+    id: "zaytoun",
+    ...S.zaytoun.card,
+    art: "games/zaytoun/art.svg",
+    host: () => import("./zaytoun/host.js"),
+    player: () => import("./zaytoun/player.js"),
+    local: () => import("./zaytoun/local.js"), // for one player: a page of its own
+    localName: S.zaytoun.local,
   },
   {
     id: "letters",

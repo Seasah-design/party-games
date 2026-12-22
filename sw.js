@@ -15,13 +15,13 @@ const FILES = [
   "games/cipher/art.svg", "games/cipher/style.css", "games/cipher/host.js", "games/cipher/player.js", "games/cipher/parts.js",
   "games/cipher/rules.js", "games/cipher/deck.js", "games/cipher/words.js",
   "games/mic/art.svg", "games/mic/style.css", "games/mic/host.js", "games/mic/player.js", "games/mic/lists.js", "games/mic/words.js", "games/mic/sound.js",
+  "games/zaytoun/art.svg", "games/zaytoun/style.css", "games/zaytoun/index.html", "games/zaytoun/grove.js", "games/zaytoun/host.js", "games/zaytoun/player.js", "games/zaytoun/local.js", // samples.js (1.3 MB) is kept once someone has played, so phones stay light
   "games/letters/art.svg", "games/letters/style.css", "games/letters/host.js", "games/letters/player.js", "games/letters/content.js",
   "games/letters/sound.js", "games/letters/test.js",
   "games/fahem/art.svg", "games/fahem/style.css", "games/fahem/host.js", "games/fahem/player.js", "games/fahem/prompts.js", "games/fahem/sound.js",
   "games/arena/art.svg", "games/arena/style.css", "games/arena/host.js", "games/arena/player.js", "games/arena/sound.js",
   "games/arena/questions.js", "games/arena/layouts.js", "games/arena/test.js",
   "games/arena/questions/categories.csv", "games/arena/questions/capitals.csv", "games/arena/questions/photos.csv", // the photos load when a duel needs them, so phones stay light
-  "games/zaytoun/art.svg", "games/zaytoun/style.css", // the game itself (1.3 MB of sounds) is kept once someone has played it
   "games/draw/art.svg", "games/draw/style.css", "games/draw/local.js", "games/draw/host.js", "games/draw/player.js",
   "games/draw/rules.js", "games/draw/board.js", "games/draw/deck.js", "games/draw/words.js", "games/draw/fun.js", "games/draw/parts.js",
   "games/draw/ink.js", "games/draw/sound.js", "games/draw/hints.js", "games/draw/hints.json",

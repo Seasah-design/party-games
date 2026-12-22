@@ -9,10 +9,10 @@ The games:
 - **ارسم وخمّن** (Draw and Guess), 2 players or more: everyone alone, or in teams from 4 players. Two people can play together (both pieces must reach the finish, in as few turns as possible) or against each other; when a word isn't guessed, both lose ground. Roll the die, move along a winding street with obstacles, and draw the secret word before the time is up, on a real board or on the phone. Only the drawer's phone gets the word. It can also be played without phones (see below).
 - **فك الشيفرة** (crack the code), a word game for two teams, for 2 or 3 people against the board, or for two people together. Only the leaders join with their phones: they see the key and give one word and a number. Everyone else talks and taps on the big screen. The group can add its own words.
 - **التقط المايك** (catch the mic), a singing race. A word appears on the big screen, the first to press the mic on their phone sings a song with that word, and the others vote. It runs by itself on timers. The host can change the word lists and take them to another computer in a file.
+- **قطف الزيتون** (olive picking), a rhythm game for 2 to 10 players, or one player without a room. Olives appear on a tree to a tune; when the hand passes, the player whose tree it is picks them in the same rhythm with one button on their phone. A new tree is a new player, without a pause; everyone gets as many easy trees as hard ones. The credit line on the start screens must stay: the licence of the string sounds asks for it.
 - **اسم، حيوان، نبات، جماد، بلاد** (the letters game). The big screen picks a letter, everyone types one word per category on their phone, then the group rejects wrong answers category by category. A unique answer is worth 20, a shared one 5, the others 10. It runs by itself on timers; the categories can be changed.
 - **عامل حالو فاهم** (the faker), 3 to 8 players. Each round one player, the faker, does not get the question and has to answer as if they knew it: raise a hand, pick a number, point at someone, or write a word. Everyone says their answer out loud and votes; the big screen shows only the scores until the vote is over, then reveals the question, every answer and the votes. Three investigations per round; a faker who survives all three earns 3500 points. Only the innocents' phones get the question before the reveal, and only the faker's phone knows it is the faker. The big screen can be refreshed in the middle of a round.
 - **الساحة** (the arena), 2 to 10 players. From 4 players each one has 2 or 3 tiles on a board, every tile with its own category. A randomly chosen challenger attacks a tile next to their land, and its owner duels them with a chess clock (30 s each by default): the clue is on the big screen, the player whose turn it is answers out loud, and a judge marks it on their phone (right: +0.5 s and the other player's turn; pass: −3 s and a new clue). Whoever runs out of time loses all their land and is out, but keeps judging and predicting. The others predict each duel's winner for 10 points. The last one standing wins. With 2 or 3 players there is no board: duels until someone has won two. Only the judge's phone gets the answer; questions are CSV files in `games/arena/questions/` (see the README there); the photo category uses 40 free photos from Wikimedia Commons, saved in the site, credited in `images/CREDITS.md`.
-- **قطف الزيتون** (olive picking), a rhythm game for one player with one button, on any device and without a room. Olives appear on the tree to a tune; when the hand passes, pick them in the same rhythm. One song, 12 trees, about a minute. The credit line on its start screen must stay: the licence of the string sounds asks for it.
 
 ## Test mode
 
@@ -124,8 +124,6 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 
 `onMessage` and `viewFor` are only called for players in the current round. Others see a "wait for the next round" screen.
 
-A game for one player needs no `host.js` or `player.js`: give it a page of its own, and an entry in `solo` in `games/index.js`. The menu then shows its card.
-
 ## Files
 
 | File | What it does |
@@ -158,11 +156,13 @@ A game for one player needs no `host.js` or `player.js`: give it a page of its o
 | `games/cipher/host.js`, `player.js`, `parts.js` | its big screen, phones, and what both draw |
 | `games/mic/host.js`, `player.js` | التقط المايك: rules and big screen, phone |
 | `games/mic/lists.js`, `words.js` | its word lists and their editor, the original words |
+| `games/zaytoun/grove.js`, `samples.js` | قطف الزيتون: the tune, the sound, the rules of picking and the drawing; the recorded instruments |
+| `games/zaytoun/host.js`, `player.js` | turns, scores and the big screen; the phone, its clock and its own notes |
+| `games/zaytoun/index.html` | the page for one player |
 | `games/letters/host.js`, `player.js`, `content.js` | اسم، حيوان…: rules and big screen, phone, letters and categories |
 | `games/fahem/host.js`, `player.js`, `prompts.js` | عامل حالو فاهم: rules and big screen, phone, the questions (25 per type) |
 | `games/arena/host.js`, `player.js`, `layouts.js`, `questions.js` | الساحة: rules, clocks and big screen; phone; the boards for 4 to 10 players; the CSV reader |
 | `games/arena/questions/` | الساحة's question files, one CSV per category, and how to add one |
-| `games/zaytoun/index.html`, `samples.js` | قطف الزيتون: the whole game, its recorded instruments |
 
 ## Known limits
 
@@ -172,6 +172,10 @@ A game for one player needs no `host.js` or `player.js`: give it a page of its o
 - Rooms are found through the free public PeerJS server. If it is down, nobody can join, but a running game continues.
 - The modes without a room work without internet, but only on a device that has opened the site before. Rooms always need the internet.
 - Keeping the screen awake needs `https` or `localhost`, so it does not work over a plain `http://192.168…` address.
+
+## Timing in قطف الزيتون
+
+A phone asks for the big screen's clock and sends when the finger came down, so a slow network does not change the score. Before the first song everybody taps along to 12 drum beats: the middle value is that player's delay (TV sound, phone and hand together), and it is taken off every tap. Uneven tapping is ignored; that player gets the others' value. When the note of a pick would sound more than 90 ms after the finger (`TOO_LATE` in `host.js`), the player's own phone plays it instead of the big screen. The setting "صوت القطف" forces one or the other.
 
 ## Test log
 
@@ -183,9 +187,10 @@ A game for one player needs no `host.js` or `player.js`: give it a page of its o
 | 2026-12-20 | Chromium, Windows | 4 to 5 simulated phones, Draw and Guess | Works: teams 2v2 and 2v3, solo, late joiner, drawing on the phone (25 to 50 ms), reconnect while drawing, awards, two windows, no internet |
 | 2026-12-20 | Chromium, Windows | 2 to 3 simulated phones, فك الشيفرة | Works: all three modes won and lost, undo, reload, a leader leaving and being replaced, own words; a viewer's phone never received the key |
 | 2026-12-20 | Chromium, Windows | 2 to 4 simulated phones, التقط المايك | Works: early press, votes, ties, lock-out, late joiner, pause, word files; refresh of a phone and of the big screen; test mode without a network |
+| 2026-12-22 | Chromium, Linux | no phones, قطف الزيتون for one player | Works: «شاهد أولًا» and a run played on the beat both end with 52 picked, pause, back to the menu; fits 1280×720, 1920×1080 and 360×640 |
+| 2026-12-22 | Chromium, Linux | 3, 5 and 10 simulated phones, قطف الزيتون | Works: full games, on-beat phones score 100% with 20 or 80 ms of added delay, random tapping 19 to 31%, an idle phone 0%, ties, pause, a phone reloaded or gone in the middle of the song. Not yet tested: real phones, a real TV, how it sounds |
 | 2026-12-21 | Chromium, Windows | 3 simulated phones, the letters game | Works: early finish, rejections, scores, pause, late joiner, refresh of a phone and of the big screen |
 | 2026-12-21 | Chromium, Windows | 3 to 8 simulated phones, عامل حالو فاهم | Works: all four types, caught, survived, ties, no votes, skip by majority, forged messages refused; the faker's phone never received the question before the reveal; refresh of a phone and of the big screen; fits 1280×720 and 1920×1080 |
 | 2026-12-21 | Chromium, Windows | 2, 3 and 10 simulated phones, and 2 real phones over PeerJS, الساحة | Works: full games on the board and in duels, land changes hands, predictions scored, forged judge taps and picks refused, only the judge's phone got the answer; big-screen refresh resumes the duel paused with the clocks kept; fits 1280×720 and phones at 360×640 |
-| 2026-12-22 | Chromium, Linux, no phones | قطف الزيتون | Works: «شاهد أولًا» and a run played on the beat both end with 52 picked, pause, back to the menu; fits 1280×720, 1920×1080 and 360×640 |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

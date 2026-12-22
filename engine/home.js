@@ -1,6 +1,6 @@
 // The first page: join, open a room, or look at the games.
 import S from "../strings.js";
-import games, { solo } from "../games/index.js";
+import games from "../games/index.js";
 import { cardFace, findGame, setTheme } from "./theme.js";
 import { el, keepAwake, keepCopy } from "./ui.js";
 
@@ -19,10 +19,7 @@ export function runHome(app) {
     el("div.games", games.map((g) => el("article.gameCard", { "data-theme": g.id },
       cardFace(g),
       // The version without a room (one phone, no phones) is offered inside, on the room's page.
-      el("div.row", el("a.button.go", { href: `host.html#${g.id}` }, S.home.host)))),
-      solo.map((g) => el("article.gameCard", { "data-theme": g.id },
-        cardFace(g),
-        el("div.row", el("a.button.go", { href: g.page }, S.home.play))))));
+      el("div.row", el("a.button.go", { href: `host.html#${g.id}` }, S.home.host))))));
 
   const running = new Map(); // #local-... -> its screen, kept while the page is open
 
