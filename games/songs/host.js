@@ -239,14 +239,14 @@ const game = {
     api = hostSide;
     const keep = () => store.set(SETTINGS, settings);
     return el("div",
+      library(),
       el("div.soHow", S.how.map(([icon, text]) => el("div", el("b", icon), text))),
       el("label.field", S.turns,
         el("select", { value: String(settings.turns), onchange: (e) => { settings.turns = Number(e.target.value); keep(); } },
           TURNS.map((n) => el("option", { value: String(n) }, S.turnsOf(n))))),
       el("label.field", S.from,
         el("select", { value: settings.middle ? "middle" : "start", onchange: (e) => { settings.middle = e.target.value === "middle"; keep(); } },
-          el("option", { value: "start" }, S.fromStart), el("option", { value: "middle" }, S.fromMiddle))),
-      library());
+          el("option", { value: "start" }, S.fromStart), el("option", { value: "middle" }, S.fromMiddle))));
   },
 
   hostView(state, hostSide) {
