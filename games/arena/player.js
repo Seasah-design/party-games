@@ -2,13 +2,10 @@
 import strings from "../../strings.js";
 import { el } from "../../engine/ui.js";
 import { Pad } from "../draw/ink.js";
-import { makeDj } from "./dj.js";
 
 const S = strings.arena;
 let clock = null;
 let drawn = "";
-let deck = null; // the song player, while this phone is the judge of a song duel
-let slot = { s: 0, at: null }; // where the player has tapped to put the song
 let easel = null; // the drawing pad, while this phone draws in a creative duel
 let draft = { key: "", text: "" }; // what is being written, so that a redraw doesn't lose it
 let chosen = { key: "", tile: null, opp: null, cat: null }; // what the challenger has tapped, before "attack"
@@ -24,8 +21,6 @@ const game = {
     if (key === drawn && api.root.firstChild) return;
     drawn = key;
     const send = (msg) => api.send({ ...msg, id: v.id });
-    if (v.dj) { closeEasel(); djScreen(v, send, api); return; }
-    closeDeck();
     if (v.show && v.show.pad) { padScreen(v, send, api); return; }
     closeEasel();
     const time = el("span.arTime");
@@ -141,7 +136,7 @@ function crowdView(v, send) {
   const past = was && el(`p.arWasMine${was.right === true ? ".ok" : was.right === false ? ".no" : ""}`,
     was.right === true ? "✓ " : was.right === false ? "✗ " : "", S.was, " ", el("bdi", was.answer));
   const head = [el("div.row.arFan", catLine(v.cat), el("b", S.fan(v.fan)))];
-  if (!crowd) return [...head, el("p", v.song ? S.songListen : S.watch), past];
+  if (!crowd) return [...head, el("p", S.watch), past];
   const buttons = crowd.c.map((text, i) => {
     const b = el(`button${crowd.mine === i ? ".sel" : ""}`, { disabled: crowd.mine >= 0 || v.paused || (v.list && v.list.shut) }, el("bdi", text));
     b.addEventListener("click", () => {
@@ -151,81 +146,7 @@ function crowdView(v, send) {
     });
     return b;
   });
-  return [...head, el("h2", crowd.mine >= 0 ? S.crowdDone : v.song ? S.songWhere : v.list ? (v.list.shut ? S.listShut : S.listBet) : S.crowdAsk), el("div.arChoices.arFour", buttons), past];
-}
-
-// ---------- the judge of a song duel ----------
-
-function closeDeck() {
-  if (!deck) return;
-  clearInterval(deck.timer);
-  deck.root.remove();
-  deck = null;
-}
-
-/** The DJ's screen. It is built once and then only filled in again, so that the video goes on playing. */
-function djScreen(v, send, api) {
-  if (!deck || deck.root.parentNode !== api.root) {
-    closeDeck();
-    clearInterval(clock);
-    const d = { v, send, told: 0, was: false };
-    d.dj = makeDj((ev) => { if (ev === "bad") d.send({ t: "song", s: d.v.dj.s, ev }); });
-    d.head = el("p");
-    d.answer = el("div.arAnswer");
-    d.hint = el("p.arGold");
-    d.named = el("button.go", { "data-main": "", onclick: () => { d.named.disabled = d.send({ t: "named", s: d.v.dj.s }) !== false; } }, S.songNamed);
-    d.other = el("button", { onclick: () => d.send({ t: "song", s: d.v.dj.s, ev: "bad" }) }, S.songOther);
-    d.root = el("div.arPhone.arDj", el("div.arBody", el("h3", S.djTitle), d.head, d.dj.node, d.hint, d.answer, d.named,
-      el("div.row", el("button", { onclick: () => d.dj.skip(30) }, S.songSkip), d.other)));
-    deck = d;
-    api.root.replaceChildren(d.root);
-    // Tells the big screen when the song is heard and when it isn't, until it knows.
-    d.timer = setInterval(() => {
-      if (!d.root.isConnected) { closeDeck(); return; }
-      const on = d.dj.heard();
-      if (d.v.paused || d.v.song.shown || on === d.v.song.on || Date.now() - d.told < 600) return;
-      d.told = Date.now();
-      d.send({ t: "song", s: d.v.dj.s, ev: on ? "play" : "wait" });
-    }, 150);
-  }
-  const d = deck;
-  const { dj, song } = v;
-  if (v.paused && !d.v.paused) d.dj.pause();
-  if (!v.paused && d.v.paused) d.dj.resume();
-  d.v = v;
-  d.send = send;
-  d.dj.show(dj);
-  d.head.replaceChildren(el("bdi", S.judgeFor(v.turn.name)));
-  d.hint.textContent = v.paused ? S.paused : song.shown ? (song.shown.ok ? S.songRight : S.songWrong) : song.on ? S.djLoud : S.djPress;
-  d.answer.replaceChildren(el("b", { dir: "auto" }, dj.title), el("small", el("bdi", dj.artist), " · ", String(dj.year)),
-    ...(dj.alts.length ? [el("small", S.alsoOk, ": ", el("bdi", dj.alts.join("، ")))] : []));
-  d.named.disabled = !dj.heard || dj.named || !!v.paused;
-  d.other.disabled = !!song.shown || !!v.paused;
-}
-
-/** The player's row of songs, oldest first, with a place to tap between every two. */
-function songRow(v, send) {
-  const { heard, cards } = v.line, { s, shown } = v.song;
-  if (shown) {
-    return [big(shown.ok ? "✅" : "❌"), el("h1", String(shown.year)), el("h2", el("bdi", shown.title)), el("p", el("bdi", shown.artist)),
-      el("p.arGold", shown.ok ? S.songRight : S.songWrong)];
-  }
-  if (slot.s !== s) slot = { s, at: null };
-  const go = el("button.go", { "data-main": "", disabled: !heard || slot.at == null || v.paused }, S.songPut);
-  go.addEventListener("click", () => { if (slot.at != null && send({ t: "place", s, slot: slot.at })) go.disabled = true; });
-  const gap = (i) => {
-    const text = cards.length === 0 ? "" : i === 0 ? S.songBefore(cards[0][0]) : i === cards.length ? S.songAfter(cards[i - 1][0]) : S.songBetween(cards[i - 1][0], cards[i][0]);
-    const b = el(`button.arGap${slot.at === i ? ".sel" : ""}`, text);
-    b.addEventListener("click", () => {
-      slot.at = i;
-      for (const x of list.querySelectorAll(".sel")) x.classList.remove("sel");
-      b.classList.add("sel");
-      go.disabled = !heard || !!v.paused;
-    });
-    return b;
-  };
-  const list = el("div.arRowList", gap(0), cards.flatMap(([year, title], i) => [el("div.arCard", el("b", String(year)), el("bdi", title)), gap(i + 1)]));
-  return [el("p", heard ? S.songWhere : S.songSoon), list, go];
+  return [...head, el("h2", crowd.mine >= 0 ? S.crowdDone : v.list ? (v.list.shut ? S.listShut : S.listBet) : S.crowdAsk), el("div.arChoices.arFour", buttons), past];
 }
 
 /** One clock of the duel; `clocks` keeps it ticking. */
@@ -334,8 +255,8 @@ const SCREENS = {
     if (mine) {
       const myTurn = v.turn.p === mine.p;
       const them = mine.p === v.a.p ? v.b : v.a;
-      return [el(`div.arMyClock${myTurn ? ".on" : ""}${v.line ? ".slim" : ""}`, el("small", myTurn ? (v.song ? S.songTurn : S.yourTurn) : el("bdi", S.theirTurn(them.name))), clockFor(v, myTurn ? mine.p : them.p, clocks)),
-        v.line ? songRow(v, send) : [catLine(v.cat), el("p", v.song ? S.songListen : S.watch)]];
+      return [el(`div.arMyClock${myTurn ? ".on" : ""}`, el("small", myTurn ? S.yourTurn : el("bdi", S.theirTurn(them.name))), clockFor(v, myTurn ? mine.p : them.p, clocks)),
+        catLine(v.cat), el("p", S.watch)];
     }
     return [el("div.arTwo.slim", [v.a, v.b].map((f) => el(`div${v.turn.p === f.p ? ".on" : ""}`, { style: `--c:${f.c}` },
       el("bdi", f.name), clockFor(v, f.p, clocks)))), ...crowdView(v, send)];

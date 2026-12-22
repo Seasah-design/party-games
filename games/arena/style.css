@@ -207,45 +207,6 @@ html[dir="ltr"] .arBanner { transform: translate(-50%, -50%); }
 .arTwo div.on { opacity: 1; }
 .arTwo b { font: var(--t7) var(--display); color: var(--c); }
 
-/* ---------- the songs ---------- */
-@keyframes arNote { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-22%) rotate(8deg); } }
-.arSong { display: grid; gap: calc(var(--u) * 1.6); justify-items: center; align-content: center; min-width: 0; text-align: center; }
-.arSong p { margin: 0; color: var(--mute); font-size: calc(var(--u) * 1.7); }
-.arSongCard { display: grid; gap: .15em; place-items: center; align-content: center; width: 100%; min-height: calc(var(--u) * 24); padding: calc(var(--u) * 1.5); border-radius: calc(var(--u) * 2.5);
-  background: radial-gradient(circle at 50% 30%, #fff, #fff4e0); color: #0e1430; box-shadow: 0 0 0 .4em var(--sand), 0 1.5em 3em #000a; font: calc(var(--u) * 3.2) / 1.25 var(--display); }
-.arSongCard b { font: calc(var(--u) * 10) / 1 var(--display); }
-.arSongCard small { font-size: .75em; opacity: .75; }
-.arSongCard.shown { animation: arPop .4s; }
-.arSongCard.ok { box-shadow: 0 0 0 .4em var(--green), 0 1.5em 3em #000a; }
-.arSongCard.no { box-shadow: 0 0 0 .4em var(--red), 0 1.5em 3em #000a; }
-.arNotes { display: flex; gap: .3em; font-size: calc(var(--u) * 7); line-height: 1.2; opacity: .35; }
-.arNotes i { font-style: normal; }
-.arSongCard.on .arNotes { opacity: 1; }
-.arSongCard.on .arNotes i { animation: arNote .9s ease-in-out infinite; }
-.arSongCard.on .arNotes i:nth-child(2) { animation-delay: .3s; }
-.arSongCard.on .arNotes i:nth-child(3) { animation-delay: .6s; }
-.arLine { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * .6); }
-.arLine div { display: grid; width: calc(var(--u) * 9.5); padding: .3em .4em; border-radius: .5em; background: var(--card); border-top: .3em solid var(--c); font-size: max(12px, calc(var(--u) * 1.25)); }
-.arLine b { color: var(--sand); font: 1.6em/1.1 var(--display); }
-.arLine small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arLine .new { background: var(--green); color: #052; animation: arPop .5s; }
-.arLine .new b { color: #052; }
-/* YouTube asks for a player of at least 200 x 200, with nothing in front of it */
-.arTube { width: 100%; aspect-ratio: 16 / 9; min-height: 202px; border-radius: 0; background: #000; }
-.arTube > * { display: block; width: 100%; height: 100%; border: 0; }
-.arDj .arBody { gap: 9px; justify-content: flex-start; }
-.arDj .arAnswer { padding: 6px 10px; }
-.arDj .row button { flex: 1; }
-.arMyClock.slim { grid-template-columns: 1fr auto; align-items: center; padding: 8px 16px; animation: none; text-align: start; }
-.arMyClock.slim b { font-size: var(--t7); }
-.arRowList { display: grid; gap: 5px; }
-.arCard { display: flex; gap: .7em; align-items: center; padding: 4px 14px; border-radius: 10px; background: var(--card); text-align: start; }
-.arCard b { color: var(--sand); font: var(--t5) var(--display); }
-.arGap { min-height: 44px; padding: 2px 10px; border: 2px dashed var(--line); background: none; color: var(--mute); font-size: var(--t3); }
-.arGap.sel { border: 2px solid var(--sand); background: var(--sand); color: var(--on-accent); }
-.arBody:has(.arRowList) { justify-content: flex-start; gap: 9px; }
-.arBody:has(.arRowList) > .go { position: sticky; bottom: 8px; }
-
 /* ---------- long questions, and the crowd ---------- */
 .arClue.long { font-size: calc(var(--u) * 5.2); }
 .arClue.tiny { font-size: calc(var(--u) * 4); }
