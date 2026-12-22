@@ -187,8 +187,8 @@ function judge(o, r, t, d){
   if (scored) G.res[r]++;
   if (T.who) { const m = G.by[T.who]; m[r]++; if (r === "g") m[d < 0 ? "early" : "late"]++; }
   const [x, y] = olivePos(o.p);
-  if (r === "p") { T.joy = t; T.kv = 9; G.hand.hold = null; G.fly.push({ t, x, y, n: scored ? 1 : 0 }); burst(x, y - 30, "#94a470", 3, 170, true); burst(x, y, "#fff4d8", 5, 240); }
-  else if (r === "g") { T.hurt = t; T.kv = -11; burst(x, y, "#7a2f86", 12, 330); word(d < 0 ? "بدري!" : "متأخر!", o.p, t); }
+  if (r === "p") { T.joy = t; T.kv = 9; G.hand.hold = null; G.fly.push({ t, x, y, n: scored ? 1 : 0 }); burst(x, y - 30, "#5fa758", 3, 170, true); burst(x, y, "#ffe28a", 5, 240); }
+  else if (r === "g") { T.hurt = t; T.kv = -11; burst(x, y, "#c3d94e", 12, 330); word(d < 0 ? "بدري!" : "متأخر!", o.p, t); }
   if (T.ol.every(q => q.r)) {
     const p = T.ol.filter(q => q.r === "p").length;
     T.mood = p === T.ol.length && !T.stray ? "happy" : p >= T.ol.length / 2 && T.stray < 3 ? "ok" : "sad"; T.moodAt = t;
@@ -211,7 +211,7 @@ function tap(stamp){
   } else if (b > 3.3 && b < 7.2) {          // tapping while the olives are still growing is not punished
     T.stray++; if (T.i >= 0) G.res.x++;
     if (T.mood === "happy") { T.mood = "ok"; if (T.i >= 0) G.count[T.i] = "ok"; }
-    T.hurt = heard(); T.kv = -7; snd.empty(now); const [x, y] = olivePos(clamp((b - 4) * 4, 0, 10)); burst(x, y, "#84946a", 6, 220, true); word("فاضي!", (b - 4) * 4, heard());
+    T.hurt = heard(); T.kv = -7; snd.empty(now); const [x, y] = olivePos(clamp((b - 4) * 4, 0, 10)); burst(x, y, "#5fa758", 6, 220, true); word("فاضي!", (b - 4) * 4, heard());
   }
 }
 /** A tap from a phone. `stamp` is when the finger came down, on this page's clock; `late` is what the
@@ -229,7 +229,7 @@ function tapFrom(who, stamp, late, silent){
   T.stray++; G.res.x++; G.by[who].x++; G.hand.snap = heard();
   if (T.mood === "happy") G.count[T.i] = T.mood = "ok";
   const p = clamp(((t - T.t0) / BEAT - 4) * 4, 0, 10), [x, y] = olivePos(p);
-  T.hurt = heard(); T.kv = -7; if (!silent) snd.empty(now); burst(x, y, "#84946a", 6, 220, true); word("فاضي!", p, heard());
+  T.hurt = heard(); T.kv = -7; if (!silent) snd.empty(now); burst(x, y, "#5fa758", 6, 220, true); word("فاضي!", p, heard());
 }
 const lateOf = {}; // player -> seconds, the same number as in tapFrom
 const WAIT = .15;  // how long a tap may be on its way before an olive counts as forgotten

@@ -81,7 +81,7 @@ Words added in the editor are looked up on Arabic Wikipedia once, when the game 
 2. Add one entry to `games/index.js` and one line to `games/styles.css`.
 3. Put its interface text in `strings.js`, including the `card` with its name, tagline and rules.
 
-The game's theme is the `[data-theme="<id>"]` block at the top of its `style.css`. Copy one from another game and change the colours, heading font and background pattern. The engine puts it on the game's card, on the big screen when the game is chosen, and on every phone.
+The game's theme is the `[data-theme="<id>"]` block at the top of its `style.css`. Copy one from another game and change the colours and background pattern. Fonts and sizes are shared: use `var(--display)` and the sizes `--t1` to `--t10` from the top of the main `style.css`. The engine puts it on the game's card, on the big screen when the game is chosen, and on every phone.
 
 The engine handles rooms, joining, names, reconnecting and sending. A game only has rules and drawing.
 
@@ -199,5 +199,6 @@ A phone asks for the big screen's clock and sends when the finger came down, so 
 | 2026-12-21 | Chromium, Windows | 2, 3 and 10 simulated phones, and 2 real phones over PeerJS, الساحة | Works: full games on the board and in duels, land changes hands, predictions scored, forged judge taps and picks refused, only the judge's phone got the answer; big-screen refresh resumes the duel paused with the clocks kept; fits 1280×720 and phones at 360×640 |
 | 2026-12-22 | Chromium, Linux | 2 to 5 simulated phones in test mode, مولّد الحارة | Works: full games on all levels, won, overheated and red wire cut, a player leaving, a lost connection skipped, forged messages refused, no phone received a wire it may not know; fits 1280×720 and phones at 360×640. Refreshing the big screen was not tested in a browser |
 | 2026-12-22 | Chromium, Windows | 3 simulated phones, the olive game with its new pictures | Works: a full game, 52 of 52 on-beat taps counted, no errors; a frame takes about 13 ms (15 ms before). Not tried on a real TV or phone |
+| 2026-12-22 | Chromium, Windows | 3 simulated phones in all ten games, 8 in Shut the Box, shared fonts and sizes, plum menu, olive game with evening pictures | Works: nothing cut off and no errors on the screens reached; the olive game played through to its results, a frame takes about 10 ms. Not tried on a real TV or phone |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |
