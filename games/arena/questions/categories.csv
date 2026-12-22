@@ -2,3 +2,18 @@ file,name,icon
 capitals.csv,عواصم العالم,🏛️
 photos.csv,ما هذا؟,📷
 songs.csv,زمن الأغاني,🎵
+english.csv,بالإنجليزية؟,🇬🇧
+arabic.csv,بالعربية؟,🔤
+languages.csv,كلمة من لغة أخرى,🌐
+health.csv,صحّتك,🩺
+sayings.csv,أكمل المثل,🗣️
+meanings.csv,ماذا يعني المثل؟,💬
+lyrics.csv,أكمل الأغنية,🎤
+fusha.csv,كلمات فصيحة صعبة,📜
+books.csv,كتب وأدباء,📚
+riddles.csv,فزّورة,🧩
+science.csv,علوم وفضاء,🔬
+history.csv,تاريخ,🏺
+geography.csv,جغرافيا,🧭
+food.csv,من أي بلد الطبق؟,🍽️
+animals.csv,عالم الحيوان,🦎

@@ -7,7 +7,7 @@ Each category is one CSV file in this folder, saved as **UTF-8**. The game reads
 1. Make a file here, for example `animals.csv` (letters, digits, `-`, `_` and `.` only), with this first line:
 
    ```
-   id,type,clue,image,answer,alternatives,difficulty
+   id,type,clue,image,answer,alternatives,difficulty,wrong
    ```
 
 2. One question per line:
@@ -20,7 +20,8 @@ Each category is one CSV file in this folder, saved as **UTF-8**. The game reads
    | `image` | for `image`: a file name in `images/`, e.g. `lion.jpg` (png, jpg, webp, gif or svg) |
    | `answer` | the answer the judge sees |
    | `alternatives` | other answers to accept, separated by `\|` (`أسد\|الليث`) |
-   | `difficulty` | 1 (easy), 2 or 3. Easy questions come first in each game |
+   | `difficulty` | 1 (easy), 2 or 3. By default levels 2 and 3 come first, mixed, and the easy ones only when those run out; the host can choose to start easy |
+   | `wrong` | optional: three wrong answers, separated by `\|`, for the four choices on the crowd's phones. Left empty, the game takes answers of other questions in the file, so all answers there must be of one kind (all cities, all animals) |
 
    A field with a comma in it goes in double quotes: `"نعم، بالتأكيد"`. A double quote inside is written twice: `""`.
 

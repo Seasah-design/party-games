@@ -248,3 +248,23 @@ html[dir="ltr"] .arBanner { transform: translate(-50%, -50%); }
 .arGap.sel { border: 2px solid var(--sand); background: var(--sand); color: var(--on-accent); }
 .arBody:has(.arRowList) { justify-content: flex-start; gap: 9px; }
 .arBody:has(.arRowList) > .go { position: sticky; bottom: 8px; }
+
+/* ---------- long questions, and the crowd ---------- */
+.arClue.long { font-size: calc(var(--u) * 5.2); }
+.arClue.tiny { font-size: calc(var(--u) * 4); }
+.arCrowd { color: var(--sand); font-weight: 800; }
+.arStar { padding: .3em 1em; border-radius: .6em; background: var(--sand); color: var(--on-accent) !important; font-weight: 800; animation: arPop .5s; }
+.arHow { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.arTwo.slim div { padding: 4px 10px; }
+.arTwo.slim b { font-size: 1.6rem; }
+.arFan { align-items: center; justify-content: center; }
+.arFan b { color: var(--sand); }
+.arFour { gap: 8px; }
+.arFour button { min-height: 50px; padding: 5px 12px; font-size: 1.05rem; line-height: 1.25; }
+.arFour button:disabled:not(.sel) { opacity: .45; }
+.arFour button.sel { opacity: 1; }
+.arWasMine.ok { color: var(--green); }
+.arWasMine.no { color: #ff9aa2; }
+.arBody:has(.arFour) { gap: 8px; }
+.arBody:has(.arFour) h2 { font-size: 1.2rem; }
+.arBody:has(.arFour) .arWasMine { font-size: .9rem; }

@@ -1,7 +1,7 @@
 // الساحة - reads the question files in games/arena/questions/ (see the README there).
 //
 //   categories.csv  file,name,icon
-//   <file>.csv      id,type,clue,image,answer,alternatives,difficulty
+//   <file>.csv      id,type,clue,image,answer,alternatives,difficulty,wrong
 //   songs.csv       id,type,artist,answer,alternatives,year,youtube,start,difficulty
 //
 // type is text, image or song; alternatives are separated by |; image is a file in questions/images/.
@@ -66,6 +66,7 @@ export async function loadBank() {
       items.push({
         id: r.id || String(i), type, clue: r.clue, image, answer: r.answer,
         alts: (r.alternatives || "").split("|").map((a) => a.trim()).filter(Boolean),
+        wrong: (r.wrong || "").split("|").map((a) => a.trim()).filter(Boolean),
         level: Number(r.difficulty) || 1, ...song,
       });
     });

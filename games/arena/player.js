@@ -46,6 +46,25 @@ const game = {
   },
 };
 
+/** The crowd answers too: four choices, one try. Then the question before, and whether they had it. */
+function crowdView(v, send) {
+  const { crowd, was } = v;
+  const past = was && el(`p.arWasMine${was.right === true ? ".ok" : was.right === false ? ".no" : ""}`,
+    was.right === true ? "✓ " : was.right === false ? "✗ " : "", S.was, " ", el("bdi", was.answer));
+  const head = [el("div.row.arFan", catLine(v.cat), el("b", S.fan(v.fan)))];
+  if (!crowd) return [...head, el("p", v.song ? S.songListen : S.watch), past];
+  const buttons = crowd.c.map((text, i) => {
+    const b = el(`button${crowd.mine === i ? ".sel" : ""}`, { disabled: crowd.mine >= 0 || v.paused }, el("bdi", text));
+    b.addEventListener("click", () => {
+      if (buttons.some((x) => x.disabled) || !send({ t: "crowd", s: crowd.s, i })) return;
+      for (const x of buttons) x.disabled = true;
+      b.classList.add("sel");
+    });
+    return b;
+  });
+  return [...head, el("h2", crowd.mine >= 0 ? S.crowdDone : v.song ? S.songWhere : S.crowdAsk), el("div.arChoices.arFour", buttons), past];
+}
+
 // ---------- the judge of a song duel ----------
 
 function closeDeck() {
@@ -226,13 +245,14 @@ const SCREENS = {
       return [el(`div.arMyClock${myTurn ? ".on" : ""}${v.line ? ".slim" : ""}`, el("small", myTurn ? (v.song ? S.songTurn : S.yourTurn) : el("bdi", S.theirTurn(them.name))), clockFor(v, myTurn ? mine.p : them.p, clocks)),
         v.line ? songRow(v, send) : [catLine(v.cat), el("p", v.song ? S.songListen : S.watch)]];
     }
-    return [versus(v), catLine(v.cat), el("div.arTwo", [v.a, v.b].map((f) => el(`div${v.turn.p === f.p ? ".on" : ""}`, { style: `--c:${f.c}` },
-      el("bdi", f.name), clockFor(v, f.p, clocks)))), el("p", v.song ? S.songListen : S.watch)];
+    return [el("div.arTwo.slim", [v.a, v.b].map((f) => el(`div${v.turn.p === f.p ? ".on" : ""}`, { style: `--c:${f.c}` },
+      el("bdi", f.name), clockFor(v, f.p, clocks)))), ...crowdView(v, send)];
   },
   recap: (v) => {
     const r = v.res;
     return [big(r.me === "won" ? "🏆" : r.me === "lost" ? "💥" : "⚔️"),
       el("h2", el("bdi", r.me === "won" ? S.youWon : r.me === "lost" ? S.youLost : S.beats(r.winner, r.loser))),
+      r.star && el("h2.arGold", S.youStar, " ", S.prizes[r.star]),
       r.guess && el("p.arGold", r.guess === "right" ? S.guessRight : S.guessWrong),
       v.out && r.me !== "lost" && el("p", S.youOutText)];
   },
