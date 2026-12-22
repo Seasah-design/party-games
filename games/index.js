@@ -4,7 +4,17 @@
 // `test` is optional too: buttons that test.html shows while this game is on the big screen.
 import S from "../strings.js";
 
-export default [
+// `friends: true` keeps a game out of the menus until this browser has opened the site once with ?friends at the
+// end of the address. It is hidden, not locked: the code is public. Phones that join a room always know the game.
+const FRIENDS = "party-friends";
+function withFriends() {
+  try {
+    if (new URLSearchParams(location.search).has("friends")) localStorage.setItem(FRIENDS, "1");
+    return /\/(play|test)(\.html)?$/.test(location.pathname) || window !== window.parent || localStorage.getItem(FRIENDS) === "1";
+  } catch (e) { return false; }
+}
+
+const games = [
   {
     id: "imposter", // also the name of its theme
     ...S.imposter.card, // name, tagline, players, rules
@@ -84,4 +94,15 @@ export default [
     player: () => import("./wires/player.js"),
     test: () => import("./wires/test.js"), // the first hints for test.html
   },
+  {
+    id: "songs",
+    friends: true,
+    ...S.songs.card,
+    art: "games/songs/art.svg",
+    host: () => import("./songs/host.js"),
+    player: () => import("./songs/player.js"),
+    test: () => import("./songs/test.js"), // the DJ's buttons for test.html
+  },
 ];
+
+export default games.filter((game) => !game.friends || withFriends());
