@@ -1,4 +1,4 @@
-// قطف الزيتون - turns, scores and the big screen. The song itself is in grove.js.
+// إيقاع الزيتون - turns, scores and the big screen. The song itself is in grove.js.
 //
 //   beats (everybody taps along, to measure each phone) > ready > song > final
 //
