@@ -1,0 +1,37 @@
+/* قطف الزيتون - an olive grove at sunset, with the red woven trim of the donkey's blanket. */
+[data-theme="zaytoun"] {
+  color-scheme: light;
+  --bg: #f3b93f;
+  --ink: #26301a;
+  --card: #fff4d8;
+  --line: #26301a;
+  --mute: #4a4a1e;
+  --accent: #b83220;
+  --on-accent: #fff;
+  --display: Lalezar, Cairo, sans-serif;
+  --display-weight: 400;
+  --top: 18px;
+  --trim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath fill='%23b83220' d='M0 0h28v18H0z'/%3E%3Cpath fill='%23fff4d8' d='M3 14L14 4l11 10z'/%3E%3Cpath fill='%2326301a' d='M0 16h28v2H0z'/%3E%3C/svg%3E") top center / 28px 18px repeat-x;
+  --pattern: var(--trim), radial-gradient(ellipse at 50% 0, #ffe08a, transparent 70%) no-repeat;
+}
+
+/* ---------- the game's own page: the grove fills the window, the panels lie on top ---------- */
+@media (min-width: 900px) { html:has(.zt) { font-size: clamp(18px, 1.55vw, 40px); } }
+.zt { height: 100vh; height: 100dvh; overflow: hidden; }
+.zt .hide { display: none !important; }
+.zt #stage { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zt canvas { display: block; width: 100%; height: 100%; }
+.zt #bar { position: fixed; z-index: 1; inset: 0 0 auto; margin: 0; padding: calc(var(--top) + 14px) max(16px, 3vw) 0; background: var(--trim); }
+.zt .screen { position: fixed; inset: 0; display: grid; place-items: end center; padding: 90px 16px max(16px, 3vh); overflow: auto; }
+.zt #paused, .zt #end { place-items: center; }
+.zt .panel { width: 100%; max-width: 34rem; }
+.zt #paused .panel { width: auto; }
+.zt .screen .row { justify-content: center; }
+.zt .cred { direction: ltr; text-align: center; font-size: .75rem; margin: .8rem 0 0; }
+.zt #top { position: fixed; top: 14px; left: max(16px, 3vw); }
+.zt #top button { width: 48px; padding: 0; }
+.zt #top svg { width: 22px; height: 22px; fill: var(--ink); }
+.zt .nums { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; }
+.zt .nums b { display: block; font: 400 2.2rem/1.1 var(--display); }
+@media (min-width: 900px) { .zt #title .panel, .zt #end .panel { max-width: 28rem; translate: 5.5vw; } } /* beside the tree's face */
+@media (max-width: 899px) { .zt .setupTop .art { width: 4.5rem; } }

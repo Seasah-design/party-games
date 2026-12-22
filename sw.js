@@ -21,6 +21,7 @@ const FILES = [
   "games/arena/art.svg", "games/arena/style.css", "games/arena/host.js", "games/arena/player.js", "games/arena/sound.js",
   "games/arena/questions.js", "games/arena/layouts.js", "games/arena/test.js",
   "games/arena/questions/categories.csv", "games/arena/questions/capitals.csv", "games/arena/questions/photos.csv", // the photos load when a duel needs them, so phones stay light
+  "games/zaytoun/art.svg", "games/zaytoun/style.css", // the game itself (1.3 MB of sounds) is kept once someone has played it
   "games/draw/art.svg", "games/draw/style.css", "games/draw/local.js", "games/draw/host.js", "games/draw/player.js",
   "games/draw/rules.js", "games/draw/board.js", "games/draw/deck.js", "games/draw/words.js", "games/draw/fun.js", "games/draw/parts.js",
   "games/draw/ink.js", "games/draw/sound.js", "games/draw/hints.js", "games/draw/hints.json",
