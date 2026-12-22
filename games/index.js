@@ -67,4 +67,12 @@ export default [
     player: () => import("./arena/player.js"),
     test: () => import("./arena/test.js"), // the judge's buttons for test.html
   },
+  {
+    id: "wires",
+    ...S.wires.card,
+    art: "games/wires/art.svg",
+    host: () => import("./wires/host.js"),
+    player: () => import("./wires/player.js"),
+    test: () => import("./wires/test.js"), // the first hints for test.html
+  },
 ];
