@@ -24,10 +24,6 @@ function tune(number) {
 }
 
 export const practiceSongs = () => Array.from({ length: COUNT }, (_, i) => ({
-  id: `practice-${i + 1}`, title: strings.songs.practiceTune(i + 1), artist: strings.songs.practiceBand, alts: [], year: 1950 + ((i * 37) % 75), start: 0,
-  attach(audio) {
-    const url = URL.createObjectURL(tune(i + 1));
-    audio.src = url;
-    return () => URL.revokeObjectURL(url);
-  },
+  id: `practice-${i + 1}`, title: strings.songs.practiceTune(i + 1), artist: strings.songs.practiceBand, alts: [], year: 1950 + ((i * 37) % 75), start: 0, from: "",
+  open: () => ({ blob: tune(i + 1) }),
 }));

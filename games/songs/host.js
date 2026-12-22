@@ -82,6 +82,7 @@ async function ready() {
   if (ok) { st.fails = 0; enter("cue", st.clip ? AUTO : 0); }
   else if (++st.fails >= FAILS) enter("broken");
   else putOn();
+  if (st.phase === "cue") deck.warm(findSong(st.pile[0]));
   api.refresh();
 }
 

@@ -1,11 +1,12 @@
 // من أول ثانية - the record player on the big screen: clips of exactly one, two and three seconds.
 //
 // The song runs through a volume control: it opens when the sound really runs and closes on the
-// browser's own audio clock, so a slow start doesn't shorten a clip.
+// browser's own audio clock, so a slow start doesn't shorten a clip. Sound from another site that the page
+// may not read can't go through Web Audio: such a song is switched on and off instead (see bank.js).
 const HEAD = 1500000;   // bytes at the start of a file, to find where the music begins
 const QUIET = 0.02;     // softer than this is silence
 const MIDDLE = 0.35;    // of the song: usually in the middle of the singing
-const LOAD_TIME = 15000;
+const LOAD_TIME = 30000;
 const FADE = 0.012;     // no click at the ends
 
 let context = null;
@@ -15,11 +16,12 @@ const audioContext = () => (context = context || new (window.AudioContext || win
 export function wakeDeck() { try { const c = audioContext(); if (c.state === "suspended") c.resume().catch(() => {}); } catch (e) { /* no sound */ } }
 export const deckAsleep = () => audioContext().state !== "running";
 
-let audio = null, gate = null, cleanUp = null, key = "", start = 0, clipNo = 0, ready = false;
+let audio = null, gate = null;
+let through = null, direct = null; // the two <audio> elements: with a volume control, and without one
+let url = "", next = null, key = "", start = 0, clipNo = 0, ready = false;
 
 /** Where the music begins: many files have some silence first. */
 async function musicStart(file) {
-  if (!file) return 0;
   try {
     const sound = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await file.slice(0, HEAD).arrayBuffer());
     const data = sound.getChannelData(0);
@@ -38,6 +40,24 @@ function once(target, good, bad, ms) {
   });
 }
 
+const inTime = (promise) => Promise.race([promise, new Promise((resolve, reject) => { setTimeout(() => reject(new Error("slow")), LOAD_TIME); })]);
+
+/** The element for a file, or for an address the page may not read. */
+function element(file) {
+  if (file && !through) {
+    through = { audio: new Audio(), gate: audioContext().createGain() };
+    through.gate.gain.value = 0;
+    audioContext().createMediaElementSource(through.audio).connect(through.gate).connect(audioContext().destination);
+  }
+  direct = direct || new Audio();
+  gate = file ? through.gate : null;
+  return file ? through.audio : direct;
+}
+
+function volume(v) {
+  if (gate) { gate.gain.cancelScheduledValues(0); gate.gain.value = v; } else { audio.muted = !v; audio.volume = v || 1; }
+}
+
 export const deck = {
   get key() { return key; },
   get ready() { return ready; },
@@ -47,20 +67,19 @@ export const deck = {
     this.stop();
     key = newKey;
     ready = false;
-    if (cleanUp) cleanUp();
-    cleanUp = null;
-    if (!audio) {
-      audio = new Audio();
-      gate = audioContext().createGain();
-      gate.gain.value = 0;
-      audioContext().createMediaElementSource(audio).connect(gate).connect(audioContext().destination);
-    }
+    if (url) URL.revokeObjectURL(url);
+    url = "";
     try {
+      const sound = await inTime(next && next.id === song.id ? next.sound : song.open());
+      next = null;
+      if (key !== newKey) return null;
+      audio = element(sound.blob);
+      if (sound.blob) url = URL.createObjectURL(sound.blob);
       audio.preload = "auto";
       const loaded = once(audio, "canplay", "error", LOAD_TIME);
-      const [done, begin] = await Promise.all([song.attach(audio), song.start || middle ? 0 : musicStart(song.file), loaded]);
-      if (key !== newKey) { if (done) done(); return null; }
-      cleanUp = done || null;
+      audio.src = url || sound.url;
+      const [begin] = await Promise.all([song.start || middle || !sound.blob ? 0 : musicStart(sound.blob), loaded]);
+      if (key !== newKey) return null;
       const length = Number.isFinite(audio.duration) ? audio.duration : 0;
       const at = song.start || (middle ? length * MIDDLE : begin);
       start = at < length - 4 ? at : 0;
@@ -70,13 +89,18 @@ export const deck = {
     } catch (e) { return key === newKey ? false : null; }
   },
 
+  /** Fetches the next song while this one is played, so that nobody waits for it. */
+  warm(song) {
+    if (!song || (next && next.id === song.id)) return;
+    next = { id: song.id, sound: Promise.resolve().then(() => song.open()) };
+    next.sound.catch(() => { if (next && next.id === song.id) next = null; }); // tried again when it is its turn
+  },
+
   /** Plays the first `ms` of the song, then calls done(). */
   async clip(ms, done) {
     const mine = ++clipNo;
-    const g = gate.gain;
     try {
-      g.cancelScheduledValues(0);
-      g.value = 0;
+      volume(0);
       audio.currentTime = start;
       await audio.play();
       const from = audio.currentTime;
@@ -85,21 +109,28 @@ export const deck = {
       audio.currentTime = start; // the bit that ran silently belongs to the clip
       if (audio.seeking) await once(audio, "seeked", "error", 3000);
       if (mine !== clipNo) return;
-      const t = context.currentTime, end = t + ms / 1000;
+      const over = () => { if (mine === clipNo) { this.stop(); done(); } };
+      if (!gate) {
+        audio.muted = false;
+        const until = performance.now() + ms;
+        while (mine === clipNo && performance.now() < until) await new Promise((r) => setTimeout(r, Math.min(20, Math.max(1, until - performance.now()))));
+        over();
+        return;
+      }
+      const g = gate.gain, t = context.currentTime, end = t + ms / 1000;
       g.setValueAtTime(0, t);
       g.linearRampToValueAtTime(1, t + FADE);
       g.setValueAtTime(1, end - FADE);
       g.linearRampToValueAtTime(0, end);
-      setTimeout(() => { if (mine === clipNo) { audio.pause(); done(); } }, ms + 60);
-    } catch (e) { if (mine === clipNo) { audio.pause(); done(); } }
+      setTimeout(over, ms + 60);
+    } catch (e) { if (mine === clipNo) { this.stop(); done(); } }
   },
 
   /** The song itself, once its name is out. */
   full() {
     if (!ready) return;
     clipNo++;
-    gate.gain.cancelScheduledValues(0);
-    gate.gain.value = 0.8;
+    volume(0.8);
     audio.currentTime = start;
     audio.play().catch(() => {});
   },
@@ -107,8 +138,7 @@ export const deck = {
   stop() {
     clipNo++;
     if (!audio) return;
-    gate.gain.cancelScheduledValues(0);
-    gate.gain.value = 0;
+    volume(0);
     audio.pause();
   },
 

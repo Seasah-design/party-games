@@ -101,5 +101,9 @@
 .soLibrary input[type="checkbox"] { width: 24px; min-height: 24px; }
 .soLibrary details .row { flex-wrap: nowrap; }
 .soList { display: grid; gap: 6px; max-height: 45vh; margin: .6rem 0; overflow: auto; }
-.soList div { display: grid; grid-template-columns: 1.4fr 1.2fr 5em 6.5em 48px; gap: 6px; }
+.soList div { display: grid; grid-template-columns: 1.4fr 1.2fr 5em 6.5em 48px 48px; gap: 6px; }
 .soList input, .soList button { min-height: 44px; padding: 4px 8px; font-size: var(--t2); }
+.soBot { padding: .6rem .8rem; border: 2px solid var(--line); border-radius: 12px; }
+.soBot ol { margin: .4rem 0; padding-inline-start: 1.4em; }
+.soBot .row { flex-wrap: nowrap; }
+.soBot .row button { flex: none; }
