@@ -1,25 +1,32 @@
 // أغلق الصندوق (Shut the Box) - the phone. Draws what host.js put in viewFor().
-// The player adds up the dice and picks the flaps alone: the phone never says which ones fit.
+// On your turn it is your box: you add up the dice and pick the flaps alone, and the phone never says which ones fit.
+// Otherwise it shows only the dice as they fell, and your own flaps.
 import strings from "../../strings.js";
 import { el } from "../../engine/ui.js";
-import { createBox } from "./parts.js";
+import { createBox, createFelt, createRail, miniFlaps } from "./parts.js";
 import { sum } from "./rules.js";
+import { sounds, wake } from "./sound.js";
 
 const S = strings.shutbox;
 
 let ui = null;
+let clapped = ""; // the game that has had its clapping
 
-function build(api) {
-  const box = createBox(tap);
-  ui = {
-    api, box, view: null, key: null, picked: new Set(),
-    title: el("h3.center"), text: el("p.sbText", { role: "status" }), button: el("div.sbButton"), mine: el("p.sbMine"),
-  };
-  ui.node = el("div.sbPhone", ui.title, box.node, ui.text, ui.button, ui.mine);
+function build(api, mine) {
+  ui = { view: null, key: null, picked: new Set(), mine, title: el("h3.center"), text: el("p.sbText", { role: "status" }) };
+  if (mine) {
+    ui.box = createBox(tap);
+    ui.button = el("div.sbButton");
+    ui.node = el("div.sbPhone", ui.title, ui.box.node, ui.text, ui.button);
+  } else {
+    ui.felt = createFelt();
+    ui.rail = createRail();
+    ui.node = el("div.sbPhone", ui.title, ui.felt.node, ui.text, el("div.sbOwn", el("h4", S.yourNumbers), ui.rail.node));
+  }
   api.root.replaceChildren(ui.node);
 }
 
-const choosing = () => ui.view.mine && ui.view.phase === "choose";
+const choosing = () => ui.mine && ui.view.phase === "choose";
 const send = (msg) => ui.api.send({ ...msg, id: ui.view.id, step: ui.view.step });
 
 function tap(n) {
@@ -52,17 +59,15 @@ function drawPicked() {
 }
 
 function text(v) {
-  if (v.phase === "stuck") return v.forced ? S.turnOver : S.stuck;
+  if (v.phase === "stuck") return S.stuck;
   if (v.phase === "boxed") return S.boxShut;
-  if (v.phase === "roundEnd") return v.out ? S.youAreOut : S.stillIn;
   if (v.phase === "rolling") return S.rolling;
-  if (!v.mine) return v.out ? S.youAreOut : S.watch;
+  if (!v.mine) return S.watch;
   if (v.phase === "choose") return S.whatToShut;
-  return v.dice.length ? S.again : S.yourRoll;
+  return v.dice.length ? S.again : v.open.length < 9 ? S.goOn : S.yourRoll;
 }
 
 function button(v) {
-  if (!v.mine) return [];
   if (v.phase === "roll") return [el("button.go.wide.sbBig", { "data-main": true, onclick: () => send({ t: "roll" }) }, v.open.some((n) => n > 6) ? S.roll : S.rollOne)];
   if (v.phase === "choose") return [el("button.go.wide.sbBig", { "data-main": true, "data-shut": true, onclick: confirmPick }, S.shutPicked)];
   return [];
@@ -70,34 +75,38 @@ function button(v) {
 
 export default {
   playerView(v, api) {
+    // Only the winner's phone claps, together with the big screen.
+    if (clapped !== v.id && (v.won || (v.mine && v.phase === "boxed"))) { clapped = v.id; sounds.clap(); }
     if (v.phase === "result") {
       ui = null;
       api.root.replaceChildren(el(v.won ? "div.reveal.hot" : "div.reveal",
         el("span.big", v.won ? strings.common.won : strings.common.lost),
-        el("span.mid", v.won ? S.points(v.total) : [S.winner, " ", el("b", el("bdi", v.winner))]),
-        !v.won && el("span.small", S.yourPoints, " ", String(v.total))));
+        !v.won && el("span.mid", S.winner, " ", el("b", el("bdi", v.winner))),
+        el("div.sbEnd", { style: `--c:${v.myColor}` }, miniFlaps(v.open)),
+        !v.won && el("span.small", S.youLeft(v.open.length))));
       return;
     }
-    if (!ui || !api.root.contains(ui.node)) build(api);
+    if (!ui || ui.mine !== v.mine || !api.root.contains(ui.node)) build(api, v.mine);
     ui.view = v;
     ui.api = api;
-    ui.node.style.setProperty("--player", v.color);
-    ui.node.classList.toggle("mine", v.mine && v.phase !== "roundEnd");
-    ui.title.replaceChildren(...(v.phase === "roundEnd" ? [S.roundOver(v.round)] : v.mine ? [S.yourTurn] : [S.turnOf, " ", el("bdi", v.name)]));
+    ui.title.style.setProperty("--player", v.color);
+    ui.title.replaceChildren(...(v.mine ? [S.yourTurn] : [S.turnOf, " ", el("bdi", v.name)]));
     const key = `${v.id} ${v.step}`;
-    ui.box.update({
-      key, open: v.open, dice: v.dice, phase: v.phase,
-      stamp: v.phase === "stuck" ? `+${v.points}` : null,
-      lid: v.phase === "boxed" ? [el("b", S.boxShut), el("span", S.noPoints)] : null,
-    });
     if (key !== ui.key) {
       ui.key = key;
       ui.picked.clear();
       ui.text.textContent = text(v);
       ui.text.classList.remove("bad");
-      ui.button.replaceChildren(...button(v));
+      if (v.mine) ui.button.replaceChildren(...button(v));
     }
-    ui.mine.replaceChildren(S.yourPoints, " ", el("b", String(v.total)), v.rounds ? "" : ` ${S.of45}`);
-    drawPicked();
+    if (v.mine) {
+      ui.box.update({ key, open: v.open, dice: v.dice, phase: v.phase, lid: v.phase === "boxed" ? [el("b", S.boxShut)] : null });
+      drawPicked();
+    } else {
+      ui.felt.update(key, v.phase, v.dice);
+      ui.rail.update(v.open);
+    }
   },
 };
+
+document.addEventListener("click", wake); // phones only play sound after a tap

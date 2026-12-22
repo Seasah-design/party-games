@@ -16,7 +16,7 @@
     radial-gradient(ellipse at 50% 35%, rgba(70, 170, 125, .35), transparent 70%) no-repeat;
 }
 
-/* --player is the colour of the player whose turn it is */
+/* --c is a player's colour */
 
 /* ---------- the wooden box: everything inside scales with its width ---------- */
 .sbBox { position: relative; container-type: size; width: 100%; aspect-ratio: var(--shape, 1.5); direction: ltr; --flap: 17cqw; perspective: 1400px; }
@@ -44,7 +44,7 @@ button.sbFlap, .sbFlap {
   background: repeating-linear-gradient(92deg, #0000 0 1.1cqw, #8a4f1a1f 1.1cqw 1.5cqw), linear-gradient(#f3d7a2, #d9ab66);
   box-shadow: inset 0 0 0 .35cqw #8b5a2b, inset 0 .8cqw 0 #fff5;
 }
-.sbFront { display: flex; align-items: center; justify-content: center; padding-top: .12em; font: 400 calc(var(--flap) * .56)/1 Lalezar, sans-serif; color: #7a1420; }
+.sbFront { display: flex; align-items: center; justify-content: center; padding-top: .12em; font: 400 var(--digit, calc(var(--flap) * .56))/1 Lalezar, sans-serif; color: #7a1420; }
 .sbBack { transform: rotateY(180deg); background: repeating-linear-gradient(92deg, #0000 0 1.1cqw, #3b1f0e2e 1.1cqw 1.5cqw), linear-gradient(#a9713a, #8b5626); }
 .sbFlap.picked .sbFront { background: linear-gradient(#ffe9a8, #f2b632); box-shadow: inset 0 0 0 .5cqw #fff, 0 0 2.4cqw #ffd76a; }
 
@@ -70,10 +70,10 @@ button.sbFlap, .sbFlap {
 .sbPit.ready .sbTilt { animation: sbNudge 1.8s ease-in-out infinite; }
 @keyframes sbNudge { 50% { transform: rotateX(-18deg) rotateY(14deg) translateY(-6%); } }
 
-/* ---------- penalty points on the felt, and the lid ---------- */
+/* ---------- the red cross (nothing fits), and the lid ---------- */
 .sbStamp { position: absolute; inset: calc(var(--flap) * 1.62 + 4cqw) 0 0; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none; }
 .sbStamp b {
-  padding: .12em .25em 0; font: 400 9.5cqw/1.1 Lalezar, sans-serif; color: #fff; background: #b3172fee; border: .6cqw solid #fff; border-radius: 2cqw;
+  padding: .12em .25em 0; font: 400 7.5cqw/1.1 Lalezar, sans-serif; color: #fff; background: #b3172fee; border: .6cqw solid #fff; border-radius: 2cqw;
   transform: rotate(-7deg); animation: sbStampIn .45s cubic-bezier(.3, 1.6, .6, 1) .5s backwards; box-shadow: 0 1.5cqw 3cqw #0009;
 }
 @keyframes sbStampIn { from { transform: rotate(14deg) scale(3); opacity: 0; } }
@@ -88,30 +88,85 @@ button.sbFlap, .sbFlap {
 .sbLid b { max-width: 90%; overflow-wrap: anywhere; font: 700 10cqw/1.25 "El Messiri", Cairo, sans-serif; text-shadow: 0 .5cqw 0 #3b1f0e; }
 .sbLid span { font-size: 5cqw; font-weight: 800; }
 
+/* ---------- the big box: a rail per side, turned towards the middle ---------- */
+.sbTable { position: relative; container-type: size; aspect-ratio: var(--shape, 1.52); direction: ltr; perspective: 3000px; --flap: 8.4cqw; --digit: 6cqw; --deep: 10.6cqw; }
+.sbTable .sbWood { border-width: 2.4cqw; border-radius: 2.4cqw; }
+/* inside: 95.2 x 61cqw. The left and right rails take the full height, the others fit between them. */
+.sbSeat {
+  inset: 50% auto auto 50%; box-sizing: border-box; height: var(--deep); padding: 1.2cqw 1cqw 0; gap: .6cqw; border-bottom-width: 1cqw; perspective: 300cqw;
+  transform: translate(-50%, -50%) rotate(var(--turn)) translateY(calc(var(--deep) / 2 - var(--half))); transition: box-shadow .3s;
+}
+.sbSeat.top, .sbSeat.bottom { width: 74cqw; --half: 30.5cqw; }
+.sbSeat.left, .sbSeat.right { width: 61cqw; --half: 47.6cqw; }
+.sbSeat .sbFront { padding: 0; }
+.sbSeat .sbFront span { line-height: .8; padding-top: .14em; transform: rotate(calc(-1 * var(--turn))); }
+.sbSeat.left, .sbSeat.right { --digit: 5.4cqw; }
+.sbSeat.now { z-index: 2; box-shadow: 0 0 0 .7cqw var(--c), 0 0 3.5cqw .6cqw #ffd76a; border-bottom-color: #ffe08a; }
+.sbCover {
+  position: absolute; inset: 0; bottom: -1cqw; z-index: 3; display: flex; align-items: center; justify-content: center; border-radius: .8cqw; border: .5cqw solid #56300f;
+  background: repeating-linear-gradient(2deg, #0000 0 1.6cqw, #3b1f0e30 1.6cqw 2cqw), linear-gradient(#9b5f31, #7a4522);
+  transform-origin: 50% 0; transform: rotateX(90deg); visibility: hidden; transition: transform .4s ease-in, visibility 0s .4s;
+}
+.sbCover.down { transform: rotateX(0deg); visibility: visible; transition: transform .5s cubic-bezier(.6, 0, 1, .6) .5s, visibility 0s .5s; }
+.sbCover.gold { background: linear-gradient(#ffe08a, #e0a02a); border-color: #fff3cf; box-shadow: 0 0 4cqw #ffd76a; }
+.sbCover span { direction: rtl; font: 700 5cqw/1 "El Messiri", Cairo, sans-serif; color: #4a2408; }
+.sbCover.flip span { transform: rotate(180deg); }
+.sbPlate {
+  position: absolute; z-index: 1; padding: .15em .7em; font-size: 2.5cqw; line-height: 1.5; font-weight: 800; color: #fff; background: var(--c); border: .3cqw solid #fff8; border-radius: 99px;
+  display: flex; max-width: 15cqw; opacity: .9;
+}
+.sbPlate bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sbPlate.top, .sbPlate.bottom { left: 50%; transform: translateX(-50%); max-width: 40cqw; }
+.sbPlate.top { top: 16.4cqw; } .sbPlate.bottom { bottom: 16.4cqw; }
+.sbPlate.left, .sbPlate.right { top: 50%; transform: translateY(-50%); }
+.sbPlate.left { left: 16.4cqw; } .sbPlate.right { right: 16.4cqw; }
+.sbPlate.now { opacity: 1; border-color: #ffe08a; box-shadow: 0 0 0 .4cqw #ffe08a, 0 0 2.4cqw #ffd76a; }
+.sbTable .sbPit, .sbTable .sbStamp { inset: 21.6cqw 24cqw; }
+.sbTable .sbDie { --d: 58cqh; }
+.sbTable .sbStamp b { font-size: 4cqw; }
+
+/* five players or more: parts.js measures the box and sets the sizes */
+.sbTable.many .sbWood { border: 0; background: none; box-shadow: none; }
+.sbShape { position: absolute; inset: 0; filter: drop-shadow(0 1.6cqw 1.6cqw #0009); }
+.sbFrame, .sbFloor { position: absolute; inset: 0; }
+.sbFrame { background: repeating-linear-gradient(3deg, #0000 0 1.6cqw, #3b1f0e30 1.6cqw 2cqw), linear-gradient(#a5673a, #6d3b1b); }
+.sbFloor { background: radial-gradient(circle at 50% 50%, #23805d 20%, #12503a 62%); }
+.sbTable.many .sbSeat { left: var(--x); top: var(--y); width: var(--wide); padding-inline: .5cqw; gap: .35cqw; }
+.sbTable.many .sbSeat .sbFront, .sbTable.many .sbSeat .sbBack { border-radius: .7cqw .7cqw .3cqw .3cqw; }
+.sbTable.many .sbPlate { transform: translate(-50%, -50%); font-size: var(--name); line-height: 1.35; padding-inline: .5em; }
+.sbTable.many .sbPit, .sbTable.many .sbStamp {
+  inset: auto; left: var(--x); top: var(--y); width: calc(var(--room) * 1.7); height: min(calc(var(--room) * .95), 26cqw); transform: translate(-50%, -50%);
+}
+.sbTable.many .sbCover span { font-size: calc(var(--wide) / 8.5); white-space: nowrap; }
+.sbTable.many .sbLid { border: 0; border-radius: 0; }
+
+/* ---------- nine small flaps: standing, or fallen flat ---------- */
+.sbMini { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; align-items: end; height: 1.35rem; }
+.sbMini i { height: 100%; border-radius: 3px 3px 1px 1px; background: linear-gradient(#f9e2b4, #d9ab66); box-shadow: inset 0 0 0 1px #8b5a2b; }
+.sbMini i.shut { height: 24%; border-radius: 1px; background: #8b5626; box-shadow: none; opacity: .75; }
+
 /* ---------- big screen ---------- */
 .sbGame { display: grid; gap: .6rem 1.6rem; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 17rem; }
 .sbHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.2rem; }
 .sbHead .stage { margin: 0; font-size: 2.8rem; overflow-wrap: anywhere; }
 .sbHead .lead { margin: 0; font-size: 1.35rem; }
 .sbStage { container-type: size; display: grid; place-items: center; min-height: 20rem; }
-.sbStage .sbBox { width: min(100cqw, 150cqh); }
+.sbStage .sbTable { width: min(100cqw, calc(100cqh * var(--shape, 1.52))); }
 .sbSide { grid-area: 1 / 2 / 3 / 3; display: flex; flex-direction: column; min-height: 0; }
-.sbScores { flex: 1; min-height: 0; padding: .8rem; background: var(--card); border: 4px solid #3b1f0e; border-radius: 18px; overflow: auto; }
-.sbScores h3 { margin: 0 .2rem .5rem; font-size: 1.4rem; }
-.sbScores small { display: block; font: 600 .85rem/1.4 Cairo, sans-serif; color: var(--mute); }
+.sbPlayers { flex: 1; min-height: 0; padding: .7rem; background: var(--card); border: 4px solid #3b1f0e; border-radius: 18px; overflow: auto; }
+.sbPlayers h3 { margin: 0 .2rem .5rem; font-size: 1.25rem; }
 .sbList { display: grid; gap: .4rem; }
-.sbRow {
-  display: flex; align-items: center; gap: .5rem; padding: .22rem .6rem; border-radius: 10px; border: 3px solid transparent; font-size: 1.1rem; font-weight: 800;
-  background: linear-gradient(to left, #b3172f99 var(--full), #0000 var(--full)), #2f190b;
-}
-.sbRow i { flex: none; width: .9em; height: .9em; border-radius: 50%; background: var(--player); border: 2px solid #fff; }
-.sbRow bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sbRow b { margin-inline-start: auto; font: 400 1.4rem/1.3 Lalezar, sans-serif; }
-.sbRow small { flex: none; }
+.sbRow { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; padding: .2rem .6rem .35rem; border-radius: 10px; border: 3px solid transparent; font-size: 1.05rem; font-weight: 800; line-height: 1.4; background: #2f190b; }
+.sbRow .sbMini { flex: 1 0 100%; }
+.sbDot { flex: none; width: .9em; height: .9em; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
+.sbRow bdi { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sbRow b { font: 400 1.3rem/1.1 Lalezar, sans-serif; }
 .sbRow.on { border-color: var(--accent); }
 .sbRow.off { opacity: .55; }
-.sbRow.out { opacity: .6; } .sbRow.out bdi { text-decoration: line-through; }
-.sbList.many { gap: .2rem; } .sbList.many .sbRow { padding-block: 0; border-width: 2px; font-size: .85rem; } .sbList.many .sbRow b { font-size: 1rem; line-height: 1.2; }
+.sbRow.out { opacity: .45; } .sbRow.out bdi { text-decoration: line-through; }
+.sbList.some .sbRow { flex-wrap: nowrap; padding: .1rem .5rem; border-width: 2px; font-size: .95rem; }
+.sbList.some .sbMini { flex: 0 0 6.4rem; height: 1.1rem; gap: 2px; }
+.sbList.many { gap: .15rem; } .sbList.many .sbRow { padding-block: 0; font-size: .78rem; } .sbList.many .sbMini { height: .8rem; } .sbList.many .sbRow b { font-size: .95rem; }
 .sbSide .actions { margin-top: .7rem; flex-wrap: nowrap; }
 .sbSide .actions button { flex: 1; padding-inline: 6px; font-size: .95rem; }
 @media (min-width: 900px) {
@@ -119,11 +174,12 @@ button.sbFlap, .sbFlap {
   .host:has(.sbGame) .top { margin-bottom: .4rem; }
   .host:has(.sbGame) main { flex: 1; min-height: 0; display: grid; }
   .host main > div:has(> .sbGame) { display: grid; min-height: 0; }
+  .sbSide { contain: size; } /* a long list never pushes the buttons off the screen */
 }
 @media (max-width: 899px) {
   .sbGame { display: block; }
   .sbStage { display: block; container-type: inline-size; min-height: 0; margin: .8rem 0; }
-  .sbStage .sbBox { width: 100%; }
+  .sbStage .sbTable { width: 100%; }
 }
 
 /* ---------- phone ---------- */
@@ -132,11 +188,18 @@ button.sbFlap, .sbFlap {
 .sbPhone .sbBox { --shape: 1.08; --flap: 27cqw; width: calc(100% + 16px); margin: .5rem -8px .7rem; }
 .sbPhone .sbRail { gap: .6cqw; padding-inline: .8cqw; }
 .sbPhone h3 { margin: 0 auto; width: fit-content; max-width: 100%; padding: .1em .7em 0; border-radius: 12px; background: var(--player); color: #fff; overflow-wrap: anywhere; line-height: 1.5; }
-.sbPhone:not(.mine) .sbBox { opacity: .85; }
+.sbFelt {
+  position: relative; container-type: size; aspect-ratio: 1.75; margin: .5rem 0 .7rem; border-radius: 16px; border: 9px solid #6d3b1b;
+  background: radial-gradient(ellipse at 50% 40%, #23805d, #12503a 75%); box-shadow: inset 0 4px 14px #000a;
+}
+.sbFelt .sbPit { inset: 0; }
+.sbFelt .sbDie { animation: sbDrop .35s ease-out; }
+@keyframes sbDrop { from { opacity: 0; scale: 1.4; } }
+.sbOwn h4 { margin: .5rem 0 0; text-align: center; font-size: 1.1rem; }
+.sbPhone .sbOnly { --shape: 2.35; --flap: 20cqw; margin: .2rem -8px 0; }
+.sbEnd { width: 100%; max-width: 16rem; } .sbEnd .sbMini { height: 3rem; gap: 5px; }
 .sbText { margin: 0; min-height: 1.6em; text-align: center; font-size: 1.1rem; font-weight: 800; }
 .sbText.bad { color: #ffd0d0; animation: sbShake .4s; }
 @keyframes sbShake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
 .sbButton { min-height: 76px; }
 .sbBig { margin-top: .4rem; font-size: 1.6rem; min-height: 68px; }
-.sbMine { margin: .6rem 0 0; text-align: center; font-weight: 800; }
-.sbMine b { font: 400 1.7rem/1 Lalezar, sans-serif; color: var(--accent); }
