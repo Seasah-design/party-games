@@ -35,21 +35,22 @@ function draw(v, api) {
   const acting = v.phase === "play" && v.mine;
 
   const own = bundles(v.hand, (w, i) => {
-    if (v.hint && typeof w.v === "number") return wire(w, { pressed: shown === i, onclick: () => { shown = i; again(); } });
-    if (acting && !w.cut && w.v !== "r") return wire(w, { pressed: value === w.v, onclick: () => {
+    if (v.hint && typeof w.v === "number") return wire(w, { place: i, pressed: shown === i, onclick: () => { shown = i; again(); } });
+    if (acting && !w.cut && w.v !== "r") return wire(w, { place: i, pressed: value === w.v, onclick: () => {
       value = w.v;
       again();
       const first = api.root.querySelector(".wrMate"); // with many wires the teammates are below the edge
       if (first) first.scrollIntoView({ block: "start", behavior: "smooth" });
     } });
-    return wire(w);
+    return wire(w, { place: i });
   });
 
   const mates = v.mates.map((m) => el("section.wrMate", { style: `--c:${m.color}` },
     el("h4", el("bdi", m.name), m.says.map((x) => el("small", S.has(label(x))))),
     bundles(m.hand, (w, i) => {
-      if (!acting || w.cut || value === null || w.v === "r") return wire(w);
+      if (!acting || w.cut || value === null || w.v === "r") return wire(w, { place: i });
       return wire(w, {
+        place: i,
         pressed: target && target.to === m.id && target.at === i,
         onclick: () => { target = { to: m.id, at: i }; again(); },
       });

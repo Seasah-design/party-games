@@ -158,16 +158,16 @@ function rack(st, p) {
       p.left ? el("small", S.leftGame)
         : phase === "hint" ? el("small", rules.needsHint(p) ? "…" : "✓")
           : el("span.wrSays", p.says.map((v) => el("small", S.has(label(v)))))),
-    bundles(p.hand, (w, i) => wire(phase === "over" ? { ...w, seen: true } : open(w), { marks: marks(i) })));
+    bundles(p.hand, (w, i) => wire(phase === "over" ? { ...w, seen: true } : open(w), { marks: marks(i), place: i })));
 }
 
 function generator(st) {
   const lost = st.phase === "over" && !st.won && st.why !== "alone";
-  const level = lost ? st.max : st.heat;
-  return el(`div.wrGenerator${lost ? ".dead" : ""}`, { style: `--heat:${level / st.max}`, role: "img", "aria-label": S.heatOf(st.heat, st.max) },
+  const level = lost ? st.max : st.won ? 0 : st.heat; // all wires cut: it cools down
+  return el(`div.wrGenerator${lost ? ".dead" : st.won ? ".cool" : ""}`, { style: `--heat:${level / st.max}`, role: "img", "aria-label": st.won ? S.cold : S.heatOf(level, st.max) },
     el("div.wrSmoke", el("i"), el("i"), el("i")),
     el("div.wrMeter", Array.from({ length: st.max }, (_, i) => el(i < level ? "i.on" : "i"))),
-    el("div.wrBody", el("span", lost ? "💥" : st.won ? "😎" : ["😌", "😐", "😰", "🥵"][Math.min(3, Math.floor((level / st.max) * 4.5))]), el("small", S.heat)));
+    el("div.wrBody", el("span", lost ? "💥" : st.won ? "😎" : ["😌", "😐", "😰", "🥵"][Math.min(3, Math.floor((level / st.max) * 4.5))]), el("small", st.won ? S.cold : S.heat)));
 }
 
 function lineBox(st) {
