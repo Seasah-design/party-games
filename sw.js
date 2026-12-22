@@ -11,7 +11,7 @@ const FILES = [
   "games/index.js", "games/styles.css",
   "games/imposter/art.svg", "games/imposter/style.css", "games/imposter/local.js", "games/imposter/deck.js", "games/imposter/words.js",
   "games/imposter/host.js", "games/imposter/player.js",
-  "games/shutbox/art.svg", "games/shutbox/style.css", "games/shutbox/host.js", "games/shutbox/player.js", "games/shutbox/parts.js",
+  "games/shutbox/art.svg", "games/shutbox/style.css", "games/shutbox/host.js", "games/shutbox/player.js", "games/shutbox/parts.js", "games/shutbox/rules.js", "games/shutbox/sound.js",
   "games/cipher/art.svg", "games/cipher/style.css", "games/cipher/host.js", "games/cipher/player.js", "games/cipher/parts.js",
   "games/cipher/rules.js", "games/cipher/deck.js", "games/cipher/words.js",
   "games/mic/art.svg", "games/mic/style.css", "games/mic/host.js", "games/mic/player.js", "games/mic/lists.js", "games/mic/words.js", "games/mic/sound.js",

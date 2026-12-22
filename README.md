@@ -5,7 +5,7 @@ A small Jackbox-style site. One big screen opens a room and shows a 4-letter cod
 The games:
 
 - **من المندسّ؟** (find the imposter), 3 players or more. It can also be played on one phone, passed around.
-- **أغلق الصندوق** (Shut the Box), 2 players or more. Roll two dice on your turn, then shut their total or the number on each die. The first to shut 1 to 9 wins.
+- **أغلق الصندوق** (Shut the Box), 2 players or more. One wooden box. Roll, shut any flaps that add up to the dice, and roll again until nothing fits; the open flaps are your penalty points. At 45 you are out and the last one left wins, or play a short game of 3 or 5 rounds.
 - **ارسم وخمّن** (Draw and Guess), 2 players or more: everyone alone, or in teams from 4 players. Two people can play together (both pieces must reach the finish, in as few turns as possible) or against each other; when a word isn't guessed, both lose ground. Roll the die, move along a winding street with obstacles, and draw the secret word before the time is up, on a real board or on the phone. Only the drawer's phone gets the word. It can also be played without phones (see below).
 - **فك الشيفرة** (crack the code), a word game for two teams, for 2 or 3 people against the board, or for two people together. Only the leaders join with their phones: they see the key and give one word and a number. Everyone else talks and taps on the big screen. The group can add its own words.
 - **التقط المايك** (catch the mic), a singing race. A word appears on the big screen, the first to press the mic on their phone sings a song with that word, and the others vote. It runs by itself on timers. The host can change the word lists and take them to another computer in a file.
@@ -141,7 +141,8 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | `games/<id>/style.css` | one game's theme and styles |
 | `games/imposter/deck.js` | draws words without repeating |
 | `games/imposter/local.js` | the one-phone mode |
-| `games/shutbox/parts.js` | dice and boxes, for both screens |
+| `games/shutbox/rules.js` | the rules: which flaps fit, points, who is out |
+| `games/shutbox/parts.js` | the wooden box with its flaps and dice, for both screens |
 | `games/draw/rules.js` | Draw and Guess: turns, board and awards |
 | `games/draw/board.js` | the winding street, and where its obstacles are |
 | `games/draw/host.js`, `player.js`, `local.js` | its big screen, phone, and mode without phones |
@@ -173,7 +174,8 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | Date | Host | Phones | Result |
 |---|---|---|---|
 | 2026-12-20 | Chromium, Windows | 5 simulated phones on the same computer, public PeerJS server | Works: full round, late joiner, reload, reconnect, kick, leave |
-| 2026-12-20 | Chromium, Windows | 3 simulated phones, Shut the Box | Works: full game, reload, dropout and skip |
+| 2026-12-20 | Chromium, Windows | 3 simulated phones, Shut the Box | (old rules) Works: full game, reload, dropout and skip |
+| 2026-12-22 | Chromium, Windows | 2 to 10 simulated phones, Shut the Box with the real rules | Works: a game to 45, a game of 3 rounds, a player leaving on their turn, forged taps refused, big screen refreshed while the dice roll |
 | 2026-12-20 | Chromium, Windows | 4 to 5 simulated phones, Draw and Guess | Works: teams 2v2 and 2v3, solo, late joiner, drawing on the phone (25 to 50 ms), reconnect while drawing, awards, two windows, no internet |
 | 2026-12-20 | Chromium, Windows | 2 to 3 simulated phones, فك الشيفرة | Works: all three modes won and lost, undo, reload, a leader leaving and being replaced, own words; a viewer's phone never received the key |
 | 2026-12-20 | Chromium, Windows | 2 to 4 simulated phones, التقط المايك | Works: early press, votes, ties, lock-out, late joiner, pause, word files; refresh of a phone and of the big screen; test mode without a network |
