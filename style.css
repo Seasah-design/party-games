@@ -122,6 +122,12 @@ button.gameCard:hover { transform: translateY(-4px); }
   .lobby.choosing .games:has(> :nth-child(7)) .gameCard { grid-template: auto 1fr auto / 2.2rem 1fr; align-items: center; }
   .lobby.choosing .games:has(> :nth-child(7)) .gameCard .art { grid-row: 1; }
   .lobby.choosing .games:has(> :nth-child(7)) .gameCard > :not(.art):not(.cardTitle) { grid-column: 1 / -1; align-self: start; }
+  /* Nine or more: five in a row. */
+  .host:has(.lobby.choosing .games > :nth-child(9)) { max-width: 90rem; padding-inline: 2vw; }
+  .lobby.choosing:has(.games > :nth-child(9)) { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); }
+  .lobby.choosing:has(.games > :nth-child(9)) .qr { width: 7.4rem; }
+  .lobby.choosing:has(.games > :nth-child(9)) .code { font-size: 2.7rem; }
+  .lobby.choosing .games:has(> :nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 }
 @media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
 .address { font-size: 1.5rem; font-weight: 800; margin: 0 0 .6rem; overflow-wrap: anywhere; }
