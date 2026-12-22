@@ -45,6 +45,15 @@ export default [
     player: () => import("./mic/player.js"),
   },
   {
+    id: "zaytoun",
+    ...S.zaytoun.card,
+    art: "games/zaytoun/art.svg",
+    host: () => import("./zaytoun/host.js"),
+    player: () => import("./zaytoun/player.js"),
+    local: () => import("./zaytoun/local.js"), // for one player: a page of its own
+    localName: S.zaytoun.local,
+  },
+  {
     id: "letters",
     ...S.letters.card,
     art: "games/letters/art.svg",
