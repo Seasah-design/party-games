@@ -6,6 +6,11 @@
 // From 4 players there is a board and losers are out. With 2 or 3 there is no
 // board: duels until someone has won two. The clocks run here only; phones only
 // send taps. Only the judge's phone gets the answer, and only for the clue in play.
+//
+// The song category (زمن الأغاني) is played differently: each duelist has a row of songs in the
+// order of their years, starting with one. A song plays on the judge's phone (see dj.js), and
+// the player whose turn it is puts it in the right place in their row, on their phone.
+// The clock only runs while the song is heard.
 import strings from "../../strings.js";
 import { el, shuffle, store } from "../../engine/ui.js";
 import { imageUrl, loadBank } from "./questions.js";
@@ -16,6 +21,11 @@ const S = strings.arena;
 const MAX = 10;
 const SPIN = 3000, PICK = 25000, PREDICT = 5000, READY = 3000, RECAP = 8000;
 const BONUS = 500, PENALTY = 3000, GUESS = 10, WINS = 2;
+const SONG_TIME = 2;      // a song takes longer than a question: twice the time on the clock
+const SONG_SHOW = 4000;   // the song's name and year, after each turn
+const SONG_NAMED = 3000;  // extra time for naming the singer and the song
+const SONG_MIN = 8;       // fewer songs left than this: another category
+const SONG_FAILS = 4;     // so many songs in a row that don't play: another category
 const CLOCKS = [20, 30, 45, 60];
 const SETTINGS = "arena-set";
 const COLORS = ["#ffb703", "#2ec4b6", "#ff5d8f", "#5aa9ff", "#a77dff", "#ff8c42", "#8ed34f", "#ff4d4d", "#4de1ff", "#f2e85c"];
@@ -29,7 +39,8 @@ const loading = loadBank().then((b) => { bank = b; });
 // st = {id, mode: "board"|"duel", phase, order, names, colors, alive, rows, cols, tiles: [{r, c, o, cat}],
 //   cats: {key: {name, icon}}, decks: {key: [item indexes]}, next: {key: n}, challenged, challenger, defender,
 //   tile, cat, options, opps, guesses, pred, wins, duelNo, judgeTurn, judge, duo, clocks, turn, since, seq, clue,
-//   log, flash, swapped, result, ends, total, paused}
+//   log, flash, swapped, result, ends, total, paused,
+//   song: null | {on, heard, named, until, ok}, lines: {id: [item indexes, oldest first]}, fails}
 let st = null;
 let api = { players: () => [] };
 
@@ -45,10 +56,13 @@ const isOn = (id) => online().includes(id);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const left = () => (st.paused && TIMED.includes(st.phase) ? st.paused : Math.max(0, st.ends - now()));
 
+/** Is a duelist's clock running? In a song duel only while the song is heard. */
+const running = () => st.phase === "duel" && !st.paused && (!st.song || st.song.on);
+
 /** Milliseconds left on a duelist's clock. Only the one whose turn it is runs. */
 function clockOf(id) {
   const base = st.clocks[id] || 0;
-  return id === st.turn && st.phase === "duel" && !st.paused ? Math.max(0, base - (now() - st.since)) : base;
+  return id === st.turn && running() ? Math.max(0, base - (now() - st.since)) : base;
 }
 
 /** Tiles the challenger may attack: an opponent's tile, side by side with one of theirs. */
@@ -72,7 +86,8 @@ function chooseJudge() {
   const list = clean.length ? clean : free;
   st.judge = list.length ? list[st.judgeTurn++ % list.length] : null;
 }
-const judgeOf = () => (st.duo ? other(st.turn) : st.judge);
+// A song needs a phone to play it: without a free player, the waiting duelist's.
+const judgeOf = () => (st.duo ? other(st.turn) : st.judge || (st.song ? other(st.turn) : null));
 
 // ---------- rules ----------
 
@@ -96,7 +111,7 @@ function nextChallenge() {
   st.challenged[challenger] = true;
   Object.assign(st, { challenger, defender: null, tile: null, cat: null, guesses: {}, result: null, swapped: false });
   if (st.mode === "duel") {
-    const keys = shuffle(Object.keys(st.cats).filter((k) => left0(k) > 0));
+    const keys = shuffle(Object.keys(st.cats).filter(enough));
     st.options = (keys.length ? keys : shuffle(Object.keys(st.cats))).slice(0, 3);
     st.opps = st.order.filter((id) => id !== challenger);
   }
@@ -105,6 +120,8 @@ function nextChallenge() {
 }
 
 const left0 = (key) => st.decks[key].length - st.next[key];
+const isSongs = (key) => !!st.cats[key].song;
+const enough = (key) => left0(key) >= (isSongs(key) ? SONG_MIN : 1);
 
 function afterSpin() {
   enter("pick", PICK);
@@ -143,22 +160,31 @@ function startDuel() {
   st.duo = st.order.length === 2;
   if (!st.duo && (!st.judge || !isOn(st.judge))) chooseJudge(); // chosen at the pick; gone since
   // A category with no clues left: the duel moves to the one with the most.
-  if (left0(st.cat) <= 0) {
-    const best = Object.keys(st.cats).sort((a, b) => left0(b) - left0(a))[0];
-    if (left0(best) <= 0) for (const k of Object.keys(st.decks)) st.next[k] = 0; // every clue used: start again
+  if (!enough(st.cat)) {
+    const best = Object.keys(st.cats).sort((a, b) => enough(b) - enough(a) || left0(b) - left0(a))[0];
+    if (!enough(best)) for (const k of Object.keys(st.decks)) st.next[k] = 0; // every clue used: start again
     else { st.cat = best; st.swapped = true; }
   }
   Object.assign(st, {
-    clocks: { [st.challenger]: st.clockMs, [st.defender]: st.clockMs },
-    turn: st.challenger, since: now(), log: [], flash: null,
+    turn: st.challenger, since: now(), log: [], flash: null, song: null, lines: {}, fails: 0,
   });
+  setClocks();
   enter("duel", 0);
   if (!drawClue()) endByClues();
   sounds.go();
 }
 
+/** Full clocks for the duel's category; in a song duel also each duelist's first song. */
+function setClocks() {
+  for (const id of duelists()) {
+    st.clocks[id] = st.clockMs * (isSongs(st.cat) ? SONG_TIME : 1);
+    if (isSongs(st.cat)) st.lines[id] = [st.decks[st.cat][st.next[st.cat]++]];
+  }
+}
+
 /** The next clue of the duel's category, never one used before in this game. */
 function drawClue() {
+  st.song = isSongs(st.cat) ? { on: false, heard: false, named: false, until: 0, ok: false } : null;
   if (left0(st.cat) <= 0) { st.clue = null; return false; }
   const i = st.decks[st.cat][st.next[st.cat]++];
   st.seq++;
@@ -176,9 +202,51 @@ function preload(cat, from, count) {
   }
 }
 
+const yearOf = (i) => bank.cats[st.cat].items[i].year;
+
+/** Starts or stops the clock with the song. */
+function hear(on) {
+  if (st.song.on === on) return;
+  if (on) st.since = now(); else st.clocks[st.turn] = clockOf(st.turn);
+  st.song.on = on;
+  if (on) { st.song.heard = true; st.fails = 0; }
+}
+
+/** The player puts the song before place number `slot` in their row (0: before the oldest). Same year: both sides are right. */
+function place(slot) {
+  const p = st.turn, line = st.lines[p], year = yearOf(st.clue.i);
+  const ok = (slot === 0 || yearOf(line[slot - 1]) <= year) && (slot === line.length || year <= yearOf(line[slot]));
+  hear(false);
+  st.clocks[p] += ok ? BONUS : -PENALTY;
+  st.log.push({ p, cat: st.clue.cat, i: st.clue.i, ok, by: judgeOf() });
+  st.flash = { ok, p, at: now() };
+  if (ok) { line.splice(slot, 0, st.clue.i); sounds.ok(); } else sounds.pass();
+  if (st.clocks[p] <= 0) { st.clocks[p] = 0; endDuel(p, "time"); return; }
+  Object.assign(st.song, { ok, until: now() + SONG_SHOW });
+}
+
+/** After the song's name was shown: the other player's turn, or a new song for the same one. */
+function afterSong() {
+  if (st.song.ok) st.turn = other(st.turn);
+  if (!drawClue()) endByClues();
+}
+
+/** The song doesn't play: another one, and no time lost. After a few in a row, another category. */
+function badSong() {
+  st.song.on = false;
+  st.fails++;
+  const rest = Object.keys(st.cats).filter((k) => !isSongs(k) && enough(k));
+  if ((st.fails >= SONG_FAILS || left0(st.cat) <= 0) && rest.length) {
+    Object.assign(st, { cat: pick(rest), swapped: true, lines: {}, log: [], flash: null });
+    setClocks();
+    st.since = now();
+  }
+  if (!drawClue()) endByClues();
+}
+
 /** The judge's decision: right (the other player's turn) or pass (−3 s, a new clue). */
 function decide(ok) {
-  if (st.phase !== "duel" || st.paused || !st.clue) return;
+  if (st.phase !== "duel" || st.paused || !st.clue || st.song) return;
   const p = st.turn, t = now();
   st.clocks[p] = clockOf(p) + (ok ? BONUS : -PENALTY);
   st.log.push({ p, cat: st.clue.cat, i: st.clue.i, ok, by: judgeOf() });
@@ -208,6 +276,7 @@ function endDuel(loser, reason) {
   for (const id of right) st.pred[id] = (st.pred[id] || 0) + GUESS;
   st.result = { winner, loser, reason, taken, right };
   st.clue = null;
+  st.song = null;
   enter("recap", RECAP);
   sounds.win();
 }
@@ -221,8 +290,15 @@ const NEXT = { spin: afterSpin, pick: autoChoose, predict: startReady, ready: st
 
 function togglePause() {
   if (st.phase === "duel") {
-    if (st.paused) { st.paused = 0; st.since = now(); }
-    else { st.clocks[st.turn] = clockOf(st.turn); st.paused = 1; }
+    if (st.paused) {
+      st.paused = 0;
+      st.since = now();
+      if (st.song && st.song.until) st.song.until = now() + SONG_SHOW / 2;
+    } else {
+      st.clocks[st.turn] = clockOf(st.turn);
+      st.paused = 1;
+      if (st.song) st.song.on = false; // the judge's phone stops the song, and says when it plays again
+    }
   } else if (TIMED.includes(st.phase)) {
     if (st.paused) { const ms = st.paused; st.paused = 0; st.ends = now() + ms; }
     else st.paused = Math.max(1000, st.ends - now());
@@ -237,12 +313,17 @@ let timer = null, lastSec = -1, lastSave = 0;
 function tick() {
   if (!st || !api.root || !api.root.isConnected) { clearInterval(timer); timer = null; return; }
   if (st.phase === "duel" && !st.paused) {
+    if (st.song && st.song.until && now() >= st.song.until) { afterSong(); api.refresh(); return; }
     if (clockOf(st.turn) <= 0) { st.clocks[st.turn] = 0; endDuel(st.turn, "time"); api.refresh(); return; }
     // The judge left: another one takes over.
     if (!st.duo && (!st.judge || !isOn(st.judge))) {
       const was = st.judge;
       chooseJudge();
-      if (st.judge !== was) { api.refresh(); return; }
+      if (st.judge !== was) {
+        if (st.song && !st.song.until) hear(false); // the song starts again on another phone
+        api.refresh();
+        return;
+      }
     }
     if (now() - lastSave > 1000) { lastSave = now(); api.refresh(); return; } // keeps the saved clocks fresh
   } else if (TIMED.includes(st.phase) && !st.paused) {
@@ -288,7 +369,7 @@ const game = {
       alive: Object.fromEntries(ids.map((id) => [id, true])),
       rows: board ? board.rows : 0, cols: board ? board.cols : 0,
       tiles: board ? board.tiles.map((t, i) => ({ r: t.r, c: t.c, o: owners[t.letter], cat: catList[i] })) : [],
-      cats: Object.fromEntries(keys.map((k) => [k, { name: bank.cats[k].name, icon: bank.cats[k].icon }])),
+      cats: Object.fromEntries(keys.map((k) => [k, { name: bank.cats[k].name, icon: bank.cats[k].icon, song: bank.cats[k].items[0].type === "song" }])),
       decks, next, challenged: {}, guesses: {}, pred: {}, wins: {}, duelNo: 0, judgeTurn: Math.floor(Math.random() * n),
       clockMs: settings.clock * 1000, seq: 0, clocks: {}, log: [], paused: 0,
     };
@@ -317,8 +398,27 @@ const game = {
       return true;
     }
     if (msg.t === "judge" && st.phase === "duel" && id === judgeOf() && st.clue && msg.s === st.clue.s && typeof msg.ok === "boolean") {
+      if (st.song) return false;
       decide(msg.ok);
       return true;
+    }
+    if (st.phase === "duel" && st.song && st.clue && msg.s === st.clue.s && !st.paused) {
+      const { song } = st;
+      if (msg.t === "place" && id === st.turn && song.heard && !song.until) {
+        if (!Number.isInteger(msg.slot) || msg.slot < 0 || msg.slot > st.lines[id].length) return false;
+        place(msg.slot);
+        return true;
+      }
+      if (id !== judgeOf()) return false;
+      if (msg.t === "named" && song.heard && !song.named) {
+        song.named = true;
+        st.clocks[st.turn] += SONG_NAMED; // the clock counts down from here, so this also works while it runs
+        sounds.ok();
+        return true;
+      }
+      if (song.until) return false; // the song's name is on the screen
+      if (msg.t === "song" && (msg.ev === "play" || msg.ev === "wait") && song.on !== (msg.ev === "play")) { hear(msg.ev === "play"); return true; }
+      if (msg.t === "song" && msg.ev === "bad") { badSong(); return true; }
     }
     return false;
   },
@@ -351,8 +451,9 @@ const game = {
     }
     if (phase === "duel") {
       v.turn = face(st.turn);
-      v.clk = duelists().map((p) => [p, st.clocks[p], p === st.turn && !st.paused ? st.since : 0]);
-      if (id === judgeOf() && st.clue) {
+      v.clk = duelists().map((p) => [p, st.clocks[p], p === st.turn && running() ? st.since : 0]);
+      if (st.song && st.clue) songView(v, id);
+      else if (id === judgeOf() && st.clue) {
         const it = item(st.clue);
         v.judge = { s: st.clue.s, type: it.type, clue: it.clue, img: it.image ? imageUrl(it.image) : "", answer: it.answer, alts: it.alts };
       }
@@ -415,6 +516,17 @@ const game = {
   },
 };
 
+/** A song duel on a phone: the judge gets the video and the answer, the player their row of songs. */
+function songView(v, id) {
+  const it = item(st.clue), { song } = st, s = st.clue.s;
+  v.song = { s, on: song.on, shown: song.until ? { ok: song.ok, year: it.year, artist: it.artist, title: it.answer } : null };
+  if (id === judgeOf()) {
+    v.dj = { s, ids: it.ids, start: it.start, artist: it.artist, title: it.answer, alts: it.alts, year: it.year, heard: song.heard, named: song.named };
+  } else if (id === st.turn) {
+    v.line = { heard: song.heard, cards: st.lines[id].map((i) => { const c = bank.cats[st.cat].items[i]; return [c.year, c.answer, c.artist]; }) };
+  }
+}
+
 function loadSettings() {
   const saved = store.get(SETTINGS) || {};
   return { clock: CLOCKS.includes(saved.clock) ? saved.clock : 30 };
@@ -437,9 +549,24 @@ const secs = (ms) => (ms >= 10000 ? String(Math.ceil(ms / 1000)) : (Math.ceil(ms
 
 function clue(c, big) {
   const it = item(c);
+  if (it.type === "song") return el("span.arMini", String(it.year));
   if (it.type === "image" && it.image) return el(big ? "div.arClue.img" : "span.arMini.img", el("img", { src: imageUrl(it.image), alt: "" }));
   const short = [...it.clue].length <= 4 ? ".short" : ""; // an emoji or a word: bigger
   return el(big ? `div.arClue${short}` : "span.arMini", { dir: "auto" }, it.clue);
+}
+
+/** The middle of the big screen in a song duel: the notes while it plays, then the answer, and the player's row. */
+function songStage() {
+  const it = item(st.clue), { song } = st;
+  const placed = song.until && song.ok ? st.clue.i : -1;
+  return el("div.arSong", { style: `--c:${st.colors[st.turn]}` },
+    song.until
+      ? el(`div.arSongCard.shown${song.ok ? ".ok" : ".no"}`, el("b", String(it.year)), el("span", it.answer), el("small", it.artist))
+      : el(`div.arSongCard${song.on ? ".on" : ""}`, el("div.arNotes", el("i", "🎵"), el("i", "🎶"), el("i", "🎵")),
+        el("span", song.on ? S.songWhere : S.songSoon)),
+    el("p", el("bdi", S.songRow(nameOf(st.turn)))),
+    el("div.arLine", st.lines[st.turn].map((i) => { const c = bank.cats[st.cat].items[i];
+      return el(`div${i === placed ? ".new" : ""}`, el("b", String(c.year)), el("small", c.answer)); })));
 }
 
 /** The board: each tile in its owner's colour, with its category; a thick line where two lands meet. */
@@ -505,10 +632,12 @@ const STAGES = {
     const judge = judgeOf();
     return [el("div.arDuel",
       el("div.arDuelTop", el("span.arNo", S.duelNo(st.duelNo)), catBadge(st.cat), st.swapped && el("small", S.swapped(st.cats[st.cat].name))),
-      el("div.arArena", side(st.challenger), st.clue ? clue(st.clue, true) : el("div.arClue", "…"), side(st.defender)),
-      el("div.arDuelBottom", el("span", judge ? S.judgeIs(nameOf(judge)) : S.judgeHere),
-        el("button", { onclick: () => { decide(true); api.refresh(); } }, S.correct),
-        el("button", { onclick: () => { decide(false); api.refresh(); } }, S.pass)))];
+      el("div.arArena", side(st.challenger), st.clue && st.song ? songStage() : st.clue ? clue(st.clue, true) : el("div.arClue", "…"), side(st.defender)),
+      el("div.arDuelBottom", el("span", judge ? (st.song ? S.djIs : S.judgeIs)(nameOf(judge)) : S.judgeHere),
+        st.song
+          ? !st.song.until && el("button", { onclick: () => { if (st.song && !st.song.until && !st.paused) { badSong(); api.refresh(); } } }, S.songOther)
+          : [el("button", { onclick: () => { decide(true); api.refresh(); } }, S.correct),
+            el("button", { onclick: () => { decide(false); api.refresh(); } }, S.pass)]))];
   },
   recap: () => {
     const r = st.result;
@@ -517,7 +646,7 @@ const STAGES = {
       el("p", r.reason === "clues" ? S.outOfClues : "",
         st.mode === "board" ? [" ", el("bdi", S.takesLand(nameOf(r.winner), r.taken)), " ", el("bdi", S.isOut(nameOf(r.loser)))] : ""),
       el("div.arLog", st.log.slice(-24).map((e) => el(`div${e.ok ? ".ok" : ".no"}`, { style: `--c:${st.colors[e.p]}` },
-        clue(e, false), el("bdi", item(e).answer), el("b", e.ok ? "✓" : "⏭")))),
+        clue(e, false), el("bdi", item(e).artist ? `${item(e).answer} - ${item(e).artist}` : item(e).answer), el("b", e.ok ? "✓" : "⏭")))),
       el("p.arGuess", r.right.length ? [S.rightGuess, " ", ...r.right.map(tag)] : S.noRightGuess))];
   },
   end: () => {
@@ -559,7 +688,7 @@ function draw() {
   ui.pauseButton.hidden = !(timed || st.phase === "duel");
   ui.skipButton.hidden = !timed;
   if (st.phase === "spin") spinAnimation();
-  const key = JSON.stringify([st.id, st.phase, st.duelNo, !!st.paused, st.turn, st.clue && st.clue.s, st.guesses, st.judge, ui.spin,
+  const key = JSON.stringify([st.id, st.phase, st.duelNo, !!st.paused, st.turn, st.clue && st.clue.s, st.song, st.guesses, st.judge, ui.spin,
     st.phase === "ready" ? Math.ceil(left() / 1000) : 0, st.flash && st.flash.at,
     api.players().map((p) => [p.name, p.online])]);
   if (key !== ui.key) {
@@ -596,7 +725,7 @@ function showTime() {
       node.parentNode.classList.toggle("low", ms <= 5000);
     }
     const sec = Math.ceil(clockOf(st.turn) / 1000);
-    if (sec !== lastSec && sec <= 5 && sec > 0 && !st.paused) sounds.tick();
+    if (sec !== lastSec && sec <= 5 && sec > 0 && running()) sounds.tick();
     lastSec = sec;
   }
 }

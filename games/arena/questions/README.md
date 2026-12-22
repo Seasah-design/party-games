@@ -32,6 +32,27 @@ Each category is one CSV file in this folder, saved as **UTF-8**. The game reads
 
 4. Optional, for the site to work offline: add the CSV file to `FILES` in `sw.js` (leave the images out, so phones don't download them).
 
+## Songs: زمن الأغاني
+
+`songs.csv` is a category of songs, played as a timeline: each duelist puts the song they hear in the right place between the years they already have. Its columns are different:
+
+```
+id,type,artist,answer,alternatives,year,youtube,start,difficulty
+```
+
+| column | what it holds |
+|---|---|
+| `type` | `song` (a file is all songs or has none) |
+| `artist`, `answer` | the singer, and the name of the song |
+| `year` | the year the song first came out, by this singer |
+| `youtube` | the video: a YouTube link or its 11 characters. Up to three, separated by `\|`: the next one is tried when one is removed or not allowed on other sites |
+| `start` | optional: the second to start at, for a song with a long introduction |
+
+- The video plays on the judge's phone, never on the big screen. YouTube's [rules](https://developers.google.com/youtube/terms/required-minimum-functionality) don't allow covering or hiding the player, and its title gives the song away.
+- The clock only runs while the song is heard. A song that doesn't play is replaced, and nobody loses time.
+- Leave out a song when the sources don't agree on its year.
+- Keep 40 songs or more: a duel can use 15 or more.
+
 ## Good to know
 
 - A clue is never shown twice in one game. Aim for **40 questions or more** per category: a long duel can use 20 or more.

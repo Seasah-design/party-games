@@ -2,8 +2,9 @@
 //
 //   categories.csv  file,name,icon
 //   <file>.csv      id,type,clue,image,answer,alternatives,difficulty
+//   songs.csv       id,type,artist,answer,alternatives,year,youtube,start,difficulty
 //
-// type is text or image; alternatives are separated by |; image is a file in questions/images/.
+// type is text, image or song; alternatives are separated by |; image is a file in questions/images/.
 
 export const FOLDER = new URL("./questions/", import.meta.url);
 
@@ -58,19 +59,36 @@ export async function loadBank() {
     rows.forEach((r, i) => {
       const type = (r.type || "text").toLowerCase();
       const image = type === "image" && /^[\w.-]+\.(png|jpe?g|webp|gif|svg)$/i.test(r.image) ? r.image : "";
-      const ok = r.answer && (type === "text" ? r.clue : image) && !seen.has(r.id || i);
+      const song = type === "song" ? readSong(r) : null;
+      const ok = r.answer && (type === "song" ? song : type === "text" ? r.clue : image) && !seen.has(r.id || i);
       if (!ok) { problems.push(`${file}: ${i + 2}`); return; } // the line number in the file
       seen.add(r.id || i);
       items.push({
         id: r.id || String(i), type, clue: r.clue, image, answer: r.answer,
         alts: (r.alternatives || "").split("|").map((a) => a.trim()).filter(Boolean),
-        level: Number(r.difficulty) || 1,
+        level: Number(r.difficulty) || 1, ...song,
       });
     });
+    // Songs are played in their own way, so a category is all songs or has none.
+    if (items.some((it) => it.type === "song") && items.some((it) => it.type !== "song")) { problems.push(file); return; }
     if (items.length) cats[file] = { key: file, name, icon: icon || "❓", items };
     else problems.push(`${file}: 0`);
   }));
   return { cats, problems };
+}
+
+/** The extra fields of a song: its year, and one or more YouTube videos, best first. Null if something is wrong. */
+function readSong(r) {
+  const year = Number(r.year);
+  const ids = (r.youtube || "").split("|").map((v) => videoId(v.trim())).filter(Boolean);
+  if (!r.artist || !Number.isInteger(year) || year < 1900 || year > 2100 || !ids.length) return null;
+  return { artist: r.artist, year, ids, start: Math.max(0, Math.floor(Number(r.start) || 0)) };
+}
+
+/** The 11 characters that name a video, from a YouTube link or as they are. */
+export function videoId(text) {
+  const found = /(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([\w-]{11})(?![\w-])/.exec(text) || /^([\w-]{11})$/.exec(text);
+  return found ? found[1] : "";
 }
 
 /** The address of an image clue. */
