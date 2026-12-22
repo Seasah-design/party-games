@@ -175,7 +175,7 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 |---|---|---|---|
 | 2026-12-20 | Chromium, Windows | 5 simulated phones on the same computer, public PeerJS server | Works: full round, late joiner, reload, reconnect, kick, leave |
 | 2026-12-20 | Chromium, Windows | 3 simulated phones, Shut the Box | (old rules) Works: full game, reload, dropout and skip |
-| 2026-12-22 | Chromium, Windows | 2 to 10 simulated phones, Shut the Box with a side per player | Works: full games, shut flaps still shut on the next turn, 5 to 10 sides, a player leaving on their turn, forged taps refused, big screen refreshed while the dice roll, clapping only on the big screen and the winner's phone |
+| 2026-12-22 | Chromium, Windows | 2 to 10 simulated phones, Shut the Box with a side per player | Works: full games, shut flaps still shut on the next turn, 5 to 10 sides, a player leaving on their turn, forged taps refused, big screen refreshed while the dice roll, the winner's tune and confetti on the big screen |
 | 2026-12-20 | Chromium, Windows | 4 to 5 simulated phones, Draw and Guess | Works: teams 2v2 and 2v3, solo, late joiner, drawing on the phone (25 to 50 ms), reconnect while drawing, awards, two windows, no internet |
 | 2026-12-20 | Chromium, Windows | 2 to 3 simulated phones, فك الشيفرة | Works: all three modes won and lost, undo, reload, a leader leaving and being replaced, own words; a viewer's phone never received the key |
 | 2026-12-20 | Chromium, Windows | 2 to 4 simulated phones, التقط المايك | Works: early press, votes, ties, lock-out, late joiner, pause, word files; refresh of a phone and of the big screen; test mode without a network |

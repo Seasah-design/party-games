@@ -5,12 +5,10 @@ import strings from "../../strings.js";
 import { el } from "../../engine/ui.js";
 import { createBox, createFelt, createRail, miniFlaps } from "./parts.js";
 import { sum } from "./rules.js";
-import { sounds, wake } from "./sound.js";
 
 const S = strings.shutbox;
 
 let ui = null;
-let clapped = ""; // the game that has had its clapping
 
 function build(api, mine) {
   ui = { view: null, key: null, picked: new Set(), mine, title: el("h3.center"), text: el("p.sbText", { role: "status" }) };
@@ -75,8 +73,6 @@ function button(v) {
 
 export default {
   playerView(v, api) {
-    // Only the winner's phone claps, together with the big screen.
-    if (clapped !== v.id && (v.won || (v.mine && v.phase === "boxed"))) { clapped = v.id; sounds.clap(); }
     if (v.phase === "result") {
       ui = null;
       api.root.replaceChildren(el(v.won ? "div.reveal.hot" : "div.reveal",
@@ -108,5 +104,3 @@ export default {
     }
   },
 };
-
-document.addEventListener("click", wake); // phones only play sound after a tap

@@ -182,6 +182,10 @@ button.sbFlap, .sbFlap {
   .sbStage .sbTable { width: 100%; }
 }
 
+.sbConfetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.sbConfetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: sbFall linear forwards; }
+@keyframes sbFall { to { transform: translateY(105vh) rotate(720deg); } }
+
 /* ---------- phone ---------- */
 .wrap:has(.sbPhone) { padding-bottom: 10px; }
 .phone:has(.sbPhone) .top { margin-bottom: .5rem; }

@@ -12,7 +12,7 @@ const COLORS = ["#d42a44", "#1f66c9", "#1a7a45", "#b34a00", "#7d3fc4", "#0a7482"
 let host = null;  // the engine's api, kept for the timers
 let ui = null;    // what is on the big screen
 let waiting = ""; // the step a timer is running for
-let clapped = ""; // the game that has had its clapping
+let celebrated = ""; // the game whose winner has had the tune and the confetti
 
 const rollDie = () => 1 + Math.floor(Math.random() * 6);
 const isOnline = (id) => host.players().some((p) => p.id === id && p.online);
@@ -77,6 +77,7 @@ const game = {
     if (!data || !Array.isArray(data.players) || !data.players.every((p) => Array.isArray(p.open))) return false;
     host = api;
     game.state = data;
+    if (data.phase === "result") celebrated = data.id; // not again after a refresh
     return true;
   },
 
@@ -140,11 +141,24 @@ function status(st, now) {
 const row = (p, marked) => el(`div.sbRow${marked ? ".on" : ""}${p.left ? ".out" : isOnline(p.id) ? "" : ".off"}`, { style: `--c:${p.color}` },
   el("span.sbDot"), el("bdi", p.name), p.left ? el("small", S.leftGame) : el("b", p.open.length ? String(p.open.length) : "✓"), miniFlaps(p.open));
 
+/** Once per game, when someone wins. */
+function celebrate(st) {
+  if (celebrated === st.id) return;
+  celebrated = st.id;
+  sounds.end();
+  const colours = ["#ff3d7f", "#ffc94d", "#3ddc97", "#7ac7ff", "#ffffff"];
+  const box = el("div.sbConfetti", { "aria-hidden": "true" }, Array.from({ length: 90 }, (_, i) => el("i", {
+    style: `left:${Math.random() * 100}vw;background:${colours[i % colours.length]};animation-duration:${2 + Math.random() * 2.5}s;animation-delay:${Math.random() * 0.8}s`,
+  })));
+  document.body.append(box);
+  setTimeout(() => box.remove(), 5500);
+}
+
 function play(st) {
   if (st.phase === "rolling") sounds.roll(st.dice.length);
   else if (st.phase === "shutting") sounds.shut();
   else if (st.phase === "stuck") sounds.stuck();
-  else if (["boxed", "result"].includes(st.phase)) { if (clapped !== st.id) sounds.clap(); clapped = st.id; } // once, for the winner
+  else if (["boxed", "result"].includes(st.phase)) celebrate(st);
   else if (st.phase === "roll" && !st.dice.length) sounds.turn();
 }
 
