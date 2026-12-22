@@ -157,7 +157,8 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | `games/cipher/host.js`, `player.js`, `parts.js` | its big screen, phones, and what both draw |
 | `games/mic/host.js`, `player.js` | التقط المايك: rules and big screen, phone |
 | `games/mic/lists.js`, `words.js` | its word lists and their editor, the original words |
-| `games/zaytoun/grove.js`, `samples.js` | إيقاع الزيتون: the tune, the sound, the rules of picking and the drawing; the recorded instruments |
+| `games/zaytoun/grove.js`, `samples.js` | إيقاع الزيتون: the tune, the sound and the rules of picking; the recorded instruments |
+| `games/zaytoun/paint.js` | the pictures: the grove, the tree, the olives, the hand and the cart |
 | `games/zaytoun/host.js`, `player.js` | turns, scores and the big screen; the phone, its clock and its own notes |
 | `games/zaytoun/index.html` | the page for one player |
 | `games/letters/host.js`, `player.js`, `content.js` | اسم، حيوان…: rules and big screen, phone, letters and categories |
@@ -196,5 +197,6 @@ A phone asks for the big screen's clock and sends when the finger came down, so 
 | 2026-12-21 | Chromium, Windows | 3 to 8 simulated phones, عامل حالو فاهم | Works: all four types, caught, survived, ties, no votes, skip by majority, forged messages refused; the faker's phone never received the question before the reveal; refresh of a phone and of the big screen; fits 1280×720 and 1920×1080 |
 | 2026-12-21 | Chromium, Windows | 2, 3 and 10 simulated phones, and 2 real phones over PeerJS, الساحة | Works: full games on the board and in duels, land changes hands, predictions scored, forged judge taps and picks refused, only the judge's phone got the answer; big-screen refresh resumes the duel paused with the clocks kept; fits 1280×720 and phones at 360×640 |
 | 2026-12-22 | Chromium, Linux | 2 to 5 simulated phones in test mode, مولّد الحارة | Works: full games on all levels, won, overheated and red wire cut, a player leaving, a lost connection skipped, forged messages refused, no phone received a wire it may not know; fits 1280×720 and phones at 360×640. Refreshing the big screen was not tested in a browser |
+| 2026-12-22 | Chromium, Windows | 3 simulated phones, the olive game with its new pictures | Works: a full game, 52 of 52 on-beat taps counted, no errors; a frame takes about 13 ms (15 ms before). Not tried on a real TV or phone |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |
