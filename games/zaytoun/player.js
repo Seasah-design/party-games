@@ -1,4 +1,4 @@
-// قطف الزيتون - the phone: one big button, because eyes should be on the big screen.
+// إيقاع الزيتون - the phone: one big button, because eyes should be on the big screen.
 // It sends when the finger came down, on the big screen's clock.
 import strings from "../../strings.js";
 import { el } from "../../engine/ui.js";

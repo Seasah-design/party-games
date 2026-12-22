@@ -1,4 +1,4 @@
-// قطف الزيتون - the tune, the sound, the rules of picking and the drawing. Used by the page
+// إيقاع الزيتون - the tune, the sound, the rules of picking and the drawing. Used by the page
 // for one player (index.html), by the big screen (host.js) and, for its notes, by the phones (player.js).
 
 /* =====================================================================
