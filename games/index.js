@@ -84,4 +84,12 @@ export default [
     player: () => import("./wires/player.js"),
     test: () => import("./wires/test.js"), // the first hints for test.html
   },
+  {
+    id: "songs",
+    ...S.songs.card,
+    art: "games/songs/art.svg",
+    host: () => import("./songs/host.js"),
+    player: () => import("./songs/player.js"),
+    test: () => import("./songs/test.js"), // the DJ's buttons for test.html
+  },
 ];
