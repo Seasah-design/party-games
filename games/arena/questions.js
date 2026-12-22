@@ -4,7 +4,10 @@
 //   <file>.csv      id,type,clue,image,answer,alternatives,difficulty,wrong
 //   songs.csv       id,type,artist,answer,alternatives,year,youtube,start,difficulty
 //
-// type is text, image or song; alternatives are separated by |; image is a file in questions/images/.
+// type is text, list (named in turn), image, song, or a creative duel: write, act or draw (only a clue); alternatives are separated by |; image is a file in questions/images/.
+
+/** The creative duels: made by the players, decided by a vote. */
+export const SHOWS = ["write", "act", "draw"];
 
 export const FOLDER = new URL("./questions/", import.meta.url);
 
@@ -60,7 +63,8 @@ export async function loadBank() {
       const type = (r.type || "text").toLowerCase();
       const image = type === "image" && /^[\w.-]+\.(png|jpe?g|webp|gif|svg)$/i.test(r.image) ? r.image : "";
       const song = type === "song" ? readSong(r) : null;
-      const ok = r.answer && (type === "song" ? song : type === "text" ? r.clue : image) && !seen.has(r.id || i);
+      const show = SHOWS.includes(type);
+      const ok = (r.answer || show) && (type === "song" ? song : show || type === "text" || type === "list" ? r.clue : image) && !seen.has(r.id || i);
       if (!ok) { problems.push(`${file}: ${i + 2}`); return; } // the line number in the file
       seen.add(r.id || i);
       items.push({
@@ -70,8 +74,8 @@ export async function loadBank() {
         level: Number(r.difficulty) || 1, ...song,
       });
     });
-    // Songs are played in their own way, so a category is all songs or has none.
-    if (items.some((it) => it.type === "song") && items.some((it) => it.type !== "song")) { problems.push(file); return; }
+    // Songs and creative duels are played in their own way, so such a category has nothing else.
+    if (items.some((it) => ["song", ...SHOWS].includes(it.type) && it.type !== items[0].type) || (["song", ...SHOWS].includes((items[0] || {}).type) && items.some((it) => it.type !== items[0].type))) { problems.push(file); return; }
     if (items.length) cats[file] = { key: file, name, icon: icon || "❓", items };
     else problems.push(`${file}: 0`);
   }));

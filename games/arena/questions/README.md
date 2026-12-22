@@ -15,7 +15,7 @@ Each category is one CSV file in this folder, saved as **UTF-8**. The game reads
    | column | what it holds |
    |---|---|
    | `id` | any short text, unique in the file (`ani01`) |
-   | `type` | `text` or `image` |
+   | `type` | `text`, `image`, `list`, or a creative duel: `write`, `act` or `draw` (see below) |
    | `clue` | what the big screen shows (for `text`) |
    | `image` | for `image`: a file name in `images/`, e.g. `lion.jpg` (png, jpg, webp, gif or svg) |
    | `answer` | the answer the judge sees |
@@ -32,6 +32,12 @@ Each category is one CSV file in this folder, saved as **UTF-8**. The game reads
    ```
 
 4. Optional, for the site to work offline: add the CSV file to `FILES` in `sw.js` (leave the images out, so phones don't download them).
+
+## Lists and creative duels
+
+- `list` (`turns.csv`): the players name things in turn, for example cities, and the clue stays until one of them passes. In `answer` put a few examples to help the judge.
+- `write`, `act`, `draw`: a file with only one of these. Fill in just `id`, `type` and `clue`; there is no answer, the others vote. In a `write` duel everyone writes, and nobody sees who wrote what before the vote. In an `act` duel each has 20 seconds. In a `draw` duel both draw at once, live on the big screen.
+- These need 3 players or more. About 40% of the tiles on a board are creative duels. Keep 10 clues or more in each file.
 
 ## Songs: زمن الأغاني
 

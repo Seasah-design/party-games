@@ -1,6 +1,7 @@
 // الساحة - the phone. No rules here: it shows what the big screen sends, and sends taps.
 import strings from "../../strings.js";
 import { el } from "../../engine/ui.js";
+import { Pad } from "../draw/ink.js";
 import { makeDj } from "./dj.js";
 
 const S = strings.arena;
@@ -8,6 +9,8 @@ let clock = null;
 let drawn = "";
 let deck = null; // the song player, while this phone is the judge of a song duel
 let slot = { s: 0, at: null }; // where the player has tapped to put the song
+let easel = null; // the drawing pad, while this phone draws in a creative duel
+let draft = { key: "", text: "" }; // what is being written, so that a redraw doesn't lose it
 let chosen = { key: "", tile: null, opp: null, cat: null }; // what the challenger has tapped, before "attack"
 
 const big = (icon) => el("div.arEmoji", icon);
@@ -21,8 +24,10 @@ const game = {
     if (key === drawn && api.root.firstChild) return;
     drawn = key;
     const send = (msg) => api.send({ ...msg, id: v.id });
-    if (v.dj) { djScreen(v, send, api); return; }
+    if (v.dj) { closeEasel(); djScreen(v, send, api); return; }
     closeDeck();
+    if (v.show && v.show.pad) { padScreen(v, send, api); return; }
+    closeEasel();
     const time = el("span.arTime");
     const status = v.mode === "board" ? (v.out ? "✖" : S.tilesOf(v.land)) : "★".repeat(v.wins) + "☆".repeat(Math.max(0, 2 - v.wins));
     const clocks = []; // the duel's clocks on this screen, kept running below
@@ -46,6 +51,90 @@ const game = {
   },
 };
 
+// ---------- creative duels ----------
+
+function closeEasel() {
+  if (!easel) return;
+  clearInterval(easel.timer);
+  easel.pad.close();
+  easel = null;
+}
+
+/** Drawing. Built once for each round, so that a line is never cut off by a redraw. */
+function padScreen(v, send, api) {
+  const { show } = v, key = `arena/${v.id}/${v.a.p}/${v.b.p}/${show.r}/${show.clue}/${v.me}`;
+  if (!easel || easel.key !== key || !easel.root.isConnected) {
+    closeEasel();
+    clearInterval(clock);
+    const pad = new Pad(key, (msg) => easel.send({ t: "ink", r: show.r, ops: msg.ops }));
+    const e = { key, pad, run: show.pad, time: el("span.arTime"), note: el("p.arGold") };
+    e.root = el("div.arPhone.arDraw", el("div.arBar", el("b", el("bdi", show.clue)), e.time), pad.box, pad.tools, e.note);
+    e.timer = setInterval(() => {
+      if (!e.root.isConnected) { if (easel === e) closeEasel(); return; }
+      e.time.textContent = e.v.paused ? "⏸" : Math.max(0, Math.ceil((e.v.ends - api.now()) / 1000));
+      if (pad.lost) pad.resend();
+    }, 200);
+    e.v = v;
+    e.send = send;
+    easel = e;
+    api.root.replaceChildren(e.root);
+    pad.resend();
+  }
+  Object.assign(easel, { v, send });
+  easel.pad.locked = v.phase !== "make" || !!v.paused;
+  easel.note.textContent = v.paused ? S.paused : v.phase === "make" ? S.drawLive : S.theyVote;
+  if (easel.run !== show.pad) { easel.run = show.pad; easel.pad.resend(); } // the big screen was refreshed
+}
+
+const askCard = (v) => el("div.arJudgeClue.arAskCard", el("span", { dir: "auto" }, v.show.clue));
+
+function makeScreen(v, send) {
+  const { show } = v;
+  if (show.kind === "draw") return [versus(v), askCard(v), el("p", S.watchDraw)];
+  if (show.kind === "act") {
+    if (!show.acting) return [catLine(v.cat), askCard(v), el("h2", el("bdi", S.actsNow(show.actor))), show.mine && el("p", S.actSoon)];
+    const done = el("button.go", { "data-main": "", disabled: v.paused }, S.actDone);
+    done.addEventListener("click", () => { if (send({ t: "acted", r: show.r })) done.disabled = true; });
+    return [el("h2.arGold", S.actYou), askCard(v), done];
+  }
+  if (show.text) return [big("🤫"), el("h2", S.textSent), el("p", el("bdi", show.text))];
+  const key = `${v.id}/${v.a.p}/${v.b.p}/${show.r}/${show.clue}`;
+  if (draft.key !== key) draft = { key, text: "" };
+  const box = el("textarea", { rows: 3, maxlength: String(show.max), placeholder: S.textHint, "aria-label": S.textHint });
+  box.value = draft.text;
+  const go = el("button.go", { "data-main": "", disabled: !draft.text.trim() || v.paused }, S.textSend);
+  box.addEventListener("input", () => { draft.text = box.value; go.disabled = !box.value.trim() || !!v.paused; });
+  go.addEventListener("click", () => { if (send({ t: "text", r: show.r, text: box.value })) go.disabled = true; });
+  return [el("h3", show.mine ? S.textDuel : S.textCrowd), askCard(v), box, go];
+}
+
+function voteScreen(v, send) {
+  const { show } = v;
+  if (show.mine) return [big("🤞"), el("h2", S.theyVote)];
+  const group = (list, chosenAt, fav) => {
+    const box = el("div.arChoices.arFour");
+    list.forEach((text, i) => {
+      if (text === null) return;
+      const b = el(`button${chosenAt === i ? ".sel" : ""}`, { disabled: v.paused }, el("bdi", text));
+      b.addEventListener("click", () => {
+        if (!send({ t: "vote", r: show.r, i, fav })) return;
+        for (const x of box.children) x.classList.remove("sel");
+        b.classList.add("sel");
+      });
+      box.append(b);
+    });
+    return box;
+  };
+  const others = show.others.some((t) => t !== null);
+  return [el("h2", S.voteFor[show.kind]), group(show.two, show.vote, false), others && [el("h2.arGold", S.voteCrowd), group(show.others, show.fav, true)]];
+}
+
+function shownScreen(v) {
+  const { res } = v.show;
+  return [big(res.me === "won" ? "🏅" : res.me === "lost" ? "😅" : "❤️"), el("h2", el("bdi", res.win ? S.roundTo(res.win) : S.roundTie)),
+    el("p", res.n.map(([name, n], i) => [i ? " · " : "", el("bdi", `${name}: ${n}`)])), res.favs > 0 && el("p.arGold", S.yourHearts(res.favs))];
+}
+
 /** The crowd answers too: four choices, one try. Then the question before, and whether they had it. */
 function crowdView(v, send) {
   const { crowd, was } = v;
@@ -54,7 +143,7 @@ function crowdView(v, send) {
   const head = [el("div.row.arFan", catLine(v.cat), el("b", S.fan(v.fan)))];
   if (!crowd) return [...head, el("p", v.song ? S.songListen : S.watch), past];
   const buttons = crowd.c.map((text, i) => {
-    const b = el(`button${crowd.mine === i ? ".sel" : ""}`, { disabled: crowd.mine >= 0 || v.paused }, el("bdi", text));
+    const b = el(`button${crowd.mine === i ? ".sel" : ""}`, { disabled: crowd.mine >= 0 || v.paused || (v.list && v.list.shut) }, el("bdi", text));
     b.addEventListener("click", () => {
       if (buttons.some((x) => x.disabled) || !send({ t: "crowd", s: crowd.s, i })) return;
       for (const x of buttons) x.disabled = true;
@@ -62,7 +151,7 @@ function crowdView(v, send) {
     });
     return b;
   });
-  return [...head, el("h2", crowd.mine >= 0 ? S.crowdDone : v.song ? S.songWhere : S.crowdAsk), el("div.arChoices.arFour", buttons), past];
+  return [...head, el("h2", crowd.mine >= 0 ? S.crowdDone : v.song ? S.songWhere : v.list ? (v.list.shut ? S.listShut : S.listBet) : S.crowdAsk), el("div.arChoices.arFour", buttons), past];
 }
 
 // ---------- the judge of a song duel ----------
@@ -222,7 +311,10 @@ const SCREENS = {
     }
     return [el("h2", S.whoWins), catLine(v.cat), box, v.guess && el("p", el("bdi", S.guessed(v.guess === v.a.p ? v.a.name : v.b.name)))];
   },
-  ready: (v) => [versus(v), catLine(v.cat), el("h2", S.getReady)],
+  ready: (v) => [versus(v), catLine(v.cat), el("h2", v.cat.show ? S.showHow[v.cat.show] : S.getReady)],
+  make: makeScreen,
+  vote: voteScreen,
+  shown: shownScreen,
   duel: (v, send, api, clocks) => {
     const mine = [v.a, v.b].find((f) => f.p === v.me); // this phone's player is in the duel
     if (v.judge) {
