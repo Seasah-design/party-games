@@ -1,33 +1,48 @@
-/* Shared by every page. Each game has its own colours, font and extra styles in
+/* Shared by every page. Each game has its own colours and extra styles in
    games/<id>/style.css. A theme is a set of the variables below; it applies to
    whatever has data-theme="<id>": the whole page, or one game's card. */
+/* The same letters everywhere: Lalezar for titles, Cairo for the rest, and one list of sizes.
+   Use these, not a size of your own. (On a big screen's stage, sizes follow the stage: --u.) */
+:root {
+  --display: Lalezar, Cairo, sans-serif;
+  --display-weight: 400;
+  --t1: 0.8rem;
+  --t2: 0.9rem;
+  --t3: 1rem;
+  --t4: 1.2rem;
+  --t5: 1.4rem;
+  --t6: 1.6rem;
+  --t7: 2.1rem;
+  --t8: 2.8rem;
+  --t9: 4rem;
+  --t10: 5rem;
+}
 [data-theme] {
   background: var(--pattern), var(--bg);
   color: var(--ink);
 }
 [data-theme="lobby"] { /* an evening with friends: night sky and string lights */
   color-scheme: dark;
-  --bg: #17224d;
+  --bg: #43254f;
   --ink: #fff3dc;
-  --card: #243169;
-  --line: #8fa0dc;
-  --mute: #bcc6ea;
-  --accent: #ffb52e;
-  --on-accent: #1c1020;
-  --display: Lalezar, Cairo, sans-serif;
-  --display-weight: 400;
+  --card: #57325f;
+  --line: #c08fb4;
+  --mute: #e6cbdc;
+  --accent: #ffc53d;
+  --on-accent: #2a1400;
   --top: 64px; /* room for the decoration at the top of the page or card */
-  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64'%3E%3Cpath d='M0 6Q120 42 240 6' fill='none' stroke='%238fa0dc' stroke-width='3'/%3E%3Cg stroke='%2317224d' stroke-width='2'%3E%3Cellipse cx='30' cy='27' rx='9' ry='12' fill='%23ffd23f'/%3E%3Cellipse cx='90' cy='35' rx='9' ry='12' fill='%23ff6b7d'/%3E%3Cellipse cx='150' cy='35' rx='9' ry='12' fill='%234fd1a1'/%3E%3Cellipse cx='210' cy='27' rx='9' ry='12' fill='%23ffb52e'/%3E%3C/g%3E%3C/svg%3E") top center / 240px 64px repeat-x;
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64'%3E%3Cpath d='M0 6Q120 42 240 6' fill='none' stroke='%23c08fb4' stroke-width='3'/%3E%3Cg stroke='%2343254f' stroke-width='2'%3E%3Cellipse cx='30' cy='27' rx='9' ry='12' fill='%23ffd23f'/%3E%3Cellipse cx='90' cy='35' rx='9' ry='12' fill='%23ff6b7d'/%3E%3Cellipse cx='150' cy='35' rx='9' ry='12' fill='%234fd1a1'/%3E%3Cellipse cx='210' cy='27' rx='9' ry='12' fill='%23ffb52e'/%3E%3C/g%3E%3C/svg%3E") top center / 240px 64px repeat-x,
+    radial-gradient(110% 46rem at 50% 0, #7c4166, transparent) no-repeat;
 }
 
 /* ---------- base ---------- */
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { font-size: 17px; min-height: 100%; -webkit-text-size-adjust: 100%; }
-body { margin: 0; overflow-x: hidden; font: 1rem/1.6 Cairo, Tahoma, sans-serif; }
+body { margin: 0; overflow-x: hidden; font: var(--t3)/1.6 Cairo, Tahoma, sans-serif; }
 h1, h2, h3, .big, .stage { font-family: var(--display); font-weight: var(--display-weight); line-height: 1.15; margin: 0; }
-h2 { font-size: 2.1rem; }
-h3 { font-size: 1.6rem; margin-bottom: .5rem; }
+h2 { font-size: var(--t7); }
+h3 { font-size: var(--t6); margin-bottom: .5rem; }
 button, .button, input, select { font: inherit; touch-action: manipulation; }
 button, .button {
   display: inline-flex; align-items: center; justify-content: center;
@@ -56,27 +71,28 @@ label { font-weight: 800; }
 .wide { width: 100%; margin-top: 1rem; }
 .grow { flex: 1; }
 .center { text-align: center; }
-.note { font-size: .9rem; color: var(--mute); margin: .4rem 0; }
-.lead { font-size: 1.2rem; margin: 0 0 .5rem; }
+.note { font-size: var(--t2); color: var(--mute); margin: .4rem 0; }
+.lead { font-size: var(--t4); margin: 0 0 .5rem; }
 .err { margin: 1rem 0 0; }
 .err:empty { margin: 0; }
 .err:not(:empty), .banner { background: #c9243c; color: #fff; font-weight: 800; border-radius: 12px; padding: 8px 14px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 1rem; }
 .top h2 { overflow-wrap: anywhere; }
+.host:not(:has(.lobby)) > header h2, .phone > header h2 { font-size: var(--t5); }
 .top button, .top .button { flex: none; }
 .panel { background: var(--card); border: 3px solid var(--line); border-radius: 20px; padding: 18px; }
 .panel p:last-child { margin-bottom: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: .8rem 0; }
 .chip {
   display: inline-flex; align-items: center; gap: .4em; white-space: pre;
-  min-height: 48px; padding: 4px 16px; font-size: 1.15rem; font-weight: 800;
+  min-height: 48px; padding: 4px 16px; font-size: var(--t4); font-weight: 800;
   background: var(--card); border: 3px solid var(--line); border-radius: 999px;
 }
 .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .chip.off { opacity: .5; border-style: dashed; }
 dialog {
   max-width: 24rem; padding: 20px; background: var(--card); color: var(--ink);
-  border: 4px solid var(--line); border-radius: 20px; font-size: 1.2rem; font-weight: 800;
+  border: 4px solid var(--line); border-radius: 20px; font-size: var(--t4); font-weight: 800;
 }
 dialog p { margin: 0 0 1rem; }
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
@@ -106,15 +122,15 @@ button.gameCard:hover { transform: translateY(-4px); }
 .lobby .games { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 12px; }
 .lobby .gameCard { display: grid; grid-template: auto 1fr auto / 3.6rem 1fr; gap: 0 12px; padding: calc(var(--top) + 6px) 12px 8px; text-align: start; }
 .lobby .gameCard .art { grid-row: 1 / -1; width: 100%; }
-.lobby .gameCard .cardTitle { font-size: 1.4rem; }
-.lobby .gameCard .cardText { font-size: .85rem; line-height: 1.4; }
-.lobby .gameCard .note { margin: 0; font-size: .8rem; }
+.lobby .gameCard .cardTitle { font-size: var(--t5); }
+.lobby .gameCard .cardText { font-size: var(--t2); line-height: 1.4; }
+.lobby .gameCard .note { margin: 0; font-size: var(--t1); }
 /* Many games: three cards in a row, so that all fit on a TV without scrolling. */
 @media (min-width: 900px) {
   .lobby.choosing .games:has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .lobby.choosing .games:has(> :nth-child(6)) .gameCard { grid-template-columns: 2.6rem 1fr; gap: 0 8px; padding-inline: 10px; }
-  .lobby.choosing .games:has(> :nth-child(6)) .cardTitle { font-size: 1.15rem; line-height: 1.3; }
-  .lobby.choosing .games:has(> :nth-child(6)) .cardText { font-size: .78rem; }
+  .lobby.choosing .games:has(> :nth-child(6)) .cardTitle { font-size: var(--t4); line-height: 1.3; }
+  .lobby.choosing .games:has(> :nth-child(6)) .cardText { font-size: var(--t1); }
   /* Seven or more: four in a row, the picture beside the title and the text below both. */
   .host:has(.lobby.choosing .games > :nth-child(7)) { max-width: 82rem; }
   .lobby.choosing:has(.games > :nth-child(7)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 1.4rem; }
@@ -126,41 +142,45 @@ button.gameCard:hover { transform: translateY(-4px); }
   .host:has(.lobby.choosing .games > :nth-child(9)) { max-width: 90rem; padding-inline: 2vw; }
   .lobby.choosing:has(.games > :nth-child(9)) { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); }
   .lobby.choosing:has(.games > :nth-child(9)) .qr { width: 7.4rem; }
-  .lobby.choosing:has(.games > :nth-child(9)) .code { font-size: 2.7rem; }
+  .lobby.choosing:has(.games > :nth-child(9)) .code { font-size: var(--t8); }
   .lobby.choosing .games:has(> :nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  /* The cards are narrow then: the title goes below the picture, so that long names stay short. */
+  .lobby.choosing .games:has(> :nth-child(9)) .gameCard { grid-template: auto auto 1fr auto / 1fr; justify-items: center; text-align: center; }
+  .lobby.choosing .games:has(> :nth-child(9)) .gameCard .art { width: 2.1rem; }
+  .lobby.choosing .games:has(> :nth-child(9)) .gameCard > .cardTitle { grid-row: 2; }
 }
 @media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
-.address { font-size: 1.5rem; font-weight: 800; margin: 0 0 .6rem; overflow-wrap: anywhere; }
+.address { font-size: var(--t6); font-weight: 800; margin: 0 0 .6rem; overflow-wrap: anywhere; }
 .code {
   display: inline-block; padding: .1em .25em 0 .37em; margin-bottom: 1.2rem;
-  font: 400 clamp(64px, 7rem, 22vw)/1.1 Lalezar, sans-serif; letter-spacing: .12em;
+  font: 400 clamp(64px, 7rem, 22vw)/1.1 var(--display); letter-spacing: .12em;
   background: var(--ink); color: var(--bg); border-radius: 24px;
 }
 .codes { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1.2rem; }
 .codes .code { margin: 0; font-size: clamp(56px, 3.7rem, 18vw); letter-spacing: .08em; padding-inline: .3em .22em; }
 @media (min-width: 900px) { .lobby .codes { flex-wrap: nowrap; gap: .8rem; } .lobby .qr { flex: none; width: 8.6rem; } }
 .qr { width: 9rem; background: #fff; fill: #000; border-radius: 14px; }
-.badge { font-family: Lalezar, sans-serif; font-size: 1.6rem; margin-inline-start: auto; }
-.huge { font-size: 1.3rem; padding: .4em 1.4em; }
+.badge { font-family: var(--display); font-size: var(--t6); margin-inline-start: auto; }
+.huge { font-size: var(--t5); padding: .4em 1.05em; }
 .stage { font-size: clamp(44px, 5rem, 18vw); margin: .3rem 0 1rem; }
 .verdict { display: inline-block; background: var(--accent); color: var(--on-accent); border-radius: 24px; padding: .15em .5em .1em; line-height: 1.45; }
-.answer { font-size: 1.7rem; margin: 0; }
+.answer { font-size: var(--t6); margin: 0; }
 .setupTop { display: flex; gap: 18px; align-items: center; }
 .setupTop .art { flex: none; width: 7.5rem; }
 .setupTop p { margin: 0; }
-.setupTop p.noRoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--mute); font-size: .85rem; }
-.setupTop p.noRoom .button { min-height: 40px; padding: 4px 14px; font-size: .9rem; }
+.setupTop p.noRoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--mute); font-size: var(--t2); }
+.setupTop p.noRoom .button { min-height: 40px; padding: 4px 14px; font-size: var(--t2); }
 fieldset { border: 0; padding: 0; margin: 1rem 0 0; }
 legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .field { display: block; margin-top: 1rem; }
 .host .actions { margin-top: 1.1rem; }
 .lobby .joinInfo + h3 ~ .chips { max-height: 9.5rem; overflow: auto; gap: 8px; } /* the start button stays in view */
-.lobby .joinInfo + h3 ~ .chips .chip { min-height: 42px; padding: 2px 12px; font-size: 1.05rem; }
+.lobby .joinInfo + h3 ~ .chips .chip { min-height: 42px; padding: 2px 12px; font-size: var(--t3); }
 
 /* ---------- phone ---------- */
 .phone { max-width: 460px; margin: 0 auto; }
 .phone form > label { display: block; margin: 14px 0 6px; }
-.codeInput { text-transform: uppercase; letter-spacing: .2em; font-size: 1.7rem; font-weight: 800; }
+.codeInput { text-transform: uppercase; letter-spacing: .2em; font-size: var(--t6); font-weight: 800; }
 .add input { flex: 1; }
 .banner { margin: 0 0 1rem; text-align: center; }
 .waiting { text-align: center; }
@@ -174,16 +194,16 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 }
 .reveal.hot { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .reveal .big { font-size: clamp(44px, 14vw, 68px); overflow-wrap: anywhere; }
-.reveal .mid { font-size: 1.2rem; }
-.reveal .small { font-size: .95rem; }
+.reveal .mid { font-size: var(--t4); }
+.reveal .small { font-size: var(--t2); }
 
 /* ---------- test mode: a big screen and phones on one page ---------- */
 .testLink { color: inherit; display: inline-block; padding: 10px; }
 .test { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .test header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; background: var(--card); }
-.test header b { font-size: 1.1rem; }
+.test header b { font-size: var(--t4); }
 .test header .testExtras { flex: none; display: flex; gap: 8px; }
-.test header span:not(.testExtras) { flex: 1 1 16rem; font-size: .9rem; line-height: 1.4; }
+.test header span:not(.testExtras) { flex: 1 1 16rem; font-size: var(--t2); line-height: 1.4; }
 .test header button { min-height: 44px; padding: 2px 14px; }
 .testBody { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; min-height: 0; padding: 14px; }
 .testTv, .testPhones { display: flex; flex-wrap: wrap; gap: 14px; align-content: center; justify-content: center; min-height: 0; overflow: hidden; }
