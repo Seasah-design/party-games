@@ -206,3 +206,60 @@ html[dir="ltr"] .arBanner { transform: translate(-50%, -50%); }
 .arTwo div { display: grid; padding: 10px; border-radius: 14px; background: var(--card); border-bottom: 4px solid var(--c); opacity: .6; }
 .arTwo div.on { opacity: 1; }
 .arTwo b { font: var(--t7) var(--display); color: var(--c); }
+
+/* ---------- long questions, and the crowd ---------- */
+.arClue.long { font-size: calc(var(--u) * 5.2); }
+.arClue.tiny { font-size: calc(var(--u) * 4); }
+.arCrowd { color: var(--sand); font-weight: 800; }
+.arStar { padding: .3em 1em; border-radius: .6em; background: var(--sand); color: var(--on-accent) !important; font-weight: 800; animation: arPop .5s; }
+.arHow { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.arTwo.slim div { padding: 4px 10px; }
+.arTwo.slim b { font-size: var(--t6); }
+.arFan { align-items: center; justify-content: center; }
+.arFan b { color: var(--sand); }
+.arFour { gap: 8px; }
+.arFour button { min-height: 50px; padding: 5px 12px; font-size: var(--t3); line-height: 1.25; }
+.arFour button:disabled:not(.sel) { opacity: .45; }
+.arFour button.sel { opacity: 1; }
+.arWasMine.ok { color: var(--green); }
+.arWasMine.no { color: #ff9aa2; }
+.arBody:has(.arFour) { gap: 8px; }
+.arBody:has(.arFour) h2 { font-size: var(--t4); }
+.arBody:has(.arFour) .arWasMine { font-size: var(--t2); }
+
+/* ---------- creative duels ---------- */
+.arShow { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(var(--u) * 1.5); height: 100%; text-align: center; }
+.arShow p { margin: 0; color: var(--mute); font-size: calc(var(--u) * 2); }
+.arShow .arDuelTop { flex-wrap: wrap; }
+.arAsk { font: calc(var(--u) * 3.2) / 1.2 var(--display); color: var(--sand); }
+.arShowMid { display: grid; gap: calc(var(--u) * 1.6); align-content: center; justify-items: center; min-height: 0; }
+.arShowMid .arClue { width: calc(var(--u) * 76); min-height: calc(var(--u) * 20); }
+.arShowFoot { color: var(--sand) !important; font-weight: 800; }
+.arActor { margin-top: calc(var(--u) * 1.5) !important; color: var(--c); font-size: calc(var(--u) * 6.5) !important; animation: arPop .4s; }
+.arWrote { display: flex; gap: 1em; justify-content: center; font-size: calc(var(--u) * 2.4); }
+.arWrote .wait { opacity: .55; }
+.arTwoCards { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 3); width: calc(var(--u) * 88); }
+.arMade { display: grid; gap: .3em; place-content: center; min-height: calc(var(--u) * 17); padding: calc(var(--u) * 1.5); border-radius: calc(var(--u) * 2);
+  background: radial-gradient(circle at 50% 30%, #fff, #fff4e0); color: #0e1430; box-shadow: 0 0 0 .35em var(--c); animation: arPop .4s; overflow-wrap: anywhere; }
+.arMade h1 { font-size: calc(var(--u) * 6.5); }
+.arMade h2 { font-size: calc(var(--u) * 3.2); }
+.arMade small { font-size: calc(var(--u) * 2); font-weight: 800; }
+.arMade.win, .arSheet.win .paper canvas { box-shadow: 0 0 0 .6em var(--green), 0 0 2em var(--green); }
+.arOthers { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8); justify-content: center; width: 100%; }
+.arOthers div { max-width: calc(var(--u) * 44); padding: .3em .8em; border-radius: .6em; background: var(--card); font-size: calc(var(--u) * 1.6); overflow-wrap: anywhere; }
+.arOthers small { color: var(--sand); }
+.arShow.draw .arShowMid { grid-template-columns: 1fr 1fr; align-content: stretch; }
+.arSheet { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .4em; width: 100%; font-size: calc(var(--u) * 2.4); }
+.arSheet b { color: var(--c); }
+.arSheet .paper canvas { box-shadow: 0 0 0 .2em var(--c); }
+.arLog > .arRound { grid-template-columns: 1fr; width: calc(var(--u) * 40); }
+/* on the phone */
+.arBody textarea { min-height: 5.5rem; resize: none; font-size: var(--t4); }
+.arAskCard { min-height: 0; font-size: var(--t5); }
+.arPhone.arDraw { gap: 8px; }
+.arDraw .arBar b { white-space: normal; }
+.arDraw .paper { container-type: normal; }
+.arDraw canvas { width: min(100%, 50vh); touch-action: none; cursor: crosshair; }
+.arDraw .tools { gap: 6px; }
+.arDraw .pen { width: 40px; height: 40px; min-height: 0; }
+.arDraw p { margin: 0; text-align: center; }
