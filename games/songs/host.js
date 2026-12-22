@@ -3,16 +3,16 @@
 //   load (the song gets ready) > cue (the DJ presses ▶) > clip (1 second) > wait (who knows it?)
 //   > cue > clip (2 seconds) > wait > cue > clip (3 seconds) > wait > year (when did it come out?) > shown > load ... > end
 //
-// The big screen plays the songs (deck.js, source.js). The DJ is the one who sees the answer.
+// The big screen plays the songs (deck.js, bank.js). The DJ is the one who sees the answer.
 // Anyone but the DJ can buzz from the moment a clip sounds. The first one says the answer out loud
 // (buzz) and the DJ judges it. Wrong: out until the next clip. The sooner, the more points.
 // Then everybody but the DJ guesses the year. Everyone is the DJ equally often.
 import strings from "../../strings.js";
 import { el, shuffle, store } from "../../engine/ui.js";
 import { sounds, wake } from "../arena/sound.js";
-import { allSongs, findSong, loadSongs } from "./bank.js";
+import { allSongs, findSong } from "./bank.js";
 import { deck, deckAsleep, wakeDeck } from "./deck.js";
-import { source } from "./source.js";
+import { library, quiet } from "./library.js";
 
 const S = strings.songs;
 const MAX = 10;
@@ -27,8 +27,6 @@ const FAILS = 6;              // so many songs in a row that don't play: somethi
 const SETTINGS = "songs-set", PLAYED = "songs-played";
 const COLORS = ["#ffd23f", "#2ec4b6", "#ff7a9c", "#6db3ff", "#b594ff", "#ff9d5c", "#a5e06a", "#ff6b6b", "#7ce7ff", "#f4f1de"];
 
-let loaded = false, failed = false;
-const loading = loadSongs().then(() => { loaded = true; }, () => { failed = true; });
 
 // st = {id, order, names, colors, score: {id: n}, n: which song (from 0), total, pile: [song ids], dj, song: {id, title, artist, alts, year}, key,
 //   phase, clip: 0..2, out: {id: true}, buzz, winner, won, years: {id: year}, near: [ids], fails, ends}
@@ -62,7 +60,7 @@ function putOn() {
   deck.stop();
   st.pile = st.pile.filter(findSong);
   if (!st.pile.length) st.pile = shuffle(allSongs().map((s) => s.id));
-  if (!st.pile.length) { enter("broken"); return; }
+  if (!st.pile.length) { Object.assign(st, { song: null, key: `${st.id}/${st.n}/${++st.put}` }); enter("broken"); return; } // no songs: the folder is closed
   const { id, title, artist, alts, year } = findSong(st.pile.shift());
   st.song = { id, title, artist, alts, year };
   Object.assign(st, { key: `${st.id}/${st.n}/${++st.put}`, clip: 0, out: {}, buzz: null, winner: null, won: 0, years: {}, near: [] });
@@ -79,7 +77,7 @@ function nextClip() {
 /** Loads the song of this turn; one that can't be played is replaced. */
 async function ready() {
   const { key } = st;
-  const ok = findSong(st.song.id) ? await deck.load(key, st.song.id) : false;
+  const ok = findSong(st.song.id) ? await deck.load(key, findSong(st.song.id), st.middle) : false;
   if (ok === null || !st || st.key !== key || st.phase !== "load") return;
   if (ok) { st.fails = 0; enter("cue", st.clip ? AUTO : 0); }
   else if (++st.fails >= FAILS) enter("broken");
@@ -142,7 +140,7 @@ function remember(id) {
 let timer = null, asked = "";
 function tick() {
   if (!st || !api.root || !api.root.isConnected) { clearInterval(timer); timer = null; deck.stop(); return; }
-  if (st.phase === "load" && loaded && asked !== st.key) { asked = st.key; ready(); }
+  if (st.phase === "load" && asked !== st.key) { asked = st.key; ready(); }
   if (["load", "cue"].includes(st.phase) && !isOn(st.dj) && st.order.some(isOn)) { putOn(); api.refresh(); return; }
   if (st.phase === "buzz" && !isOn(st.dj)) { // nobody to judge: the big screen has the buttons too, so only the clock stops
     st.ends = now() + ANSWER;
@@ -151,20 +149,20 @@ function tick() {
   if (ui && ui.clock) ui.clock.textContent = st.ends ? String(Math.ceil((st.ends - now()) / 1000)) : "";
 }
 
+const saved = store.get(SETTINGS) || {};
+
 const game = {
   id: "songs",
   minPlayers: 2,
-  settings: { turns: TURNS.includes((store.get(SETTINGS) || {}).turns) ? store.get(SETTINGS).turns : 2 },
+  settings: { turns: TURNS.includes(saved.turns) ? saved.turns : 2, middle: saved.middle === true },
   get state() { return st; },
 
   onStart(players, settings) {
     if (players.length > MAX) return S.tooMany;
-    if (!source) return S.noSource;
-    if (failed) return S.noSongs;
-    if (!loaded) return S.notReady;
     const all = shuffle(allSongs().map((s) => s.id));
     if (!all.length) return S.noSongs;
     wakeDeck();
+    quiet();
     const ids = shuffle(players.map((p) => p.id)), played = store.get(PLAYED) || [];
     // With few songs everyone is the DJ less often, but still equally often if that is possible.
     const turns = Math.min(settings.turns, Math.floor(all.length / ids.length));
@@ -172,7 +170,7 @@ const game = {
       id: now().toString(36), order: ids, names: Object.fromEntries(players.map((p) => [p.id, p.name])),
       colors: Object.fromEntries(ids.map((id, i) => [id, COLORS[i % COLORS.length]])),
       score: Object.fromEntries(ids.map((id) => [id, 0])),
-      n: -1, put: 0, total: turns ? ids.length * turns : all.length, years0: span(),
+      n: -1, put: 0, total: turns ? ids.length * turns : all.length, years0: span(), middle: settings.middle === true,
       pile: [...all.filter((id) => !played.includes(id)), ...played.filter((id) => all.includes(id))],
     };
     sounds.start();
@@ -239,16 +237,16 @@ const game = {
 
   settingsView(settings, hostSide) {
     api = hostSide;
-    const count = el("p.note");
-    const show = () => { count.textContent = !source ? S.noSource : failed ? S.noSongs : loaded ? S.bank(allSongs().length) : S.notReady; };
-    show();
-    loading.then(show);
+    const keep = () => store.set(SETTINGS, settings);
     return el("div",
       el("div.soHow", S.how.map(([icon, text]) => el("div", el("b", icon), text))),
       el("label.field", S.turns,
-        el("select", { value: String(settings.turns), onchange: (e) => { settings.turns = Number(e.target.value); store.set(SETTINGS, settings); } },
+        el("select", { value: String(settings.turns), onchange: (e) => { settings.turns = Number(e.target.value); keep(); } },
           TURNS.map((n) => el("option", { value: String(n) }, S.turnsOf(n))))),
-      count, source && source.note && el("p.note", source.note));
+      el("label.field", S.from,
+        el("select", { value: settings.middle ? "middle" : "start", onchange: (e) => { settings.middle = e.target.value === "middle"; keep(); } },
+          el("option", { value: "start" }, S.fromStart), el("option", { value: "middle" }, S.fromMiddle))),
+      library());
   },
 
   hostView(state, hostSide) {
@@ -271,6 +269,7 @@ const ranking = () => [...st.order].sort((a, b) => st.score[b] - st.score[a]);
 let ui = null;
 const act = (fn) => () => { fn(); api.refresh(); };
 
+
 /** The record, turning while the song sounds, with what is happening in its middle. */
 const record = (text, on) => el(`div.soRecord${on ? ".on" : ""}`, el("div.soDisc"), el("b", text));
 
@@ -288,7 +287,8 @@ const STAGES = {
   year: () => [answer(), el("h1.soAsk", S.whenOut), el("p", S.saidYear(Object.keys(st.years).length, guessers().length))],
   shown: () => [answer(), el("div.soYear", String(song().year || "")),
     el("div.soYears", Object.entries(st.years).sort((a, b) => a[1] - b[1]).map(([id, y]) => el(`div${st.near.includes(id) ? ".near" : ""}`, tag(id), el("b", String(y)), st.near.includes(id) && " +1")))],
-  broken: () => [el("h1", "📡"), el("h2", S.broken), el("button.go.huge", { onclick: act(() => { st.fails = 0; putOn(); }) }, S.again)],
+  broken: () => [el("h1", "🎵"), el("h2", allSongs().length ? S.broken : S.openAgain), library(act(() => { if (st.phase === "broken" && allSongs().length) { st.fails = 0; putOn(); } })),
+    allSongs().length > 0 && el("button.go.huge", { onclick: act(() => { st.fails = 0; putOn(); }) }, S.again)],
   end: () => [el("div.soCrown", "👑"), el("h1", el("bdi", S.champion(nameOf(ranking()[0])))),
     el("div.row", el("button.go.huge", { onclick: api.start }, S.newGame), el("button.huge", { onclick: api.toLobby }, strings.common.toLobby))],
 };

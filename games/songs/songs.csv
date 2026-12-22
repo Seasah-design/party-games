@@ -1,44 +1,129 @@
-id,artist,title,alternatives,year
-s01,محمد عبد الوهاب,يا مسافر وحدك,,1942
-s02,أسمهان,ليالي الأنس في فيينا,,1944
-s03,أم كلثوم,غني لي شوي شوي,,1945
-s04,ليلى مراد,أنا قلبي دليلي,,1947
-s05,فريد الأطرش,يا زهرة في خيالي,,1947
-s06,عبد الحليم حافظ,أهواك,,1957
-s07,أم كلثوم,إنت عمري,,1964
-s08,أم كلثوم,الأطلال,,1966
-s09,فيروز,زهرة المدائن,القدس,1967
-s10,أم كلثوم,ألف ليلة وليلة,,1969
-s11,عبد الحليم حافظ,موعود,,1971
-s12,وردة,العيون السود,,1972
-s13,فيروز,سألوني الناس,,1973
-s14,عبد الحليم حافظ,قارئة الفنجان,,1976
-s15,محمد منير,شبابيك,,1981
-s16,جوليا بطرس,غابت شمس الحق,,1985
-s17,علي حميدة,لولاكي,,1988
-s18,عمرو دياب,ميال,,1988
-s19,وردة,بتونس بيك,,1991
-s20,فيروز,كيفك إنت,,1991
-s21,الشاب خالد,ديدي,,1992
-s22,عمرو دياب,راجعين,,1995
-s23,عمرو دياب,نور العين,حبيبي يا نور العين,1996
-s24,الشاب خالد,عائشة,,1996
-s25,كاظم الساهر,زيديني عشقًا,,1997
-s26,كاظم الساهر,أنا وليلى,,1998
-s27,نجوم العرب (أوبريت),الحلم العربي,,1998
-s28,عمرو دياب,تملي معاك,,2000
-s29,نانسي عجرم,أخاصمك آه,,2002
-s30,نانسي عجرم,آه ونص,,2004
-s31,عمرو دياب,ليلي نهاري,,2004
-s32,محمد عبده,الأماكن,الأماكن كلها مشتاقة لك,2005
-s33,نانسي عجرم,يا طبطب ودلع,يا طبطب,2006
-s34,الشاب خالد,سي لا في,C'est la vie,2012
-s35,حسين الجسمي,بشرة خير,,2014
-s36,إليسا,يا مرايتي,,2014
-s37,سعد لمجرد,لمعلم,المعلم,2015
-s38,محمد عساف,أنا دمي فلسطيني,دمي فلسطيني,2015
-s39,بلطي وحمودة,يا ليلي,,2017
-s40,أبو ويسرا,3 دقات,ثلاث دقات,2017
-s41,كريم محمود عبد العزيز ومحمد أسامة,الغزالة رايقة,,2021
-s42,ويجز,البخت,,2022
-s43,فضل شاكر ومحمد شاكر,كيفك ع فراقي,,2025
+artist,title,alternatives,year,latin
+محمد عبد الوهاب,يا مسافر وحدك,,1942,Mohamed Abdel Wahab/Ya Msafer Wahdak
+أسمهان,ليالي الأنس في فيينا,,1944,Asmahan/Layali El Ons Fi Vienna
+أم كلثوم,غني لي شوي شوي,,1945,Oum Kalthoum|Umm Kulthum/Ghanili Shwaya Shwaya|Ghanily Shway Shway
+ليلى مراد,أنا قلبي دليلي,,1947,Leila Mourad/Ana Alby Dalily
+فريد الأطرش,يا زهرة في خيالي,,1947,Farid El Atrache/Ya Zahratan Fi Khayali
+عبد الحليم حافظ,أهواك,,1957,Abdel Halim Hafez/Ahwak
+أم كلثوم,إنت عمري,,1964,Oum Kalthoum|Umm Kulthum/Enta Omri|Inta Omri
+أم كلثوم,الأطلال,,1966,Oum Kalthoum|Umm Kulthum/Al Atlal
+فيروز,زهرة المدائن,القدس,1967,Fairuz|Fairouz/Zahrat Al Madaen
+أم كلثوم,ألف ليلة وليلة,,1969,Oum Kalthoum|Umm Kulthum/Alf Leila We Leila
+عبد الحليم حافظ,موعود,,1971,Abdel Halim Hafez/Mawood
+وردة,العيون السود,,1972,Warda/El Eyoun El Soud
+فيروز,سألوني الناس,,1973,Fairuz|Fairouz/Saalouni El Nas
+عبد الحليم حافظ,قارئة الفنجان,,1976,Abdel Halim Hafez/Qariat El Fingan|Karet El Fengan
+محمد منير,شبابيك,,1981,Mohamed Mounir/Shababeek
+جوليا بطرس,غابت شمس الحق,,1985,Julia Boutros/Ghabet Shams El Haq
+علي حميدة,لولاكي,,1988,Ali Hemeida/Lolaki
+عمرو دياب,ميال,,1988,Amr Diab/Mayyal
+وردة,بتونس بيك,,1991,Warda/Batwanes Beek
+فيروز,كيفك إنت,,1991,Fairuz|Fairouz/Kifak Inta
+الشاب خالد,ديدي,,1992,Khaled/Didi
+عمرو دياب,راجعين,,1995,Amr Diab/Ragaeen
+عمرو دياب,نور العين,حبيبي يا نور العين,1996,Amr Diab/Nour El Ein|Habibi Ya Nour El Ein
+الشاب خالد,عائشة,,1996,Khaled/Aicha|Aisha
+كاظم الساهر,زيديني عشقًا,,1997,Kadim Al Sahir|Kazem El Saher/Zidini Eshqan|Zeidini Ishqan
+كاظم الساهر,أنا وليلى,,1998,Kadim Al Sahir|Kazem El Saher/Ana Wa Laila|Ana W Leila
+نجوم العرب (أوبريت),الحلم العربي,,1998,/El Helm El Arabi
+عمرو دياب,تملي معاك,,2000,Amr Diab/Tamally Maak
+نانسي عجرم,أخاصمك آه,,2002,Nancy Ajram/Akhasmak Ah
+نانسي عجرم,آه ونص,,2004,Nancy Ajram/Ah W Noss
+عمرو دياب,ليلي نهاري,,2004,Amr Diab/Leily Nahary
+محمد عبده,الأماكن,الأماكن كلها مشتاقة لك,2005,Mohammed Abdu/Al Amaken
+نانسي عجرم,يا طبطب ودلع,يا طبطب,2006,Nancy Ajram/Ya Tabtab|Ya Tabtab Wa Dallaa
+الشاب خالد,سي لا في,C'est la vie,2012,Khaled/C'est la vie
+حسين الجسمي,بشرة خير,,2014,Hussain Al Jassmi/Boshret Kheir
+إليسا,يا مرايتي,,2014,Elissa/Ya Merayti
+سعد لمجرد,لمعلم,المعلم,2015,Saad Lamjarred/Lm3allem|Lamaallem
+محمد عساف,أنا دمي فلسطيني,دمي فلسطيني,2015,Mohammed Assaf/Dammi Falastini|Ana Dammi Falastini
+بلطي وحمودة,يا ليلي,,2017,Balti/Ya Lili
+أبو ويسرا,3 دقات,ثلاث دقات,2017,Abu/3 Daqat|3 Dakat
+كريم محمود عبد العزيز ومحمد أسامة,الغزالة رايقة,,2021,Karim Mahmoud Abdelaziz/El Ghazala Ray2a
+ويجز,البخت,,2022,Wegz/El Bakht
+فضل شاكر ومحمد شاكر,كيفك ع فراقي,,2025,Fadel Chaker|Fadl Shaker/Kifak A Fraqi|Kefak 3a Fraei
+نانسي عجرم,إحساس جديد,,2006,Nancy Ajram/Ehsas Jdid
+نانسي عجرم,في حاجات,,2010,Nancy Ajram/Fi Hagat
+نانسي عجرم,إنت إيه,,2004,Nancy Ajram/Inta Eih|Enta Eih
+نانسي عجرم,بدنا نولع الجو,,2018,Nancy Ajram/Badna Nwalee El Jaw
+إليسا,عايشالك,,2002,Elissa/Ayshalak
+إليسا,بستناك,,2006,Elissa/Bastanak
+إليسا,حب كل حياتي,,2014,Elissa/Hob Kol Hayaty
+هيفاء وهبي,بوس الواوا,الواوا,2006,Haifa Wehbe/El Wawa|Boos El Wawa
+هيفاء وهبي,أقول أهواك,,2002,Haifa Wehbe/Agoul Ahwak
+وائل كفوري,البنت القوية,,2021,Wael Kfoury/El Bint El Awiye
+وائل كفوري,كلنا مننجر,,2021,Wael Kfoury/Kelna Mnenjar
+راغب علامة,قلبي عشقها,,1991,Ragheb Alama/Albi Asheqha
+راغب علامة,نسيني الدنيا,,2004,Ragheb Alama/Nassini El Donya
+تامر حسني,180 درجة,,2014,Tamer Hosny/180 Daraga
+محمد حماقي,أحلى حاجة فيكي,,2006,Mohamed Hamaki/Ahla Haga Fiki
+شيرين,آه يا ليل,,2002,Sherine/Ah Ya Leil
+شيرين,صبري قليل,,2003,Sherine/Sabry Aalil
+شيرين,مشاعر,حكاية حياة,2013,Sherine/Masha3er|Mashaer
+أنغام,سيدي وصالك,,2001,Angham/Sidi Wesalak
+أنغام,عمري معاك,,2003,Angham/Omry Maak
+محمد فؤاد,كامننا,,1997,Mohamed Fouad/Kamannana
+حكيم,آه يا قلبي,,2004,Hakim/Ah Ya Alby
+حكيم,السلام عليكم,,2002,Hakim/El Salamo Aleikom
+هشام عباس,ناري نارين,حبيبي ده,2000,Hisham Abbas/Nari Narein|Habibi Dah
+إيهاب توفيق,الله عليك يا سيدي,,2002,Ehab Tawfik/Allah Aleik Ya Sidi
+نجوى كرم,خليني شوفك,,2009,Najwa Karam/Khallini Shoufak
+نجوى كرم,روح روحي,,1999,Najwa Karam/Rouh Rouhi
+ديانا حداد,ساكن,,1998,Diana Haddad/Saken
+نوال الزغبي,الليالي,,2000,Nawal El Zoghbi/El Layali
+ماجدة الرومي,كلمات,,1991,Majida El Roumi/Kalimat
+كاظم الساهر,قولي أحبك,,1999,Kadim Al Sahir|Kazem El Saher/Qouli Ouhibbouka
+عمرو دياب,قمرين,,1999,Amr Diab/Amarain
+عمرو دياب,وغلاوتك,,1998,Amr Diab/We Ghalawtak
+عمرو دياب,ولا على باله,,2001,Amr Diab/Wala Ala Balo
+عمرو دياب,أكتر واحد,,2001,Amr Diab/Aktar Wahed
+عمرو دياب,علم قلبي,,2003,Amr Diab/Allem Alby
+عمرو دياب,وياه,,2009,Amr Diab/Wayah
+عمرو دياب,الليلة,,2013,Amr Diab/El Leila
+عمرو دياب,الليلادي,,2007,Amr Diab/El Leila De|El Lilady
+الشاب خالد,عبد القادر,,1993,Khaled/Abdel Kader|Abdelkader
+سعد لمجرد,إنتي,,2014,Saad Lamjarred/Enty
+سعد لمجرد,غلطانة,,2016,Saad Lamjarred/Ghaltana
+سعد لمجرد,كازابلانكا,,2018,Saad Lamjarred/Casablanca
+حسين الجسمي,بودعك,,2002,Hussain Al Jassmi/Bawadaak
+حسين الجسمي,فقدتك,,2005,Hussain Al Jassmi/Fakadtak
+حسين الجسمي,ستة الصبح,,2009,Hussain Al Jassmi/Seta El Sobh
+حسين الجسمي,بالبنط العريض,,2020,Hussain Al Jassmi/Bel Bont El3areed
+محمد رمضان,مافيا,,2019,Mohamed Ramadan/Mafia
+محمد رمضان,نمبر وان,,2018,Mohamed Ramadan/Number One
+محمد رمضان,يا حبيبي,,2020,Mohamed Ramadan/Ya Habibi
+حسن شاكوش وعمر كمال,بنت الجيران,,2020,Hassan Shakosh/Bent El Geran
+أوكا وأورتيجا,العب يلا,,2017,Oka Wi Ortega/El3ab Yala
+ويجز,دورك جاي,,2020,Wegz/Dorak Gai
+مشروع ليلى,فساتين,,2009,Mashrou Leila/Fasateen
+سيف نبيل,عشق موت,,2018,Saif Nabeel/Eshq Mout
+ناصيف زيتون,بربك,,2017,Nassif Zeytoun/Bi Rabbek
+ناصيف زيتون,مش عم تظبط معي,,2016,Nassif Zeytoun/Mich Aam Tezbat Maii
+فيروز,نسم علينا الهوى,,1968,Fairuz|Fairouz/Nassam Alayna El Hawa
+عبد الحليم حافظ,سواح,,1966,Abdel Halim Hafez/Sawah
+عبد الحليم حافظ,جانا الهوى,,1969,Abdel Halim Hafez/Gana El Hawa
+عبد الحليم حافظ,زي الهوى,,1970,Abdel Halim Hafez/Zay El Hawa
+عبد الحليم حافظ,جبار,,1967,Abdel Halim Hafez/Gabbar
+أم كلثوم,سيرة الحب,,1964,Oum Kalthoum|Umm Kulthum/Seret El Hob
+أم كلثوم,فكروني,,1966,Oum Kalthoum|Umm Kulthum/Fakarouni
+أم كلثوم,أمل حياتي,,1965,Oum Kalthoum|Umm Kulthum/Amal Hayati
+وردة,حرمت أحبك,,1993,Warda/Harramt Ahebak
+داليدا,حلوة يا بلدي,,1979,Dalida/Helwa Ya Baladi
+داليدا,سالمة يا سلامة,,1977,Dalida/Salma Ya Salama
+سميرة سعيد,يوم ورا يوم,,2002,Samira Said/Youm Wara Youm
+ميريام فارس,أنا والشوق,,2003,Myriam Fares/Ana Wel Shoug
+ميريام فارس,قومي,,2018,Myriam Fares/Goumi
+أحمد سعد,اليوم الحلو ده,,2022,Ahmed Saad/El Youm El Helw Dah
+كايروكي,ديناصور,,2017,Cairokee/Dinosaur
+كايروكي,مربوط بأستك,,2015,Cairokee/Marboot Be Astek
+كايروكي,كان لك معايا,,2019,Cairokee/Kan Lak Ma3aya
+صابر الرباعي,سيدي منصور,,2000,Saber Rebai/Sidi Mansour
+صابر الرباعي,أتحدى العالم,,2004,Saber Rebai/Athadda Al Aalam
+أمل حجازي,زمان,,2003,Amal Hijazi/Zaman
+فارس كرم,التنورة,,2005,Fares Karam/El Tannoura
+الشامي,يا ليل ويالعين,,2023,Al Shami/Ya Leil W Yal Ein
+الشامي,صبرًا,,2024,Al Shami/Sabran
+عصام النجار,حضل أحبك,,2020,Issam Alnajjar/Hadal Ahbek
+رحمة رياض,وعد مني,,2018,Rahma Riad/Waed Menni
+عزيزة جلال,مستنياك,,1982,Aziza Jalal/Mestaneyak
+أصالة,يا مجنون,,1999,Assala/Ya Magnoun

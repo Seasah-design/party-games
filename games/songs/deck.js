@@ -2,8 +2,9 @@
 //
 // The song runs through a volume control: it opens when the sound really runs and closes on the
 // browser's own audio clock, so a slow start doesn't shorten a clip.
-import { source } from "./source.js";
-
+const HEAD = 1500000;   // bytes at the start of a file, to find where the music begins
+const QUIET = 0.02;     // softer than this is silence
+const MIDDLE = 0.35;    // of the song: usually in the middle of the singing
 const LOAD_TIME = 15000;
 const FADE = 0.012;     // no click at the ends
 
@@ -15,6 +16,17 @@ export function wakeDeck() { try { const c = audioContext(); if (c.state === "su
 export const deckAsleep = () => audioContext().state !== "running";
 
 let audio = null, gate = null, cleanUp = null, key = "", start = 0, clipNo = 0, ready = false;
+
+/** Where the music begins: many files have some silence first. */
+async function musicStart(file) {
+  if (!file) return 0;
+  try {
+    const sound = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await file.slice(0, HEAD).arrayBuffer());
+    const data = sound.getChannelData(0);
+    for (let i = 0; i < data.length; i++) if (Math.abs(data[i]) > QUIET) return Math.max(0, i / sound.sampleRate - 0.02);
+  } catch (e) { /* a format that can't be read in parts: from the very beginning */ }
+  return 0;
+}
 
 function once(target, good, bad, ms) {
   return new Promise((resolve, reject) => {
@@ -30,8 +42,8 @@ export const deck = {
   get key() { return key; },
   get ready() { return ready; },
 
-  /** Puts a song on. Resolves to true when it can play, false when it can't, null when another one came first. */
-  async load(newKey, id) {
+  /** Puts a song on, to play from the beginning or from the middle. Resolves to true when it can play, false when it can't, null when another one came first. */
+  async load(newKey, song, middle) {
     this.stop();
     key = newKey;
     ready = false;
@@ -46,10 +58,13 @@ export const deck = {
     try {
       audio.preload = "auto";
       const loaded = once(audio, "canplay", "error", LOAD_TIME);
-      const [done] = await Promise.all([source.attach(id, audio), loaded]);
+      const [done, begin] = await Promise.all([song.attach(audio), song.start || middle ? 0 : musicStart(song.file), loaded]);
       if (key !== newKey) { if (done) done(); return null; }
       cleanUp = done || null;
-      start = 0;
+      const length = Number.isFinite(audio.duration) ? audio.duration : 0;
+      const at = song.start || (middle ? length * MIDDLE : begin);
+      start = at < length - 4 ? at : 0;
+      audio.currentTime = start;
       ready = true;
       return true;
     } catch (e) { return key === newKey ? false : null; }
@@ -99,8 +114,9 @@ export const deck = {
 
   /** Begins further on, when the beginning is too hard. */
   move(seconds) {
-    if (!ready || !(start + seconds < (audio.duration || 0) - 10)) return;
-    start += seconds;
+    const length = ready && Number.isFinite(audio.duration) ? audio.duration : 0;
+    if (length < seconds + 10) return;
+    start = start + seconds < length - 10 ? start + seconds : 0; // past the end: from the beginning again
     audio.currentTime = start;
   },
 };
