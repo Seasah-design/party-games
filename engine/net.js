@@ -265,6 +265,7 @@ export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }
   let joined = !!resume, online = false, done = false;
   let last = 0, fails = 0, lostAt = Date.now();
   let retryTimer = null, joinTimer = null;
+  let triedAgain = false;
 
   function teardown() {
     clearTimeout(joinTimer);
@@ -292,7 +293,10 @@ export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }
     if (online) { online = false; lostAt = Date.now(); fails = 0; }
     teardown();
     if (!joined) {
-      end(why === "peer-unavailable" ? "notfound" : why === "timeout" || why === "webrtc" ? "blocked" : "network");
+      const blocked = why === "timeout" || why === "webrtc";
+      // The relay's address didn't arrive in time: ask for it once more before giving up.
+      if (blocked && RELAY_URL && !peerOptions && !triedAgain) { triedAgain = true; attempt(); return; }
+      end(why === "peer-unavailable" ? "notfound" : blocked ? "blocked" : "network");
       return;
     }
     if (why === "peer-unavailable" && Date.now() - lostAt > GIVE_UP) { end("gone"); return; }
