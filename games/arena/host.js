@@ -510,6 +510,7 @@ function tick() {
 const game = {
   id: "arena",
   minPlayers: 2,
+  maxPlayers: MAX,
   settings: loadSettings(),
   get state() { return st; },
 

@@ -155,6 +155,7 @@ const saved = store.get(SETTINGS) || {};
 const game = {
   id: "songs",
   minPlayers: 2,
+  maxPlayers: MAX,
   settings: { turns: TURNS.includes(saved.turns) ? saved.turns : 2, middle: saved.middle === true },
   get state() { return st; },
 

@@ -16,6 +16,10 @@ The games:
 - **مولّد الحارة** (the neighbourhood generator), 2 to 5 players, all on one team. The generator is overheating and its wires must be cut. Every number is on four wires; each phone shows only its own wires, sorted from low to high. On your turn name a number you hold and point at a teammate's wire that you think is the same: if so, both are cut; if not, the heat goes up and everyone sees what that wire was. Too much heat, or cutting a red wire, blows it up. Three levels, with more numbers and with yellow and red wires in uncertain places. Players may not hint at what they hold.
 - **من أول ثانية** (from the first second), 2 to 10 players. For now only in the menu of a browser that has opened the site with `?friends` at the end of the address (`friends: true` in `games/index.js`); hidden, not locked. Guess the song: the big screen plays its first second, then two, then three. Anyone who knows it buzzes on their phone, the first one says the answer out loud, and the DJ, whose phone shows the answer, judges: 3, 2 or 1 points. A wrong answer is out until the next clip. Then everybody guesses the year, for one more point (at most two years off). Everyone is the DJ equally often. The songs are the host's own: forwarded to a Telegram bot the host made (its key is typed on the big screen and kept in that browser only; never write one into this repository), or a folder on the host's computer, read where it is and never copied or uploaded. Names come from the files' tags and names; `games/songs/songs.csv` recognises famous songs (Arabic or Latin letters) and gives their year. The host can correct names, years and where a clip starts. Test mode plays made-up tunes until files are chosen.
 
+## Starting by itself
+
+After choosing a game, the host picks how many players will join (`minPlayers` to `maxPlayers` of the game). When that many phones are connected, a 5-second countdown starts the game; the host can stop it, and it starts over while someone changes the settings. If somebody drops out first, it waits again. The start button still works at any time, for when someone doesn't come. In فك الشيفرة the leaders then take their seats, and the game begins when all seats are taken.
+
 ## Test mode
 
 `test.html` shows the big screen and 3 to 8 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 8 press a phone's main button, the element with `data-main`. A game can add its own buttons there, through `test` in `games/index.js`: the letters game fills the phones with sample answers.
@@ -92,6 +96,7 @@ The engine handles rooms, joining, names, reconnecting and sending. A game only 
 export default {
   id: "mygame",
   minPlayers: 3,
+  maxPlayers: 8,                 // optional, for the "how many players" buttons; onStart must still check
   settings: {},                  // passed to onStart
   settingsView(settings, api),   // optional: elements for the lobby
   state: null,                   // the game's own state
