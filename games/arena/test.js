@@ -1,15 +1,14 @@
-// الساحة - extra buttons for test.html: the judge's two buttons, pressed on whichever phone is judging.
-// With two players the judge is the waiting duelist, so this finds the phone that shows the buttons.
+// الساحة - extra buttons for test.html: every phone picks its categories, or answers the question.
 import strings from "../../strings.js";
 
-const press = (which) => (phones) => {
-  for (const { document: doc } of phones) {
-    const button = doc.querySelector(`[data-judge="${which}"]:not([disabled])`);
-    if (button) { button.click(); return; }
-  }
+const click = (pick) => (phones) => {
+  for (const { document: doc } of phones) { const button = pick(doc); if (button) button.click(); }
 };
 
 export default [
-  { label: strings.arena.testOk, run: press("ok") },
-  { label: strings.arena.testPass, run: press("pass") },
+  { label: strings.arena.testCats, run: click((doc) => doc.querySelector("[data-auto]")) },
+  { label: strings.arena.testAnswer, run: click((doc) => {
+    const list = doc.querySelectorAll("[data-choice]:not([disabled])");
+    return list[Math.floor(Math.random() * list.length)];
+  }) },
 ];

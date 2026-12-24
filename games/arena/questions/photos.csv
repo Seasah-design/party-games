@@ -1,41 +1,41 @@
-id,type,clue,image,answer,alternatives,difficulty
-pic01,image,,lion.jpg,أسد,الأسد|ليث,1
-pic02,image,,giraffe.jpg,زرافة,الزرافة,1
-pic03,image,,zebra.jpg,حمار وحشي,حمار الوحش|زيبرا,1
-pic04,image,,dromedary.jpg,جمل,ناقة|الجمل,1
-pic05,image,,penguin.jpg,بطريق,البطريق,1
-pic06,image,,kangaroo.jpg,كنغر,كنغارو|كانغرو,1
-pic07,image,,peafowl.jpg,طاووس,الطاووس,1
-pic08,image,,octopus.jpg,أخطبوط,الأخطبوط,2
-pic09,image,,flamingo.jpg,فلامنغو,نحام|بشروش,2
-pic10,image,,hedgehog.jpg,قنفذ,القنفذ,2
-pic11,image,,chameleon.jpg,حرباء,الحرباء,2
-pic12,image,,sloth.jpg,كسلان,حيوان الكسلان,3
-pic13,image,,hummus.jpg,حمص,حمص بطحينة|الحمص,1
-pic14,image,,falafel.jpg,فلافل,طعمية,1
-pic15,image,,knafeh.jpg,كنافة,كنافة نابلسية,1
-pic16,image,,pomegranate.jpg,رمان,رمانة,1
-pic17,image,,mango.jpg,مانجو,مانجا|منجا,1
-pic18,image,,pineapple.jpg,أناناس,,1
-pic19,image,,artichoke.jpg,أرضي شوكي,خرشوف,3
-pic20,image,,hourglass.jpg,ساعة رملية,,2
-pic21,image,,compass.jpg,بوصلة,,2
-pic22,image,,accordion.jpg,أكورديون,,2
-pic23,image,,oud.jpg,عود,آلة العود,2
-pic24,image,,typewriter.jpg,آلة كاتبة,,2
-pic25,image,,microscope.jpg,مجهر,ميكروسكوب,2
-pic26,image,,abacus.png,معداد,عدّاد|أباكوس,3
-pic27,image,,eiffel-tower.jpg,برج إيفل,إيفل,1
-pic28,image,,giza-pyramid-complex.jpg,أهرامات الجيزة,الأهرامات|الأهرام,1
-pic29,image,,great-wall-of-china.jpg,سور الصين العظيم,سور الصين,1
-pic30,image,,statue-of-liberty.jpg,تمثال الحرية,,1
-pic31,image,,leaning-tower-of-pisa.jpg,برج بيزا المائل,برج بيزا,1
-pic32,image,,dome-of-the-rock.jpg,قبة الصخرة,,1
-pic33,image,,petra.jpg,البتراء,بترا,2
-pic34,image,,taj-mahal.jpg,تاج محل,,2
-pic35,image,,colosseum.jpg,الكولوسيوم,كولوسيوم|مدرج روما,2
-pic36,image,,big-ben.jpg,بيغ بن,ساعة بيغ بن|بج بن,2
-pic37,image,,sydney-opera-house.jpg,دار أوبرا سيدني,أوبرا سيدني,2
-pic38,image,,hagia-sophia.jpg,آيا صوفيا,أيا صوفيا,2
-pic39,image,,mount-fuji.jpg,جبل فوجي,فوجي,2
-pic40,image,,machu-picchu.jpg,ماتشو بيتشو,,3
+id,type,clue,image,answer,alternatives,difficulty,wrong,why
+pic01,image,,lion.jpg,أسد,الأسد|ليث,1,نمر|فهد|ضبع,
+pic02,image,,giraffe.jpg,زرافة,الزرافة,1,جمل|غزال|لاما,
+pic03,image,,zebra.jpg,حمار وحشي,حمار الوحش|زيبرا,1,حصان|زرافة|غزال,
+pic04,image,,dromedary.jpg,جمل,ناقة|الجمل,1,لاما|حصان|زرافة,
+pic05,image,,penguin.jpg,بطريق,البطريق,1,نورس|بطة|لقلق,
+pic06,image,,kangaroo.jpg,كنغر,كنغارو|كانغرو,1,أرنب|غزال|سنجاب,
+pic07,image,,peafowl.jpg,طاووس,الطاووس,1,ديك رومي|ببغاء|نعامة,
+pic08,image,,octopus.jpg,أخطبوط,الأخطبوط,2,حبّار|قنديل البحر|نجم البحر,
+pic09,image,,flamingo.jpg,فلامنغو,نحام|بشروش,2,لقلق|بجعة|نعامة,
+pic10,image,,hedgehog.jpg,قنفذ,القنفذ,2,نيص|خلد|فأر,
+pic11,image,,chameleon.jpg,حرباء,الحرباء,2,إغوانا|سلحفاة|تمساح,
+pic12,image,,sloth.jpg,كسلان,حيوان الكسلان,3,كوالا|قرد|باندا,
+pic13,image,,hummus.jpg,حمص,حمص بطحينة|الحمص,1,متبّل|لبنة|فول,
+pic14,image,,falafel.jpg,فلافل,طعمية,1,كبة|كفتة|سمبوسك,
+pic15,image,,knafeh.jpg,كنافة,كنافة نابلسية,1,بسبوسة|بقلاوة|قطايف,
+pic16,image,,pomegranate.jpg,رمان,رمانة,1,تفاح|خوخ|تين,
+pic17,image,,mango.jpg,مانجو,مانجا|منجا,1,بابايا|دراق|ليمون,
+pic18,image,,pineapple.jpg,أناناس,,1,جوز هند|شمّام|موز,
+pic19,image,,artichoke.jpg,أرضي شوكي,خرشوف,3,ملفوف|هليون|قرنبيط,
+pic20,image,,hourglass.jpg,ساعة رملية,,2,منبّه|مكوك فضاء|مصباح زيت,
+pic21,image,,compass.jpg,بوصلة,,2,ساعة جيب|مقياس حرارة|عدّاد سرعة,
+pic22,image,,accordion.jpg,أكورديون,,2,بيانو|هارمونيكا|قانون,
+pic23,image,,oud.jpg,عود,آلة العود,2,غيتار|بزق|كمان,
+pic24,image,,typewriter.jpg,آلة كاتبة,,2,طابعة|بيانو صغير|آلة حاسبة,
+pic25,image,,microscope.jpg,مجهر,ميكروسكوب,2,تلسكوب|منظار|كاميرا قديمة,
+pic26,image,,abacus.png,معداد,عدّاد|أباكوس,3,لعبة شطرنج|قيثارة|نرد,
+pic27,image,,eiffel-tower.jpg,برج إيفل,إيفل,1,برج طوكيو|برج بيزا|برج خليفة,
+pic28,image,,giza-pyramid-complex.jpg,أهرامات الجيزة,الأهرامات|الأهرام,1,معبد الكرنك|تدمر|زقورة أور,
+pic29,image,,great-wall-of-china.jpg,سور الصين العظيم,سور الصين,1,قلعة حلب|سور برلين|قصر الحمراء,
+pic30,image,,statue-of-liberty.jpg,تمثال الحرية,,1,تمثال المسيح الفادي|تمثال رمسيس|تمثال زيوس,
+pic31,image,,leaning-tower-of-pisa.jpg,برج بيزا المائل,برج بيزا,1,برج إيفل|بيغ بن|برج غلطة,
+pic32,image,,dome-of-the-rock.jpg,قبة الصخرة,,1,المسجد الأموي|آيا صوفيا|تاج محل,
+pic33,image,,petra.jpg,البتراء,بترا,2,تدمر|مدائن صالح|بعلبك,
+pic34,image,,taj-mahal.jpg,تاج محل,,2,قبة الصخرة|قصر الحمراء|آيا صوفيا,
+pic35,image,,colosseum.jpg,الكولوسيوم,كولوسيوم|مدرج روما,2,مدرج عمّان|البارثينون|مسرح جرش,
+pic36,image,,big-ben.jpg,بيغ بن,ساعة بيغ بن|بج بن,2,برج إيفل|برج بيزا المائل|برج الساعة في مكة,
+pic37,image,,sydney-opera-house.jpg,دار أوبرا سيدني,أوبرا سيدني,2,متحف اللوفر|مكتبة الإسكندرية|برج العرب,
+pic38,image,,hagia-sophia.jpg,آيا صوفيا,أيا صوفيا,2,المسجد الأزرق|تاج محل|المسجد الأموي,
+pic39,image,,mount-fuji.jpg,جبل فوجي,فوجي,2,جبل إيفرست|جبل كليمنجارو|جبل فيزوف,
+pic40,image,,machu-picchu.jpg,ماتشو بيتشو,,3,البتراء|أنغكور وات|سور الصين العظيم,
