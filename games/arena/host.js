@@ -437,7 +437,7 @@ const STAGES = {
   try: questionView,
   pick: mapView,
   ready: () => el("div.arCentre", versus(), el("div.arBigCat", el("b", face(st.tiles[st.tile].cat).icon), el("h1", face(st.tiles[st.tile].cat).name)),
-    el("p", S.prize(face(st.tiles[st.tile].cat).name))),
+    el("p", S.prize)),
   ask: questionView,
   show: questionView,
   recap: mapView,

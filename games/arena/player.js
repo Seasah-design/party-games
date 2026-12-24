@@ -136,7 +136,7 @@ const SCREENS = {
     const [a, b] = v.two;
     return [big(v.role === "defend" ? "🛡️" : v.role === "attack" ? "⚔️" : "✋"),
       el("h2", el("bdi", v.role === "attack" ? S.youAttack(b.name) : v.role === "defend" ? S.youDefend(a.name) : S.attacks(a.name, b.name))),
-      catLine(v.cat), el("p", v.role === "crowd" ? S.youCrowd : S.prize(v.cat.name))];
+      catLine(v.cat), el("p", v.role === "crowd" ? S.youCrowd : S.prize)];
   },
   ask: askScreen,
   show: showScreen,
