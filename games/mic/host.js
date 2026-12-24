@@ -32,6 +32,7 @@ const SETTINGS = "catchmic-settings-v1";
 let st = null;
 let api = { players: () => [] };
 let used = new Set(); // words of this evening, so that a new game brings new ones
+let had = [];         // the word lists that had their turn
 
 // ---------- players ----------
 
@@ -55,10 +56,16 @@ function enter(phase, ms) {
 const pool = (lists) => [...new Set(lists.flatMap((k) => words[k] || []))];
 
 function nextWord() {
-  const all = pool(game.settings.lists);
-  let fresh = all.filter((w) => !used.has(w));
-  if (!fresh.length) { used = new Set([st.word]); fresh = all.filter((w) => !used.has(w)); }
-  const [word] = shuffle(fresh.length ? fresh : all.length ? all : [st.word]);
+  const { lists } = game.settings, all = pool(lists);
+  const isFresh = (w) => !used.has(w);
+  if (!all.some(isFresh)) used = new Set([st.word]);
+  // The chosen lists take turns, in a random order: a long list must not crowd out a short one.
+  const able = lists.filter((k) => words[k].some(isFresh));
+  let next = able.filter((k) => !had.includes(k));
+  if (!next.length) { had = []; next = able; }
+  const [list] = shuffle(next);
+  if (list) had.push(list);
+  const [word] = shuffle(list ? words[list].filter(isFresh) : all.length ? all : [st.word]);
   used.add(word);
   Object.assign(st, { word, round: st.round + 1, singer: null, votes: {}, out: {}, frozen: {} });
   enter("countdown", COUNTDOWN);
