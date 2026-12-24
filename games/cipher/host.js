@@ -5,15 +5,15 @@
 import strings from "../../strings.js";
 import { ask, el, nameTag } from "../../engine/ui.js";
 import { ownWords, parseWords, saveOwnWords, SIZE } from "./deck.js";
-import { cards, clueText, numberText, outcome, outcomeColour, popup, scoreBar, showHelp } from "./parts.js";
+import { cards, clueText, numberText, outcome, outcomeColour, popup, scoreBar, showHelp, voteText, WAIT } from "./parts.js";
 import * as rules from "./rules.js";
 
 const S = strings.cipher;
 const MODES = ["normal", "solo", "duet"];
 
 let api = { players: () => [] };
-let selected = null;  // the card that waits for "confirm"
-let drawn = "";       // what is on the screen, so that a phone can't swallow a tap
+let timer = 0;  // opens the card that the whole team agreed on
+let drawn = ""; // what is on the screen, so that a phone can't swallow a tap
 
 /** Who sits there. Someone who left the room gave up the seat; a lost connection keeps it. */
 function holder(st, side) {
@@ -21,8 +21,17 @@ function holder(st, side) {
   return p && !p.left ? p : null;
 }
 const sideOf = (st, id) => st.seats.findIndex((_, i) => { const p = holder(st, i); return p && p.id === id; });
-const ready = (st) => st.seats.every((_, i) => { const p = holder(st, i); return p && p.online; });
+/** The players of a team without its leader: they vote. */
+const members = (st, side) => api.players().filter((p) => !p.left && st.teams[p.id] === side && sideOf(st, p.id) < 0);
+/** Whose votes count now. A phone that lost its connection doesn't hold up the others. */
+const voters = (st) => (st.phase !== "guessing" ? []
+  : st.mode === "duet" ? [holder(st, 1 - st.turn)] : members(st, st.turn)).filter((p) => p && p.online);
+const ready = (st) => st.seats.every((_, i) => {
+  const p = holder(st, i);
+  return p && p.online && (st.mode === "duet" || members(st, i).some((m) => m.online));
+});
 const seatName = (st, side) => (st.mode === "duet" ? S.duetSeats : st.mode === "solo" ? S.soloSeats : S.seats)[side];
+const teamName = (st, side) => (st.mode === "solo" ? S.soloTeam : S.teams[side]);
 const seatColour = (st, side) => (st.mode === "duet" ? "green" : rules.TEAMS[side]);
 
 /** What everyone may know. */
@@ -30,13 +39,27 @@ function open(st) {
   const { id, n, mode, phase, turn, clue, left } = st;
   const counts = mode === "duet" ? [rules.greensLeft(st), st.turns] : [rules.remaining(st, 0), rules.remaining(st, 1)];
   const view = { id, n, mode, phase, turn, clue, left, counts };
-  return phase === "over" ? { ...view, winner: st.winner, why: st.why } : view;
+  if (phase === "over") return { ...view, winner: st.winner, why: st.why, shown: st.shown };
+  if (phase !== "guessing") return view;
+  const votes = voters(st).map((p) => ({ name: p.name, choice: p.id in st.votes ? st.votes[p.id] : null }));
+  return { ...view, votes, agreed: st.agreed };
 }
 const board = (st) => st.words.map((word, i) => ({
   word, shown: st.revealed[i], marks: st.mode === "duet" && !st.revealed[i] ? [0, 1].filter((s) => st.marks[s].includes(i)) : [],
 }));
 /** After the game. In a duet a card is green if it was green for either player. */
 const finalKey = (st) => st.keys.map((k) => (st.mode !== "duet" ? k : ["green", "black", "neutral"].find((c) => k.includes(c))));
+
+/** When the whole team wants the same, it happens after a moment: time to change a wrong tap. */
+function settle(st) {
+  clearTimeout(timer);
+  const { choice, all } = rules.tally(st, voters(st).map((p) => p.id));
+  if (!all) { st.agreed = null; return; }
+  if (!st.agreed || st.agreed.choice !== choice) st.agreed = { choice, at: Date.now() + WAIT };
+  timer = setTimeout(() => {
+    if (game.state === st && st.agreed && api.root.isConnected && rules.play(st, st.agreed.choice)) api.refresh();
+  }, st.agreed.at - Date.now());
+}
 
 const game = {
   id: "cipher",
@@ -47,12 +70,12 @@ const game = {
   onStart(players, settings) {
     const ids = new Set(players.map((p) => p.id));
     const before = game.state ? game.state.seats.map((id) => (ids.has(id) ? id : null)) : [];
-    game.state = rules.newGame(settings.mode, before);
-    selected = null;
+    const teams = game.state ? Object.entries(game.state.teams).filter(([id]) => ids.has(id)) : [];
+    game.state = rules.newGame(settings.mode, before, Object.fromEntries(teams));
     return undefined;
   },
 
-  onJoin() { /* a viewer, until they take a free seat */ },
+  onJoin() { /* a viewer, until they choose a team or a free seat */ },
 
   /** A message from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(playerId, msg) {
@@ -62,10 +85,39 @@ const game = {
     if (msg.t === "seat") {
       if (st.phase === "over" || !Number.isInteger(msg.side) || msg.side < 0 || msg.side >= st.seats.length) return false;
       if (mine === msg.side && st.phase === "seats") { st.seats[mine] = null; return true; }
-      if (holder(st, msg.side) || (mine >= 0 && st.phase !== "seats")) return false;
+      if (holder(st, msg.side)) return false;
+      if (st.phase !== "seats") { // in the middle of a game: only for one's own team
+        if (mine >= 0 || (playerId in st.teams && st.teams[playerId] !== msg.side)) return false;
+        st.knows.push(playerId);
+      }
       if (mine >= 0) st.seats[mine] = null;
+      delete st.teams[playerId];
+      delete st.votes[playerId];
       st.seats[msg.side] = playerId;
       return true;
+    }
+    if (msg.t === "team") {
+      if (st.phase === "over" || st.mode === "duet" || !Number.isInteger(msg.side) || msg.side < 0 || msg.side >= st.seats.length) return false;
+      if (st.phase === "seats") {
+        if (mine >= 0) st.seats[mine] = null;
+        if (st.teams[playerId] === msg.side) delete st.teams[playerId]; else st.teams[playerId] = msg.side;
+        return true;
+      }
+      if (mine >= 0 || playerId in st.teams || st.knows.includes(playerId)) return false;
+      st.teams[playerId] = msg.side;
+      return true;
+    }
+    if (msg.t === "begin") return mine >= 0 && begin(st);
+    if (msg.t === "vote" || msg.t === "confirm") {
+      const ids = voters(st).map((p) => p.id);
+      if (msg.n !== st.n || !ids.includes(playerId)) return false;
+      if (msg.t === "vote") return rules.vote(st, playerId, msg.choice);
+      const { choice } = rules.tally(st, ids); // most of the team is enough, if one of them confirms
+      return choice !== null && msg.choice === choice && st.votes[playerId] === choice && rules.play(st, choice);
+    }
+    if (st.phase === "over" && mine >= 0) {
+      if (msg.t === "show" && !st.shown) { st.shown = true; return true; }
+      if (msg.t === "again") { api.start(); return false; } // start() has already drawn and sent everything
     }
     if (msg.t === "clue") return mine >= 0 && msg.n === st.n && rules.giveClue(st, mine, msg.word, msg.number);
     return false;
@@ -77,11 +129,26 @@ const game = {
     const side = sideOf(st, playerId);
     const view = { ...open(st), side: side < 0 ? null : side };
     const seats = st.seats.map((_, i) => { const p = holder(st, i); return { label: seatName(st, i), name: p ? p.name : null }; });
-    if (st.phase === "seats") return { ...view, seats };
+    const team = side < 0 && playerId in st.teams ? st.teams[playerId] : null;
+    if (st.phase === "seats") {
+      const teams = st.mode === "duet" ? null : st.seats.map((_, i) => ({ label: teamName(st, i), names: members(st, i).map((p) => p.name) }));
+      return { ...view, seats, team, teams, ready: ready(st) };
+    }
+    view.team = team;
     view.board = board(st);
     if (st.shown) view.key = finalKey(st); // the game is over and the big screen shows it too
     else if (side >= 0) view.key = rules.keyFor(st, side);
-    if (side < 0 && st.phase !== "over" && seats.some((s) => !s.name)) view.seats = seats;
+    if (st.phase === "guessing" && voters(st).some((p) => p.id === playerId)) {
+      const mine = playerId in st.votes ? st.votes[playerId] : null;
+      view.vote = { mine, canStop: rules.canStop(st), open: st.words.map((_, i) => rules.canGuess(st, i)),
+        most: mine !== null && rules.tally(st, voters(st).map((p) => p.id)).choice === mine };
+    }
+    if (side < 0 && st.phase !== "over") {
+      // free places: a member may only become the leader of their own team
+      const free = seats.map((s, i) => ({ ...s, i })).filter((s) => !s.name && (team === null || (team === s.i && st.phase === "clue")));
+      if (free.length) view.free = free;
+      if (team === null && st.mode !== "duet" && !st.knows.includes(playerId)) view.joins = st.seats.map((_, i) => teamName(st, i));
+    }
     return view;
   },
 
@@ -104,32 +171,43 @@ const game = {
 
   hostView(st, hostSide) {
     api = hostSide;
+    settle(st);
     const seats = st.seats.map((_, i) => holder(st, i));
-    const people = st.phase === "seats" ? api.players().filter((p) => !p.left) : [];
-    const key = JSON.stringify([st.id, st.n, st.phase, st.shown, selected, seats, people]);
+    const people = api.players().filter((p) => !p.left);
+    const key = JSON.stringify([st.id, st.n, st.phase, st.shown, seats, st.phase === "seats" && [people, st.teams], open(st)]);
     if (key === drawn && api.root.firstChild) return;
     drawn = key;
     api.root.replaceChildren(st.phase === "seats" ? seatsScreen(st, people) : playScreen(st));
   },
 };
 
-// ---------- waiting for the leaders ----------
+function begin(st) {
+  if (!ready(st) || !rules.begin(st)) return false;
+  st.knows = [...st.seats];
+  return true;
+}
+
+// ---------- choosing teams ----------
+
+const person = (p) => el("span", p.online ? "✓ " : "… ", el("bdi", p.name));
 
 function seatsScreen(st, people) {
-  const others = people.filter((p) => sideOf(st, p.id) < 0);
-  const start = () => { if (ready(st) && rules.begin(st)) api.refresh(); };
+  const others = people.filter((p) => sideOf(st, p.id) < 0 && !(p.id in st.teams));
+  const start = () => { if (begin(st)) api.refresh(); };
   const swap = () => { st.seats.reverse(); api.refresh(); };
   return el("div.lobby.cipherSeats",
-    el("section", api.joinInfo(), el("p.note", S.othersNeedNoPhone)),
+    el("section", api.joinInfo(), el("p.note", st.mode === "duet" ? S.joinDuet : S.joinAll)),
     el("section",
       el("h2", S.modes[st.mode]),
       el("p.lead", ready(st) ? S.allHere : st.mode === "duet" ? S.waitDuet : st.mode === "solo" ? S.waitSolo : S.waitLeaders),
       el("div.seatList", st.seats.map((_, i) => {
         const p = holder(st, i);
-        return el(`div.seat.${seatColour(st, i)}`, el("b", seatName(st, i)),
-          p ? el("span", p.online ? "✓ " : "… ", el("bdi", p.name)) : el("span.empty", S.waiting));
+        const team = members(st, i);
+        return el(`div.seat.${seatColour(st, i)}`,
+          el("div", el("b", seatName(st, i)), p ? person(p) : el("span.empty", S.waiting)),
+          st.mode !== "duet" && el("div.members", el("b", S.voters), team.length ? team.map(person) : el("span.empty", S.waiting)));
       })),
-      others.length > 0 && el("p.note", S.viewers, " ", others.map((p, i) => [i > 0 && "، ", el("bdi", p.name)])),
+      others.length > 0 && el("p.note", S.noTeam, " ", others.map((p, i) => [i > 0 && "، ", el("bdi", p.name)])),
       el("div.row.actions",
         el("button.go.huge", { disabled: !ready(st), onclick: start }, strings.host.start),
         st.seats.length > 1 && st.seats.some(Boolean) && el("button", { onclick: swap }, S.swap),
@@ -139,23 +217,16 @@ function seatsScreen(st, people) {
 
 // ---------- playing ----------
 
-const act = (action) => () => { if (action()) { selected = null; api.refresh(); } };
-
 function playScreen(st) {
   const view = open(st);
   const final = st.shown && finalKey(st);
-  const list = board(st).map((c, i) => (final ? { ...c, key: final[i] } : { ...c, open: rules.canGuess(st, i) }));
-  const tap = (i) => {
-    selected = selected === i ? null : i;
-    api.refresh();
-    const again = api.root.querySelectorAll(".card")[i];
-    if (again) again.focus({ preventScroll: true }); // for playing with a keyboard
-  };
+  const list = board(st).map((c, i) => (final ? { ...c, key: final[i] }
+    : { ...c, votes: (view.votes || []).filter((v) => v.choice === i).map((v) => v.name) }));
   return el("div.cipherPlay",
     scoreBar(view, el("button.helpButton", { "aria-label": S.help, title: S.help, onclick: () => showMenu(st) }, "؟")),
     el("div.clueLine", { role: "status" }, clueLine(st, view)),
-    el("div.boardBox", cards(list, final ? null : tap, selected), st.phase === "over" && !final && overBox(st, view)),
-    el("div.foot", foot(st)));
+    el("div.boardBox", cards(list), st.phase === "over" && !final && overBox(st, view)),
+    el("div.foot", foot(st, view)));
 }
 
 function clueLine(st, view) {
@@ -168,14 +239,15 @@ function clueLine(st, view) {
     el("button", { onclick: () => { st.seats[st.turn] = null; api.refresh(); } }, S.freeSeat));
 }
 
-function foot(st) {
+function foot(st, view) {
   if (st.shown) return [el("button.go.grow", { onclick: api.start }, S.newGame), el("button", { onclick: api.toLobby }, strings.common.toLobby)];
-  const undo = el("button", { disabled: !rules.canUndo(st), onclick: act(() => rules.undo(st)) }, S.undo);
-  if (selected !== null) {
-    const i = selected;
-    return [undo, el("button.go.grow.confirm", { onclick: act(() => rules.guess(st, i)) }, S.confirm, " ", el("bdi", st.words[i]))];
-  }
-  return [undo, el("button.grow.stop", { disabled: !rules.canStop(st), onclick: act(() => rules.stop(st)) }, S.stop)];
+  const stops = (view.votes || []).filter((v) => v.choice === rules.STOP);
+  return [
+    el("button", { disabled: !rules.canUndo(st), onclick: () => { if (rules.undo(st)) api.refresh(); } }, S.undo),
+    el("div.voting.grow", { role: "status" },
+      view.votes && voteText({ ...view, words: st.words }, Date.now()),
+      stops.length > 0 && !view.agreed && el("p.voteText", S.stop, ": ", stops.map((v, i) => [i > 0 && "، ", el("bdi", v.name)]))),
+  ];
 }
 
 const overBox = (st, view) => el("div.overBox", el(`div.panel.${outcomeColour(view)}`,
@@ -185,8 +257,14 @@ const overBox = (st, view) => el("div.overBox", el(`div.panel.${outcomeColour(vi
 
 function showMenu(st) {
   const clues = st.log.filter((e) => e.t === "clue");
+  const teams = st.seats.flatMap((_, i) => members(st, i).map((p) => ({ p, i })));
+  const out = async (p, chip) => { if (await ask(S.confirmOut(p.name))) { delete st.teams[p.id]; delete st.votes[p.id]; chip.remove(); api.refresh(); } };
   const box = showHelp(st.mode,
     el("details", el("summary", S.connect), api.joinInfo()),
+    teams.length > 0 && el("details", el("summary", S.whoVotes), el("p.note", S.outHelp), el("div.chips", teams.map(({ p, i }) => {
+      const chip = el(`button.chip.${seatColour(st, i)}`, { onclick: () => out(p, chip) }, el("bdi", p.name), " ×");
+      return chip;
+    }))),
     clues.length > 0 && el("details", el("summary", S.clues), el("div.chips", clues.map((c) =>
       el(`span.chip.${seatColour(st, c.side)}`, el("bdi", c.word), ` ${numberText(c.number)}`)))),
     el("button", { onclick: async () => { if (await ask(S.confirmEnd)) { box.close(); api.toLobby(); } } }, S.endGame));
