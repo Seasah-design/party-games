@@ -3,6 +3,9 @@
 //   countdown > open > buzzed > result > countdown > ... > end
 //                 \       \__ wrong: open again, without this singer
 //                  \__ nobody > countdown
+//
+// Without a singing time, "buzzed" is two phases: singing (until the singer presses
+// the mic again) > voting. Votes count from the start, but only decide after the song.
 import strings from "../../strings.js";
 import { el, shuffle, store } from "../../engine/ui.js";
 import { LISTS, openEditor, words } from "./lists.js";
@@ -12,16 +15,18 @@ const S = strings.mic;
 const COUNTDOWN = 3000;
 const OPEN = 12000;
 const FREEZE = 1500;  // a press during the countdown: frozen until this long after the mic opens
+const VOTE = 15000;   // after a song without a time limit
 const RESULT = 3500;
 const NOBODY = 3000;
 const BACK = 8000;    // after a refresh of the big screen: time for the phones to return
 const WAITING = ["result", "nobody", "back"]; // a new word follows by itself
+const JUDGED = ["buzzed", "singing", "voting"]; // someone has the mic, the others may vote
 const TARGETS = [5, 10, 15, 20, 0]; // 0: no limit
-const TIMES = [10, 15, 20, 30];
+const TIMES = [10, 15, 20, 30, 0]; // 0: no limit, the singer says when it is done
 const SETTINGS = "catchmic-settings-v1";
 
 // st = {id, phase, round (number of the word), turn (number of the press), word,
-//   ends and total (time of this phase, ms), paused, target, sing (seconds),
+//   ends and total (time of this phase, ms), paused, target, sing (seconds, or 0),
 //   scores: {player id: points}, names: {player id: name}, out: {id: true}, frozen: {id: time},
 //   singer: id or null, votes: {id: true or false}}
 let st = null;
@@ -99,9 +104,17 @@ function buzz(id) {
   }
   if (st.phase !== "open" || st.out[id] || Date.now() < (st.frozen[id] || 0)) return false;
   Object.assign(st, { singer: id, turn: st.turn + 1, votes: {} });
-  enter("buzzed", st.sing * 1000);
+  if (st.sing) enter("buzzed", st.sing * 1000);
+  else enter("singing", 0);
   sounds.buzz();
   return true;
+}
+
+/** The end of a song without a time limit: now the votes decide. */
+function sung() {
+  if (decide(!voters().length)) return;
+  sounds.timeUp();
+  enter("voting", VOTE);
 }
 
 // ---------- the clock ----------
@@ -119,10 +132,11 @@ function tick() {
     enter("nobody", NOBODY);
     api.refresh();
     return;
-  } else if (st.phase === "buzzed") {
+  } else if (JUDGED.includes(st.phase)) {
     const gone = !live().some((p) => p.id === st.singer); // left the room with the mic
-    if (left <= 0 && !gone) sounds.timeUp();
     if (gone) { wrong(); api.refresh(); return; }
+    if (st.phase === "singing") { if (ui.secs) ui.secs.textContent = clock(-left); return; }
+    if (left <= 0) sounds.timeUp();
     if (decide(left <= 0)) { api.refresh(); return; } // also when a voter lost the connection
   } else if (WAITING.includes(st.phase) && !st.paused && left <= 0 && online().length) {
     nextWord();
@@ -165,10 +179,15 @@ const game = {
   onMessage(id, msg) {
     if (msg.id !== st.id || msg.r !== st.round || !(id in st.scores)) return false; // too late: another word
     if (msg.t === "buzz") return buzz(id);
-    if (msg.t !== "vote" || st.phase !== "buzzed" || msg.n !== st.turn || id === st.singer) return false;
+    if (msg.t === "done") {
+      if (st.phase !== "singing" || msg.n !== st.turn || id !== st.singer) return false;
+      sung();
+      return true;
+    }
+    if (msg.t !== "vote" || !JUDGED.includes(st.phase) || msg.n !== st.turn || id === st.singer) return false;
     if (typeof msg.v !== "boolean" || st.votes[id] === msg.v) return false;
     st.votes[id] = msg.v;
-    decide(false);
+    if (st.phase !== "singing") decide(false);
     return true;
   },
 
@@ -180,7 +199,8 @@ const game = {
       score: scores[id], out: !!st.out[id], frozen: st.frozen[id] || 0,
     };
     if (singer) Object.assign(view, { singer: nameOf(singer), me: singer === id });
-    if (phase === "buzzed" && id in st.votes) view.vote = st.votes[id];
+    if (phase === "singing") view.since = st.ends;
+    if (JUDGED.includes(phase) && id in st.votes) view.vote = st.votes[id];
     if (phase === "end") {
       const list = ranked();
       view.rank = list.filter((p) => scores[p.id] > scores[id]).length + 1;
@@ -207,8 +227,11 @@ const game = {
   settingsView(settings) {
     const root = el("div");
     const saveSettings = () => store.set(SETTINGS, settings);
+    const freeNote = el("p.micFree", S.freeNote);
+    const showNote = () => { freeNote.hidden = settings.sing !== 0; };
+    showNote();
     const choice = (label, key, values, text) => el("label.field", label,
-      el("select", { value: String(settings[key]), onchange: (e) => { settings[key] = Number(e.target.value); saveSettings(); } },
+      el("select", { value: String(settings[key]), onchange: (e) => { settings[key] = Number(e.target.value); saveSettings(); showNote(); } },
         values.map((v) => el("option", { value: String(v) }, text(v)))));
     const draw = () => root.replaceChildren(
       el("fieldset", el("legend", S.lists), el("div.micLists", LISTS.map((k) => el("label",
@@ -217,7 +240,8 @@ const game = {
           saveSettings();
         } }), el("span", S.words.names[k], " ", el("small", String(words[k].length))))))),
       el("button.micEdit", { onclick: () => openEditor(draw) }, S.editWords),
-      el("div.micChoices", choice(S.target, "target", TARGETS, (n) => (n ? String(n) : S.noLimit)), choice(S.singTime, "sing", TIMES, S.seconds)));
+      el("div.micChoices", choice(S.target, "target", TARGETS, (n) => (n ? String(n) : S.noLimit)), choice(S.singTime, "sing", TIMES, (n) => (n ? S.seconds(n) : S.free))),
+      freeNote);
     draw();
     return root;
   },
@@ -247,6 +271,8 @@ const bigWord = () => el("div.micWordBig", { style: `--n:${Math.max(6, Array.fro
 const smallWord = () => el("div.micWordSmall", el("bdi", st.word));
 const bar = () => el("div.micBar", ui.fill = el("i"));
 const singer = () => el("bdi", nameOf(st.singer));
+const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+const votes = () => [el("div.micVotes", el("div", "👍 ", ui.yes = el("b.micYes")), el("div", "👎 ", ui.no = el("b.micNo"))), ui.hint = el("p.micHint")];
 const soon = () => [bar(), el("p.micHint", st.paused ? S.isPaused : S.soon)];
 
 const STAGES = {
@@ -254,8 +280,11 @@ const STAGES = {
   open: () => [el("p.micRound", S.round(st.round)), bigWord(), el("div.micOpen", el("i.micIcon"), S.isOpen), bar(),
     el("button", { onclick: () => { enter("nobody", NOBODY); api.refresh(); } }, S.skip)],
   buzzed: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), el("p.micSing", S.hostSing),
-    ui.secs = el("div.micSecs"), bar(),
-    el("div.micVotes", el("div", "👍 ", ui.yes = el("b.micYes")), el("div", "👎 ", ui.no = el("b.micNo"))), ui.hint = el("p.micHint")],
+    ui.secs = el("div.micSecs"), bar(), votes()],
+  singing: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), el("p.micSing", S.hostFree),
+    ui.secs = el("div.micSecs", "0:00"), votes(),
+    el("button", { onclick: () => { sung(); api.refresh(); } }, S.sungHost)],
+  voting: () => [smallWord(), el("div.micName", singer()), el("p.micSing", S.voteNow), ui.secs = el("div.micSecs"), bar(), votes()],
   result: () => [smallWord(), el("div.micPlus", "+1 ", singer()), soon()],
   nobody: () => [smallWord(), el("p.micSing", S.nobody), soon()],
   back: () => [el("div.micWordSmall", S.back), el("p.micHint", S.backText), bar()],
@@ -285,7 +314,7 @@ function drawStage() {
     const [yes, no] = tally();
     ui.yes.textContent = yes;
     ui.no.textContent = no;
-    ui.hint.textContent = voters().length ? S.voting : S.alone;
+    ui.hint.textContent = st.phase === "singing" ? S.voteAnytime : voters().length ? S.voting : S.alone;
   }
 }
 
@@ -352,7 +381,7 @@ document.addEventListener("keydown", (e) => {
   if (!st || !api.root || !api.root.isConnected || document.querySelector("dialog[open]")) return;
   if (e.target.closest && e.target.closest("button, a, input, select, textarea")) return;
   if (e.code === "Space" && st.phase !== "end") { e.preventDefault(); if (!e.repeat) togglePause(); }
-  if (st.phase !== "buzzed" || e.repeat) return;
+  if (!JUDGED.includes(st.phase) || e.repeat) return;
   if (e.key === "Enter") { e.preventDefault(); correct(); api.refresh(); }
   if (e.key === "Backspace") { e.preventDefault(); wrong(); api.refresh(); }
 });

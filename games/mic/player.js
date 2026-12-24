@@ -4,6 +4,7 @@ import { el } from "../../engine/ui.js";
 
 const S = strings.mic;
 let thaw = null;    // timer: draw again when the ice is gone
+const DOUBLE = 1200; // ms: a second tap this soon after catching the mic is not "I am done"
 let shaken = "";    // the turn this phone already vibrated for
 
 const vibrate = (pattern) => { if (navigator.vibrate) navigator.vibrate(pattern); };
@@ -24,6 +25,8 @@ const TEXT = {
   countdown: () => small(S.dontPress),
   open: (v) => (v.out ? small(S.youAreOut) : say(S.remember)),
   buzzed: (v) => (v.me ? el("p.micSay.gold", S.singNow) : [say(name(v), " ", S.hasMic), small(S.isItRight)]),
+  singing: (v) => (v.me ? [el("p.micSay.gold", S.singNow), small(S.pressWhenDone)] : TEXT.buzzed(v)),
+  voting: (v) => (v.me ? [say(S.bravo), small(S.theyVote)] : TEXT.buzzed(v)),
   result: (v) => (v.me ? el("p.micSay.green", S.wellDone) : say(S.pointFor, " ", name(v))),
   nobody: () => small(S.nobodyPhone),
   back: () => [say(S.back), small(S.backText)],
@@ -37,27 +40,34 @@ const game = {
     const send = (msg) => api.send({ ...msg, id: v.id, r: v.r });
     const ice = ["countdown", "open"].includes(v.phase) && !v.out ? v.frozen - api.now() : 0;
     if (ice > 0) thaw = setTimeout(() => { if (api.root.contains(screen)) game.playerView(v, api); }, ice + 30);
-    if (v.me && v.phase === "buzzed" && shaken !== `${v.id} ${v.n}`) { shaken = `${v.id} ${v.n}`; vibrate([80, 40, 80]); }
+    if (v.me && ["buzzed", "singing"].includes(v.phase) && shaken !== `${v.id} ${v.n}`) { shaken = `${v.id} ${v.n}`; vibrate([80, 40, 80]); }
 
     const screen = el("div.micPhone",
       el("p.micPoints", S.points(v.score)),
       el("div.micText", v.word && el("div.micPhoneWord", { style: `--n:${Math.max(6, Array.from(v.word).length)}` }, el("bdi", v.word)), TEXT[v.phase](v)),
-      v.phase === "end" ? null : v.phase === "buzzed" && !v.me ? votes(v, send) : mic(v, ice > 0, send));
+      v.phase === "end" ? null : ["buzzed", "singing", "voting"].includes(v.phase) && !v.me ? votes(v, send) : mic(v, ice > 0, send, api));
     api.root.replaceChildren(screen);
   },
 };
 
-function mic(v, frozen, send) {
+function mic(v, frozen, send, api) {
   const live = v.phase === "open" && !v.out && !frozen;
   const [look, text] = frozen ? ["frozen", S.frozen]
     : v.phase === "buzzed" ? ["won", S.sing]
-      : live ? ["live", S.press]
-        : v.phase === "open" ? ["idle", S.out]
-          : ["idle", v.phase === "countdown" ? S.ready : S.wait];
+      : v.phase === "singing" ? ["won", S.done]
+        : live ? ["live", S.press]
+          : v.phase === "open" ? ["idle", S.out]
+            : ["idle", v.phase === "countdown" ? S.ready : S.wait];
   const button = el(`button.micBuzz.${look}`, { "data-main": "" }, el("i.micIcon"), el("span", text));
   // A press during the countdown is sent too: that is what freezes you.
   if (live || (v.phase === "countdown" && !frozen)) {
     quick(button, () => { if (send({ t: "buzz" })) { button.classList.add("pressed"); vibrate(30); } });
+  }
+  if (v.phase === "singing") {
+    quick(button, () => {
+      if (api.now() - v.since < DOUBLE) return;
+      if (send({ t: "done", n: v.n })) { button.classList.add("pressed"); vibrate(30); }
+    });
   }
   return button;
 }

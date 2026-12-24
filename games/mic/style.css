@@ -39,6 +39,7 @@
 .micLists small { color: var(--gold); font-weight: 800; }
 .micEdit { margin-top: 12px; }
 .micChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.micFree { margin: 8px 0 0; color: var(--gold); font-size: var(--t3); }
 
 /* ---------- word lists ---------- */
 .micEditor[open] { display: flex; flex-direction: column; gap: 10px; width: min(94vw, 46rem); max-width: none; height: min(92vh, 44rem); max-height: none; font-size: var(--t3); }
