@@ -21,7 +21,7 @@ const game = {
     const send = (msg) => api.send({ ...msg, id: v.id });
     const time = el("span.arTime", { hidden: !v.ends });
     api.root.replaceChildren(el("div.arPhone",
-      el("div.arBar", el("i.arDot", { style: `--c:${v.c}` }), v.land > 0 && el("span", S.tilesOf(v.land)), el("span", S.rightOf(v.right)), time),
+      el("div.arBar", el("i.arDot", { style: `--c:${v.c}` }), v.phase !== "choose" && el("span", v.land ? S.tilesOf(v.land, v.of) : S.noLand), el("span", S.rightOf(v.right)), time),
       el("div.arBody", v.paused ? [big("⏸"), el("h2", S.paused)] : SCREENS[v.phase](v, send),
         v.lead && !v.paused && nextButton(v, send))));
 
@@ -81,26 +81,48 @@ function chooseScreen(v, send) {
   return [el("h2", S.pick3), el("p", S.pick3Text), el("div.arGrid", buttons), el("div.arStick", auto, go)];
 }
 
-/** The challenger's map: their own land, and the tiles they may attack. */
-function pickScreen(v, send) {
-  if (!v.board) return [big("🤔"), el("h2", el("bdi", S.otherPicks(v.ch))), el("p", S.lookUp)];
+/** The board in small: your own land is bright, the rest is dim. `tap` gets the index of a tile that may be attacked. */
+function miniMap(v, tap) {
   const { rows, cols, t } = v.board;
-  fresh(`${v.id}/${v.step}`);
-  const go = el("button.go", { "data-main": "" });
-  const cells = t.map(([r, c, color, icon, state, name, owner], i) => {
-    const cell = el(state === 2 ? "button.arCell.can" : `div.arCell${state === 1 ? ".mine" : ""}`,
-      { style: `--c:${color};grid-row:${r + 1};grid-column:${c + 1}`, "aria-label": `${name}، ${owner}` }, icon);
-    if (state === 2) cell.addEventListener("click", () => { chosen.tile = i; show(); });
+  const cells = t.map((tile, i) => {
+    const can = tap && tile.can;
+    const cls = [can ? "can" : "", tile.mine ? "mine" : "", tile.hit ? "hit" : "", tile.got ? "got" : ""].filter(Boolean).map((c) => "." + c).join("");
+    const cell = el(`${can ? "button" : "div"}.arCell${cls}`,
+      { style: `--c:${tile.color};grid-row:${tile.r + 1};grid-column:${tile.c + 1}`, "aria-label": `${tile.owner}، ${tile.name}` }, tile.icon);
+    if (can) cell.addEventListener("click", () => tap(i));
     return cell;
   });
+  return { cells, map: el(`div.arPick${tap ? "" : ".small"}`, { style: `--cols:${cols};--rows:${rows}` }, cells) };
+}
+
+/** Whom to attack, and in which category. */
+function pickScreen(v, send) {
+  if (!v.go) return [el("h2", el("bdi", S.otherPicks(v.ch))), miniMap(v).map, el("p", v.land ? S.lookUp : S.noLandText)];
+  fresh(`${v.id}/${v.step}`);
+  const { t } = v.board;
+  const go = el("button.go", { "data-main": "" });
+  const { cells, map } = miniMap(v, (i) => { chosen.tile = i; show(); });
   const show = () => {
-    cells.forEach((cell, i) => cell.classList.toggle("sel", i === chosen.tile));
-    go.disabled = chosen.tile == null;
-    go.textContent = chosen.tile == null ? S.chooseTile : S.attack(t[chosen.tile][5]);
+    const tile = t[chosen.tile];
+    cells.forEach((cell, i) => {
+      cell.classList.toggle("sel", i === chosen.tile);
+      cell.classList.toggle("prey", !!tile && v.all && t[i].owner === tile.owner);
+    });
+    go.disabled = !tile;
+    go.replaceChildren(tile ? el("bdi", S.attack(tile.owner, tile.name)) : S.chooseTile);
   };
   go.addEventListener("click", () => { if (chosen.tile != null && send({ t: "pick", tile: chosen.tile })) go.disabled = true; });
   show();
-  return [el("h2", S.yourTurn), el("div.arPick", { style: `--cols:${cols};--rows:${rows}` }, cells), go];
+  return [el("h2", S.yourTurn), map, el("p", S.stake(v.all)), go];
+}
+
+/** Who took what, and how much is yours now. */
+function recapScreen(v) {
+  const { res } = v, { map } = miniMap(v);
+  if (res.tie) return [el("h2", S.draw), map, el("p", S.drawText)];
+  const title = res.me === "won" ? S.youTook(res.n) : res.me === "lost" ? (v.land ? S.youLost(res.n) : S.noLand) : `${res.winner}: +${S.took(res.n, res.loser)}`;
+  return [res.me === "won" && big("🏆"), el(`h2${res.me === "won" ? ".arRight" : ""}`, el("bdi", title)), map,
+    el("p", !v.land ? S.noLandText : res.me ? S.nowOwn(v.land, v.of) : S.lookUp)];
 }
 
 const score = (v) => v.two && el("div.arScore", v.two.map((f) => el("div", { style: `--c:${f.c}` }, el("bdi", f.name), el("b", String(f.n)))));
@@ -134,15 +156,15 @@ const SCREENS = {
   pick: pickScreen,
   ready: (v) => {
     const [a, b] = v.two;
-    return [big(v.role === "defend" ? "🛡️" : v.role === "attack" ? "⚔️" : "✋"),
-      el("h2", el("bdi", v.role === "attack" ? S.youAttack(b.name) : v.role === "defend" ? S.youDefend(a.name) : S.attacks(a.name, b.name))),
-      catLine(v.cat), el("p", v.role === "crowd" ? S.youCrowd : S.prize)];
+    return [el("h2", el("bdi", v.role === "attack" ? S.youAttack(b.name) : v.role === "defend" ? S.youDefend(a.name) : S.attacks(a.name, b.name))),
+      catLine(v.cat), miniMap(v).map, el("p", v.role === "crowd" ? S.youCrowd : S.stake(v.all))];
   },
   ask: askScreen,
   show: showScreen,
-  recap: (v) => [el("h2", el("bdi", v.res.me ? S[v.res.me] : (v.res.taken ? S.takes : S.keeps)(v.res.winner))), score(v)],
+  recap: recapScreen,
   end: (v) => [big({ 1: "👑", 2: "🥈", 3: "🥉" }[v.rank] || "🎉"),
-    el("h2", v.rank === 1 ? S.youChampion : S.place(v.rank)), v.rank !== 1 && el("p", el("bdi", S.champion(v.champ)))],
+    el("h2", v.rank === 1 ? S.youChampion : S.place(v.rank)), v.rank !== 1 && el("p", el("bdi", S.champion(v.champ))),
+    v.mind && el("p.arGold", S.mind), miniMap(v).map],
 };
 
 export default game;

@@ -25,13 +25,11 @@ const tune = (notes, gap = 0.11, type = "triangle") => notes.forEach((n, i) => t
 
 export const sounds = {
   start: () => tune([392, 523, 659, 784]),
-  spin: () => tone(330, 0.08, "square", 0.05),
   tick: () => tone(880, 0.04, "square", 0.04),
   up: () => tune([523, 784], 0.09),
-  beep: () => tune([440, 440, 440, 880], 1),
   go: () => tune([523, 659, 784, 1046], 0.07, "sawtooth"),
   ok: () => tune([784, 1046], 0.07),
-  pass: () => tone(160, 0.3, "sawtooth", 0.12),
+  take: (i) => tune([392 * 2 ** (Math.min(i, 12) / 12), 784 * 2 ** (Math.min(i, 12) / 12)], 0.08, "square"),
   win: () => tune([523, 659, 784, 1046, 1318], 0.1),
   end: () => tune([523, 659, 784, 1046, 784, 1046, 1318], 0.14),
 };
