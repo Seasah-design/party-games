@@ -55,7 +55,7 @@ export default {
     autoSoon: (n) => `اكتمل العدد! نبدأ بعد ${n}…`,
     autoStop: "انتظروا",
     firstLeads: "👑 أول من ينضم يقود اللعبة من هاتفه.",
-    leader: "القائد:",
+    leader: "قائد السهرة:",
     soundHint: "اضغطوا أي زر هنا مرة واحدة لتشغيل الصوت.",
     toMenu: "الصفحة الأولى",
     toTest: "وضع التجربة",
@@ -82,7 +82,7 @@ export default {
   },
 
   lead: { // the leader's phone
-    title: "أنت القائد",
+    title: "أنت قائد السهرة",
     menu: "قلّب الألعاب، والكل يراها على الشاشة الكبيرة.",
     choose: "نلعب هذه",
     button: "تحكّم",

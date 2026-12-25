@@ -19,6 +19,14 @@ The games:
 
 After choosing a game, the host picks how many players will join (`minPlayers` to `maxPlayers` of the game). When that many phones are connected, a 5-second countdown starts the game; the host can stop it, and it starts over while someone changes the settings. If somebody drops out first, it waits again. The start button still works at any time, for when someone doesn't come. In فك الشيفرة the leaders then take their seats, and the game begins when all seats are taken.
 
+## The leader's phone
+
+On a computer or TV the site opens a room at once, with the QR code and the games. On a phone the same address is the join form. (The first page is still at `index.html#menu`.)
+
+The first to join is the leader. The big screen keeps showing the games, the settings and the game itself, but its buttons move to the leader's phone: going through the games and choosing one, settings, start, pause, skip, end, removing players. During a game they are behind the "👑 تحكّم" button. If the leader leaves, or is gone for about 30 seconds, the next who joined leads; the leader can also hand it over.
+
+Some things stay on the computer: editing word lists, hiding pictures, the songs' folder and bot, full screen, and the versions without phones. Browsers also play no sound until someone presses a key or clicks on the page itself, so the big screen asks for that once.
+
 ## Test mode
 
 `test.html` shows the big screen and 3 to 8 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 8 press a phone's main button, the element with `data-main`. A game can add its own buttons there, through `test` in `games/index.js`: the letters game fills the phones with sample answers.
@@ -130,6 +138,15 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 
 `onMessage` and `viewFor` are only called for players in the current round. Others see a "wait for the next round" screen.
 
+### Buttons on the leader's phone
+
+You don't have to do anything for this. `engine/remote.js` finds every button, list, checkbox and text field that a game draws on the big screen or in its settings, and shows it on the leader's phone; `style.css` hides the buttons on the big screen while someone leads. To make it work well:
+
+- Give an icon button an `aria-label`: the phone shows that text.
+- Use `button.go` for the one that moves the game on. It is always visible on the leader's phone; the others are behind the 👑 button.
+- Put `data-tv` on what needs the computer (`el("button", { "data-tv": true, ... })`), or on a box around it. It then stays on the big screen only.
+- Never show a secret in a button's text on the big screen. The leader is a player too.
+
 ## Files
 
 | File | What it does |
@@ -137,6 +154,8 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | `index.html`, `host.html`, `play.html` | menu, big screen, phone |
 | `engine/net.js` | connections (PeerJS / WebRTC) |
 | `engine/lobby.js` | the big screen's lobby, players and messages |
+| `engine/remote.js` | the big screen's half of the leader's controls |
+| `engine/lead.js` | the leader's phone's half |
 | `engine/phone.js` | the phone's join form and reconnecting |
 | `engine/home.js` | the menu |
 | `engine/qr.js` | draws the QR code |
