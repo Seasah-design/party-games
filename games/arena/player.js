@@ -22,7 +22,8 @@ const game = {
     const time = el("span.arTime", { hidden: !v.ends });
     api.root.replaceChildren(el("div.arPhone",
       el("div.arBar", el("i.arDot", { style: `--c:${v.c}` }), v.phase !== "choose" && el("span", v.land ? S.tilesOf(v.land, v.of) : S.noLand), el("span", S.rightOf(v.right)), time),
-      el("div.arBody", v.paused ? [big("⏸"), el("h2", S.paused)] : SCREENS[v.phase](v, send))));
+      el("div.arBody", v.paused ? [big("⏸"), el("h2", S.paused)] : SCREENS[v.phase](v, send),
+        v.next && !v.paused && nextButton(v, send))));
 
     clearInterval(clock);
     if (!v.ends) return;
@@ -30,6 +31,7 @@ const game = {
     const show = () => {
       if (!api.root.contains(time)) { clearInterval(clock); return; }
       const sec = Math.max(0, Math.ceil((v.ends - api.now()) / 1000));
+      time.hidden = !!v.next && sec * 1000 > v.warn;
       time.textContent = String(sec);
       time.classList.toggle("low", asking && sec <= 5);
     };
@@ -37,6 +39,13 @@ const game = {
     clock = setInterval(show, 200);
   },
 };
+
+/** The game goes on when everyone has pressed this. */
+function nextButton(v, send) {
+  const b = el("button.go.huge", { "data-main": "", disabled: v.next === "sent" }, v.next === "sent" ? S.waitOthers : S.next);
+  b.addEventListener("click", () => { if (send({ t: "next", step: v.step })) b.disabled = true; });
+  return b;
+}
 
 /** Three categories of your own. */
 function chooseScreen(v, send) {

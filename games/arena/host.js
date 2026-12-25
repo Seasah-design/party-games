@@ -10,8 +10,8 @@
 // can't attack any more but keeps answering, for the title of most right answers. The biggest land after everyone's
 // turns wins, or at once whoever owns the whole board.
 //
-// The game runs by itself: every phase but the end has a time (st.ends), and nobody has to press "next".
-// A phase that waits for the players ends early when they are done. The clock runs here only; phones just show it.
+// Nobody ever has to touch the big screen: every phase but the end has a time (st.ends). After an answer or a duel
+// people may want to talk, so there the game waits until everyone pressed "next" on their phone. A phase that waits for the players ends early when they are done. The clock runs here only; phones just show it.
 import strings from "../../strings.js";
 import { el, pick, shuffle, store } from "../../engine/ui.js";
 import { imageUrl, loadBank } from "./questions.js";
@@ -19,12 +19,11 @@ import { readLayout, touching } from "./layouts.js";
 import { sounds, wake } from "./sound.js";
 
 const S = strings.arena;
-const VERSION = 4; // of the saved state
+const VERSION = 5; // of the saved state
 const MAX = 10, PICKS = 3, QUESTIONS = 3, EXTRA = 3, CHOICES = 4;
 const SETTINGS = "arena-set", SEEN = "arena-seen";
 const COLORS = ["#ffb703", "#2ec4b6", "#ff5d8f", "#5aa9ff", "#a77dff", "#ff8c42", "#8ed34f", "#ff4d4d", "#4de1ff", "#f2e85c"];
-/** Seconds for a question, and how much longer or shorter everything else takes. */
-const PACES = { calm: { ask: 45, rest: 1 }, slow: { ask: 90, rest: 1.5 }, quick: { ask: 25, rest: 0.75 } };
+const PACES = { calm: 45, slow: 90, quick: 25 }; // seconds for a question
 const LEVELS = { mix: [1, 2, 3, 3], easy: [1, 1, 2, 2], hard: [2, 3, 3, 3] }; // of the 1st, 2nd, 3rd and deciding question
 const TURNS = ["auto", "1", "2", "3", "all"]; // turns to attack for everyone; auto: by the number of players; all: until one player owns the whole board
 /** Two or three people get three turns each, a big group one: about 15 to 20 minutes. */
@@ -39,7 +38,8 @@ const bank = await loadBank();
 // st = {v, id, phase, step, at, order, names, colors, set: {pace, level, tour, duels: how many, 0 for no end}, picks: {id: [keys]}, rows, cols,
 //   tiles: [{r, c, o, cat}], used: {key: [item indexes]}, turn, duels, challenger, defender, tile,
 //   q: null | {s, cat, i, n, c: [choices], ok, ans: {id: index}, trial}, score: {id: [was it right]}, right: {id: n},
-//   out: [who lost all their land, first to last], result: null | {winner, got: did the tile change hands}, ends, total, paused}
+//   out: [who lost all their land, first to last], result: null | {winner, got: did the tile change hands}, ends, total, paused,
+//   ready: [who pressed "next"]}
 let st = null;
 let api = { players: () => [] };
 
@@ -111,21 +111,17 @@ function newQuestion(cat, n, level, trial = false) {
 
 // ---------- rules ----------
 
-/** Seconds for a phase that is not a question: enough to read what is new on the screen. */
-const SECONDS = {
-  choose: () => 90,
-  how: () => 14,
-  pick: () => 45,
-  ready: () => 6,
-  show: () => 7 + itemOf(st.q).why.length * 0.06,
-  recap: () => 8,
-  end: () => 0,
-};
+/**
+ * Seconds for the other phases. In those of TALK everybody has something to read or to talk about: the game goes on
+ * when every phone has pressed "next", and the long time is only there for a phone that somebody forgot.
+ */
+const SECONDS = { choose: 90, how: 180, pick: 45, ready: 6, show: 180, recap: 180, end: 0 };
+const TALK = ["how", "show", "recap"];
+const WARN = 15000; // the clock of those phases appears this long before the end
 
 function enter(phase) {
-  const { ask: question, rest } = PACES[st.set.pace];
-  const ms = 1000 * (phase === "ask" || phase === "try" ? question : SECONDS[phase]() * rest);
-  Object.assign(st, { phase, step: st.step + 1, at: now(), total: ms, ends: ms ? now() + ms : 0, paused: 0 });
+  const ms = 1000 * (phase === "ask" || phase === "try" ? PACES[st.set.pace] : SECONDS[phase]);
+  Object.assign(st, { phase, step: st.step + 1, at: now(), total: ms, ends: ms ? now() + ms : 0, paused: 0, ready: [] });
 }
 
 /** Everyone has their categories: deal out the land. */
@@ -215,6 +211,7 @@ function togglePause() {
 function allDone() {
   const list = online();
   if (!list.length) return false;
+  if (TALK.includes(st.phase)) return list.every((id) => st.ready.includes(id));
   if (st.phase === "choose") return list.every((id) => st.picks[id]);
   if (st.phase === "ask" || st.phase === "try") return list.every((id) => id in st.q.ans);
   return false;
@@ -269,7 +266,10 @@ const game = {
   /** A tap from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {
     if (msg.id !== st.id || !st.order.includes(id) || st.paused) return false;
-    if (msg.t === "cats" && st.phase === "choose" && !st.picks[id] && Array.isArray(msg.c)) {
+    if (msg.t === "next" && TALK.includes(st.phase) && msg.step === st.step) {
+      if (st.ready.includes(id)) return false;
+      st.ready.push(id);
+    } else if (msg.t === "cats" && st.phase === "choose" && !st.picks[id] && Array.isArray(msg.c)) {
       const list = msg.c.filter((k) => typeof k === "string" && Object.hasOwn(bank.cats, k));
       if (list.length !== PICKS || msg.c.length !== PICKS || new Set(list).size !== PICKS) return false;
       st.picks[id] = list;
@@ -289,6 +289,7 @@ const game = {
     const { phase, q } = st;
     const v = { id: st.id, me: id, phase, step: st.step, c: st.colors[id], paused: !!st.paused, land: landOf(id).length, of: st.tiles.length, right: st.right[id] || 0 };
     if (st.ends) v.ends = st.ends;
+    if (TALK.includes(phase)) Object.assign(v, { next: st.ready.includes(id) ? "sent" : "ask", warn: WARN });
     if (phase === "choose") {
       v.mine = (st.picks[id] || []).map((k) => face(k));
       if (!st.picks[id]) v.cats = Object.keys(bank.cats).map((k) => ({ k, ...face(k) }));
@@ -479,17 +480,23 @@ const STAGES = {
   },
 };
 
+/** Whose "next" is still missing. */
+function waiting() {
+  const missing = online().filter((id) => !st.ready.includes(id));
+  return [el("span", "📱 ", missing.length === online().length ? S.pressNext : el("bdi", S.waitFor(missing.map(nameOf).join("، "))))];
+}
+
 /** The line at the bottom: what is happening, and what to do now. */
 function sayNow() {
   const r = st.result;
   switch (st.phase) {
     case "choose": return [S.chooseRest];
-    case "how": return [S.trySoon];
+    case "how": return waiting();
     case "pick": return [el("b", el("bdi", S.picks(nameOf(st.challenger)))), S.picksText];
     case "ready": return [el("b", S.allAnswer)];
-    case "recap": return [el("b", el("bdi", S.scoreLine(...duelists().flatMap((x) => [nameOf(x), pointsOf(x)])))), st.duels === st.set.duels ? S.last : ""];
-    case "show": if (!st.q.trial && st.q.n >= QUESTIONS && st.q.n < QUESTIONS + EXTRA && pointsOf(st.challenger) === pointsOf(st.defender)) return [el("b", S.tieBreak)];
-      return [S.goesOn];
+    case "recap": return [el("b", el("bdi", S.scoreLine(...duelists().flatMap((x) => [nameOf(x), pointsOf(x)])))), st.duels === st.set.duels ? S.last : "", ...waiting()];
+    case "show": if (!st.q.trial && st.q.n >= QUESTIONS && st.q.n < QUESTIONS + EXTRA && pointsOf(st.challenger) === pointsOf(st.defender)) return [el("b", S.tieBreak), ...waiting()];
+      return waiting();
     case "ask": case "try": return [el("b", S.allAnswer)];
     default:
   }
@@ -515,7 +522,6 @@ function draw() {
   }
   const { phase } = st, timed = !!(st.ends || st.paused);
   ui.info.textContent = st.duels && phase !== "end" ? S.duelNo(st.duels, st.set.duels) : "";
-  ui.clock.hidden = !timed;
   ui.pauseButton.hidden = !timed;
   ui.pauseButton.textContent = st.paused ? "▶" : "⏸";
   ui.pauseButton.title = st.paused ? S.resume : S.pause;
@@ -537,8 +543,11 @@ function draw() {
 }
 
 function showTime() {
-  if (!ui || ui.clock.hidden) return;
-  const ms = left(), sec = Math.ceil(ms / 1000), asking = st.phase === "ask" || st.phase === "try";
+  if (!ui) return;
+  const ms = left();
+  ui.clock.hidden = !(st.ends || st.paused) || (TALK.includes(st.phase) && ms > WARN);
+  if (ui.clock.hidden) return;
+  const sec = Math.ceil(ms / 1000), asking = st.phase === "ask" || st.phase === "try";
   ui.clock.firstChild.textContent = sec;
   ui.clock.style.setProperty("--left", st.total ? ms / st.total : 0);
   ui.clock.classList.toggle("low", asking && sec <= 5);
