@@ -44,7 +44,7 @@ export async function runHost(app) {
   const brokerLine = el("p.err", { role: "status" });
   const body = el("main", el("p.stage", S.host.creating));
   app.replaceChildren(
-    el("header.top", title, badge, el("button.exit", { onclick: exit }, S.common.exit)),
+    el("header.top", title, badge, !testNet && remote.fullButton(S.host.full), el("button.exit", { onclick: exit }, S.common.exit)),
     body, errorLine, brokerLine,
   );
   const showError = (text) => { errorLine.textContent = text || ""; };
@@ -434,7 +434,7 @@ export async function runHost(app) {
     subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled", "hidden", "open", "aria-pressed", "aria-label", "title"],
   });
   document.addEventListener("change", leadChanged);
-  if (!testNet) remote.soundHint(S.host.soundHint);
+  if (!testNet) remote.firstPress(S.host.firstPress, S.host.soundHint);
   badge.append(S.host.code, " ", el("bdi", { dir: "ltr" }, room.code));
   await choose(findGame(before ? before.game : location.hash.slice(1)) || null); // host.html#shutbox opens that game
   if (before && before.round && game && game.restore && !round && game.restore(before.state, api)) {

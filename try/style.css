@@ -241,11 +241,13 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .host .peek ~ .elsewhere { margin: 2px 0 0; }
 .peek:not([hidden]) + .games .note { display: none; } /* the panel says it */
 .peek p { font-size: var(--t2); line-height: 1.5; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } /* all of it is there once the game is chosen */
-/* The leader's screen has no exit button, so the games can use the space beside the title. */
-@media (min-width: 900px) { .led .host .lobby.choosing > section:last-child { margin-top: -3.4rem; } }
+/* With a leader and in full screen there are no buttons at the top, so the games can use the space beside the title. */
+@media (min-width: 900px) { .led .host:not(:has(.full:not([hidden]))) .lobby.choosing > section:last-child { margin-top: -3.4rem; } }
 .elsewhere a { color: inherit; }
-.soundHint {
-  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40; margin: 0; padding: 6px 18px;
+.full { margin-inline-start: auto; }
+.badge:not([hidden]) + .full { margin-inline-start: 0; }
+.firstPress {
+  position: fixed; top: 12px; left: 50%; translate: -50%; z-index: 40; padding: 6px 18px;
   background: var(--accent); color: var(--on-accent); font-weight: 800; border-radius: 999px;
 }
 /* On the phone. */
