@@ -136,7 +136,7 @@ function togglePause() {
 function valid(id, v) {
   if (st.type === "hands") return v === "up" || v === "down" ? v : null;
   if (st.type === "number") return Number.isInteger(v) && v >= 0 && v <= 10 ? v : null;
-  if (st.type === "point") return typeof v === "string" && v !== id && st.order.includes(v) ? v : null;
+  if (st.type === "point") return typeof v === "string" && st.order.includes(v) ? v : null;
   if (st.type === "write" && typeof v === "string") {
     const text = Array.from(v.slice(0, 200).replace(JUNK, "").replace(/\s+/g, " ").trim()).slice(0, MAX_WORDS).join("").trim();
     return text || null;
@@ -223,11 +223,11 @@ const game = {
     if (TIMED.includes(phase)) view.fk = fk;
     if (phase === "answer" || phase === "talk") {
       if (!fk) view.q = question();
-      if (id in st.answers) view.mine = st.type === "point" ? nameOf(st.answers[id]) : st.answers[id]; // only their own
+      if (id in st.answers) view.mine = st.type !== "point" ? st.answers[id] : st.answers[id] === id ? S.me : nameOf(st.answers[id]); // only their own
     }
     if (phase === "answer") {
       view.done = id in st.answers;
-      if (st.type === "point" && !view.done) view.opts = others();
+      if (st.type === "point" && !view.done) view.opts = [...others(), { p: id, name: S.me, c: st.colors[id] }]; // pointing at yourself is fine
     }
     if (phase === "talk") view.skip = !!st.skips[id];
     if (phase === "vote") { if (id in st.votes) view.voted = nameOf(st.votes[id]); else view.opts = others(); }
