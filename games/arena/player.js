@@ -4,7 +4,6 @@ import strings from "../../strings.js";
 import { el, shuffle } from "../../engine/ui.js";
 
 const S = strings.arena;
-const PICKS = 3;
 let clock = null;
 let drawn = "";
 let chosen = { key: "", list: [], tile: null }; // tapped, not sent yet; kept when the screen is drawn again
@@ -47,36 +46,39 @@ function nextButton(v, send) {
   return b;
 }
 
-/** Three categories of your own. */
+/** Three categories of your own, or in the final your strongest one. */
 function chooseScreen(v, send) {
-  if (v.mine.length) return [big("🗺️"), el("h2", S.pickSent), v.mine.map(catLine), el("p", S.waitOthers)];
-  fresh(`${v.id}/cats`);
+  if (!v.cats && !v.mine.length) return [big("🏆"), el("h2", S.finalTitle), el("p", S.noLandText)];
+  if (v.mine.length) return [big(v.final ? "🏆" : "🗺️"), el("h2", v.final ? S.champSent : S.pickSent), v.mine.map(catLine), el("p", S.waitOthers)];
+  fresh(`${v.id}/${v.phase}`);
+  const { need } = v;
   const go = el("button.go", { "data-main": "" });
   const buttons = v.cats.map((c) => {
     const b = el("button", { "data-key": c.k }, el("b", c.icon), el("span", c.name));
     b.addEventListener("click", () => {
       if (chosen.list.includes(c.k)) chosen.list = chosen.list.filter((k) => k !== c.k);
-      else if (chosen.list.length < PICKS) chosen.list = [...chosen.list, c.k];
+      else if (need === 1) chosen.list = [c.k];
+      else if (chosen.list.length < need) chosen.list = [...chosen.list, c.k];
       show();
     });
     return b;
   });
   const show = () => {
-    const left = PICKS - chosen.list.length;
+    const left = need - chosen.list.length;
     for (const b of buttons) {
       const on = chosen.list.includes(b.dataset.key);
       b.classList.toggle("sel", on);
       b.setAttribute("aria-pressed", String(on));
-      b.disabled = !on && !left;
+      b.disabled = !on && !left && need > 1;
     }
     go.disabled = left > 0;
-    go.textContent = left ? S.pickMore(left) : S.pickDone;
+    go.textContent = left ? S.pickMore(left, need) : S.pickDone;
   };
   const sendList = (list) => { if (send({ t: "cats", c: list })) go.disabled = true; };
   go.addEventListener("click", () => sendList(chosen.list));
-  const auto = el("button", { "data-auto": "", onclick: () => sendList(shuffle(v.cats.map((c) => c.k)).slice(0, PICKS)) }, S.pickAuto);
+  const auto = el("button", { "data-auto": "", onclick: () => sendList(shuffle((need === 1 ? v.cats.slice(0, 3) : v.cats).map((c) => c.k)).slice(0, need)) }, S.pickAuto);
   show();
-  return [el("h2", S.pick3), el("p", S.pick3Text), el("div.arGrid", buttons), el("div.arStick", auto, go)];
+  return [el("h2", need === 1 ? S.pick1 : S.pick3), el("p", need === 1 ? S.pick1Text : S.pick3Text), el("div.arGrid", buttons), el("div.arStick", auto, go)];
 }
 
 /** The board in small: your own land is bright, the rest is dim. `tap` gets the index of a tile that may be attacked. */
@@ -102,18 +104,20 @@ function pickScreen(v, send) {
   const { cells, map } = miniMap(v, (i) => { chosen.tile = i; show(); });
   const show = () => {
     const tile = t[chosen.tile];
-    cells.forEach((cell, i) => cell.classList.toggle("sel", i === chosen.tile));
+    cells.forEach((cell, i) => cell.classList.toggle("sel", v.final ? !!tile && t[i].owner === tile.owner && t[i].can : i === chosen.tile));
     go.disabled = !tile;
     go.replaceChildren(tile ? el("bdi", S.attack(tile.owner, tile.name)) : S.chooseTile);
   };
   go.addEventListener("click", () => { if (chosen.tile != null && send({ t: "pick", tile: chosen.tile })) go.disabled = true; });
   show();
-  return [el("h2", S.yourTurn), map, el("p", S.stake), go];
+  return [el("h2", S.yourTurn), map, el("p", v.final ? S.stakeAll : S.stake), go];
 }
 
 /** Who took what, and how much is yours now. */
 function recapScreen(v) {
   const { res } = v, { map } = miniMap(v);
+  if (v.final) return [res.won && big("🏆"), el(`h2${res.won ? ".arRight" : ""}`, el("bdi", res.won ? S.tookAll(res.l) : res.lost ? S.lostLand : S.tookLand(res.w, res.l))), map,
+    el("p", !v.land ? S.noLandText : res.won ? S.nowOwn(v.land, v.of) : S.lookUp)];
   const won = res.got ? res.me === "attack" : res.me === "defend";
   const title = res.got ? { attack: S.youTook(res.cat), defend: S.youLost(res.cat), "": S.tookFrom(res.a, res.d) }[res.me]
     : { attack: S.notTaken, defend: S.youKept(res.cat), "": S.keeps(res.d) }[res.me];
@@ -146,19 +150,20 @@ function showScreen(v) {
 
 const SCREENS = {
   choose: chooseScreen,
+  champ: chooseScreen,
   how: () => [big("👀"), el("h2", S.howTitle), el("p", S.lookUp)],
   try: askScreen,
   pick: pickScreen,
   ready: (v) => {
     const [a, b] = v.two;
     return [el("h2", el("bdi", v.role === "attack" ? S.youAttack(b.name) : v.role === "defend" ? S.youDefend(a.name) : S.attacks(a.name, b.name))),
-      catLine(v.cat), miniMap(v).map, el("p", v.role === "crowd" ? S.youCrowd : v.role === "attack" ? S.stake : S.guard)];
+      catLine(v.cat), miniMap(v).map, el("p", v.role === "crowd" ? S.youCrowd : v.final ? S.stakeAll : v.role === "attack" ? S.stake : S.guard)];
   },
   ask: askScreen,
   show: showScreen,
   recap: recapScreen,
   end: (v) => [big({ 1: "👑", 2: "🥈", 3: "🥉" }[v.rank] || "🎉"),
-    el("h2", v.rank === 1 ? (v.whole ? S.ownsAll : S.youChampion) : S.place(v.rank)), v.rank !== 1 && el("p", el("bdi", S.champion(v.champ))),
+    el("h2", v.rank === 1 ? S.ownsAll : S.place(v.rank)), v.rank !== 1 && el("p", el("bdi", S.champion(v.champ))),
     v.mind && el("p.arGold", S.mind), miniMap(v).map],
 };
 
