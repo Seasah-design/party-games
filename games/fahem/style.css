@@ -100,6 +100,7 @@
 .fhRole .fhEmoji { animation: fhWobble 3s ease-in-out infinite; }
 .fhQ { padding: 12px; border-radius: 14px; background: #fff7e8; color: #1b0f3a; font-size: var(--t5); font-weight: 800; line-height: 1.4; }
 .fhQ.fake { background: var(--pink); color: #fff; }
+.fhTip { width: fit-content; margin: 8px auto 4px; padding: 6px 14px; border-radius: 10px; background: #fff7e8; color: #1b0f3a; font-size: var(--t4); }
 .fhQ small { display: block; margin-top: 4px; font-size: var(--t2); font-weight: 700; }
 .fhAnswer { display: grid; gap: 10px; }
 .fhHands button { min-height: 64px; font-size: var(--t5); }
