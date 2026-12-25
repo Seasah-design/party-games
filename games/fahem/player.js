@@ -11,6 +11,8 @@ const typeName = (v) => `${TYPES[v.type]} ${S.types[v.type].name}`;
 const big = (icon) => el("div.fhEmoji", icon);
 const plus = (n) => el("div.fhDelta", `+${n}`);
 const asked = (v) => el("div.fhQ", (v.type === "hands" ? HANDS : "") + v.q);
+/** The faker's hint: the topic of the question. */
+const tip = (v) => el("div.fhTip", S.hint, " ", el("b", v.hint));
 /** This player's own answer, so they can say it out loud. */
 function mine(v) {
   if (v.mine == null) return el("div.fhMine", el("small", S.yourAnswer), el("b", S.noAnswer));
@@ -59,7 +61,7 @@ const SCREENS = {
   answer: (v, send) => {
     const box = el("div.fhAnswer");
     const head = [el("p", S.taskOf(v.k + 1), " · ", typeName(v)),
-      v.fk ? el("div.fhQ.fake", S.noQuestion, el("small", S.types[v.type].faker)) : asked(v)];
+      v.fk ? el("div.fhQ.fake", S.noQuestion, tip(v), el("small", S.types[v.type].faker)) : asked(v)];
     if (v.done) { box.append(el("div.fhOk", "✓"), mine(v), el("p", S.answered)); return [...head, box]; }
     if (v.type === "hands") {
       box.className = "fhAnswer fhHands";
@@ -87,7 +89,7 @@ const SCREENS = {
   talk: (v, send) => {
     const ready = el(v.skip ? "button.go" : "button", { "data-main": "" }, v.skip ? S.ready : S.readyQ);
     ready.addEventListener("click", () => send({ t: "skip" }));
-    return [v.fk ? el("div.fhQ.fake", S.noQuestion) : asked(v), mine(v),
+    return [v.fk ? el("div.fhQ.fake", S.noQuestion, tip(v)) : asked(v), mine(v),
       el("h2", v.fk ? S.defend : S.sayAloud), ready];
   },
   suspense: () => [big("🥁"), el("h2", S.lookUp)],

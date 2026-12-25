@@ -2,7 +2,7 @@
 //
 //   intro > answer > talk > vote > suspense > verdict > answer ... (3 investigations) > roundEnd > intro ... > final
 //
-// The secret: the question never goes to the faker's phone before the verdict.
+// The secret: the question never goes to the faker's phone before the verdict, only a hint.
 // The big screen, which everyone sees, shows neither the question nor the
 // answers before the verdict: while talking it shows only the scores, and the
 // players say their answers out loud. Only viewFor() decides what a phone gets.
@@ -21,7 +21,7 @@ const TIMED = ["intro", "answer", "talk", "vote", "suspense", "verdict", "roundE
 // Control characters, invisible characters and direction overrides: never in an answer.
 const JUNK = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
-// st = {id, phase, round, rounds, ansTime, talkTime, seq (type of each round), type, faker, prompts (3), task,
+// st = {id, phase, round, rounds, ansTime, talkTime, seq (type of each round), type, faker, prompts (3 of [question, hint]), task,
 //   ends, total, paused (ms left while paused, else 0), used: {type: [questions]}, fk: {id: times faker},
 //   order: [player ids], names, colors, scores, answers: {id: value}, votes: {id: id}, skips: {id: true},
 //   res (last verdict), delta: {id: points this round}, stats: {id: {hits, fkPts, wrong, caught}}}
@@ -35,7 +35,8 @@ const online = () => live().filter((p) => p.online);
 const inGame = () => st.order.map((id) => ({ id, name: nameOf(id), online: online().some((p) => p.id === id) }));
 const nameOf = (id) => (api.players().find((p) => p.id === id) || { name: st.names[id] || "؟" }).name;
 const stat = (id) => (st.stats[id] = st.stats[id] || { hits: 0, fkPts: 0, wrong: 0, caught: 0 });
-const question = () => st.prompts[st.task];
+const question = () => st.prompts[st.task][0];
+const hint = () => st.prompts[st.task][1]; // only for the faker's phone
 const left = () => (st.paused ? st.paused : Math.max(0, st.ends - Date.now()));
 
 // ---------- rules ----------
@@ -52,10 +53,10 @@ function nextRound() {
   const faker = shuffle(pool.filter((id) => (st.fk[id] || 0) === least))[0];
   st.fk[faker] = (st.fk[faker] || 0) + 1;
   const type = st.seq[st.round - 1];
-  let fresh = PROMPTS[type].filter((q) => !st.used[type].includes(q));
+  let fresh = PROMPTS[type].filter(([q]) => !st.used[type].includes(q));
   if (fresh.length < 3) { st.used[type] = []; fresh = PROMPTS[type]; }
   const prompts = shuffle(fresh).slice(0, 3);
-  st.used[type].push(...prompts);
+  st.used[type].push(...prompts.map(([q]) => q));
   Object.assign(st, { faker, type, prompts, task: 0, delta: {}, res: null });
   enter("intro", INTRO);
 }
@@ -210,7 +211,7 @@ const game = {
     return false;
   },
 
-  /** Everything this phone may know right now. The question only goes to innocents, and to everyone from the verdict on. */
+  /** Everything this phone may know right now. The question only goes to innocents, and to everyone from the verdict on; the hint only to the faker. */
   viewFor(id) {
     const fk = id === st.faker, { phase } = st;
     const view = {
@@ -221,7 +222,7 @@ const game = {
     const others = () => st.order.filter((x) => x !== id).map((x) => ({ p: x, name: nameOf(x), c: st.colors[x] }));
     if (TIMED.includes(phase)) view.fk = fk;
     if (phase === "answer" || phase === "talk") {
-      if (!fk) view.q = question();
+      if (fk) view.hint = hint(); else view.q = question();
       if (id in st.answers) view.mine = st.answers[id]; // only their own
     }
     if (phase === "answer") view.done = id in st.answers;
@@ -240,7 +241,7 @@ const game = {
   save: () => st,
   restore(data, hostSide) {
     if (!data || !Array.isArray(data.order) || !data.scores) return false;
-    if (!Array.isArray(data.seq) || !data.seq.every((type) => TYPES[type])) return false; // saved when there were still "point at someone" questions
+    if (!Array.isArray(data.prompts) || !data.prompts.every(Array.isArray)) return false; // saved before 2026-12-25: no hints, and other types
     st = data;
     api = hostSide;
     if (st.phase === "reveal") st.phase = "talk"; // saved by the version before 2026-12-21
