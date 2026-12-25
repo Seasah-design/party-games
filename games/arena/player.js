@@ -22,8 +22,7 @@ const game = {
     const time = el("span.arTime", { hidden: !v.ends });
     api.root.replaceChildren(el("div.arPhone",
       el("div.arBar", el("i.arDot", { style: `--c:${v.c}` }), v.phase !== "choose" && el("span", v.land ? S.tilesOf(v.land, v.of) : S.noLand), el("span", S.rightOf(v.right)), time),
-      el("div.arBody", v.paused ? [big("⏸"), el("h2", S.paused)] : SCREENS[v.phase](v, send),
-        v.lead && !v.paused && nextButton(v, send))));
+      el("div.arBody", v.paused ? [big("⏸"), el("h2", S.paused)] : SCREENS[v.phase](v, send))));
 
     clearInterval(clock);
     if (!v.ends) return;
@@ -38,16 +37,6 @@ const game = {
     clock = setInterval(show, 200);
   },
 };
-
-function nextButton(v, send) {
-  const b = el("button.go.huge", { "data-main": "" }, S.next);
-  b.addEventListener("click", () => {
-    if (!send({ t: "next", step: v.step })) return;
-    b.disabled = true;
-    setTimeout(() => { b.disabled = false; }, 1200); // pressed too soon: the big screen didn't take it
-  });
-  return b;
-}
 
 /** Three categories of your own. */
 function chooseScreen(v, send) {
@@ -104,25 +93,23 @@ function pickScreen(v, send) {
   const { cells, map } = miniMap(v, (i) => { chosen.tile = i; show(); });
   const show = () => {
     const tile = t[chosen.tile];
-    cells.forEach((cell, i) => {
-      cell.classList.toggle("sel", i === chosen.tile);
-      cell.classList.toggle("prey", !!tile && v.all && t[i].owner === tile.owner);
-    });
+    cells.forEach((cell, i) => cell.classList.toggle("sel", i === chosen.tile));
     go.disabled = !tile;
     go.replaceChildren(tile ? el("bdi", S.attack(tile.owner, tile.name)) : S.chooseTile);
   };
   go.addEventListener("click", () => { if (chosen.tile != null && send({ t: "pick", tile: chosen.tile })) go.disabled = true; });
   show();
-  return [el("h2", S.yourTurn), map, el("p", S.stake(v.all)), go];
+  return [el("h2", S.yourTurn), map, el("p", S.stake), go];
 }
 
 /** Who took what, and how much is yours now. */
 function recapScreen(v) {
   const { res } = v, { map } = miniMap(v);
-  if (res.tie) return [el("h2", S.draw), map, el("p", S.drawText)];
-  const title = res.me === "won" ? S.youTook(res.n) : res.me === "lost" ? (v.land ? S.youLost(res.n) : S.noLand) : `${res.winner}: +${S.took(res.n, res.loser)}`;
-  return [res.me === "won" && big("🏆"), el(`h2${res.me === "won" ? ".arRight" : ""}`, el("bdi", title)), map,
-    el("p", !v.land ? S.noLandText : res.me ? S.nowOwn(v.land, v.of) : S.lookUp)];
+  const won = res.got ? res.me === "attack" : res.me === "defend";
+  const title = res.got ? { attack: S.youTook(res.cat), defend: S.youLost(res.cat), "": S.tookFrom(res.a, res.d) }[res.me]
+    : { attack: S.notTaken, defend: S.youKept(res.cat), "": S.keeps(res.d) }[res.me];
+  return [won && big(res.got ? "🏆" : "🛡️"), el(`h2${won ? ".arRight" : ""}`, el("bdi", title)), map,
+    el("p", !v.land ? S.noLandText : res.me ? (res.got ? S.nowOwn : S.tilesOf)(v.land, v.of) : S.lookUp)];
 }
 
 const score = (v) => v.two && el("div.arScore", v.two.map((f) => el("div", { style: `--c:${f.c}` }, el("bdi", f.name), el("b", String(f.n)))));
@@ -157,13 +144,13 @@ const SCREENS = {
   ready: (v) => {
     const [a, b] = v.two;
     return [el("h2", el("bdi", v.role === "attack" ? S.youAttack(b.name) : v.role === "defend" ? S.youDefend(a.name) : S.attacks(a.name, b.name))),
-      catLine(v.cat), miniMap(v).map, el("p", v.role === "crowd" ? S.youCrowd : S.stake(v.all))];
+      catLine(v.cat), miniMap(v).map, el("p", v.role === "crowd" ? S.youCrowd : v.role === "attack" ? S.stake : S.guard)];
   },
   ask: askScreen,
   show: showScreen,
   recap: recapScreen,
   end: (v) => [big({ 1: "👑", 2: "🥈", 3: "🥉" }[v.rank] || "🎉"),
-    el("h2", v.rank === 1 ? S.youChampion : S.place(v.rank)), v.rank !== 1 && el("p", el("bdi", S.champion(v.champ))),
+    el("h2", v.rank === 1 ? (v.whole ? S.ownsAll : S.youChampion) : S.place(v.rank)), v.rank !== 1 && el("p", el("bdi", S.champion(v.champ))),
     v.mind && el("p.arGold", S.mind), miniMap(v).map],
 };
 

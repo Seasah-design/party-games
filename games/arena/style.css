@@ -60,7 +60,6 @@
 .arFoot { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 6px 8px 6px 16px; border-radius: 16px; background: var(--card); font-size: var(--t4); }
 .arSay { flex: 1; display: flex; flex-wrap: wrap; gap: 0 .8em; align-items: baseline; color: var(--mute); }
 .arSay b { color: var(--sand); font-size: var(--t5); }
-.arNext { flex: none; min-width: 7em; }
 
 /* who owns how much of the board: always in sight */
 .arShares { display: flex; height: 40px; overflow: hidden; border-radius: 12px; background: #0a0f26; font-weight: 800; }
@@ -98,6 +97,7 @@
 .arPanel h2 { margin: 0; font: calc(var(--u) * 3.4) / 1.3 var(--display); }
 .arPanel p { color: var(--mute); }
 .arPanel .arVs { flex-direction: column; gap: calc(var(--u) * .8); }
+.arPanel .arFighter { flex-wrap: wrap; justify-content: center; max-width: 100%; white-space: normal; }
 .arPanel button { width: 100%; }
 .arStage h1.arBigName { max-width: 100%; padding: .1em .5em; border-radius: .3em; background: var(--c); color: #0e1430; font-size: calc(var(--u) * 4.4); overflow-wrap: anywhere; }
 .arPlus { color: var(--sand); font: calc(var(--u) * 13) / 1 var(--display); direction: ltr; animation: arPop .5s; }
@@ -173,7 +173,6 @@
 .arCell.hit { opacity: 1; box-shadow: 0 0 0 3px var(--sand); }
 .arCell.got { opacity: 1; animation: arPop .5s .4s 3; }
 .arPick:has(.sel) .arCell { animation: none; }
-.arCell.prey { opacity: 1; box-shadow: 0 0 0 3px var(--sand); }
 .arCell.sel { z-index: 1; opacity: 1; box-shadow: 0 0 0 4px var(--sand), 0 0 1em var(--sand); transform: scale(1.1); }
 .arAsk { padding: 10px 12px; border-radius: 16px; background: #fff4e0; color: #0e1430; font-weight: 800; font-size: var(--t4); line-height: 1.4; overflow-wrap: anywhere; }
 .arAsk small { display: block; font-size: var(--t2); opacity: .75; }
