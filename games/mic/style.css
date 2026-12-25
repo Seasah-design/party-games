@@ -28,6 +28,7 @@
 @keyframes micZoom { from { transform: scale(.4); opacity: 0; } }
 @keyframes micBeat { from { transform: scale(1.35); } 30% { transform: none; } }
 @keyframes micFlash { to { opacity: .55; } }
+@keyframes micShake { 25% { transform: translateX(-10px); } 50% { transform: translateX(10px); } 75% { transform: translateX(-6px); } }
 @keyframes micPulse { 50% { box-shadow: 0 12px 0 #6e0d30, 0 0 0 22px #ff3d7f22, 0 20px 80px #ff3d7fcc; } }
 @keyframes micFall { to { transform: translateY(110vh) rotate(720deg); } }
 
@@ -38,7 +39,23 @@
 .micLists input { width: 20px; min-height: 20px; accent-color: var(--pink); }
 .micLists small { color: var(--gold); font-weight: 800; }
 .micEdit { margin-top: 12px; }
-.micChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.micChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px; }
+.micFree { margin: 8px 0 0; color: var(--gold); font-size: var(--t3); }
+
+/* ---------- teams: --team is the colour ---------- */
+.micTeams { display: flex; justify-content: center; align-items: stretch; gap: 12px; width: 100%; }
+.micStage .micTeams section { flex: 1; display: flex; flex-direction: column; gap: 8px; max-width: 300px; min-height: 34cqh; padding: 12px; border: 3px solid var(--team); border-radius: 22px; background: var(--card); }
+.micStage .micTeams h3 { margin: 0; color: var(--team); font-size: var(--t5); }
+.micStage .micTeams button { min-height: 44px; padding: 2px 12px; border-radius: 999px; overflow-wrap: anywhere; }
+.micStage .micTeams .off { opacity: .4; }
+.micTeamName { padding: 0 .8em; border: 3px solid var(--team); border-radius: 99px; color: var(--team); font-weight: 800; font-size: max(18px, calc(var(--u) * 2.6)); }
+.micTeamRow { border-inline-start: 6px solid var(--team); }
+.micWho small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--mute); font-size: max(14px, .7em); font-weight: 400; }
+.micPhone .micTeams { flex-direction: column; margin-bottom: 14px; }
+.micPhone .micTeams button { flex-direction: column; gap: 0; width: 100%; min-height: 72px; border: 3px solid var(--line); border-radius: 22px; background: var(--card); }
+.micPhone .micTeams b { color: var(--team); font-size: var(--t5); }
+.micPhone .micTeams small { max-width: 100%; overflow-wrap: anywhere; }
+.micPhone .micTeams [aria-pressed="true"] { border-color: var(--team); background: color-mix(in srgb, var(--team) 25%, var(--card)); }
 
 /* ---------- word lists ---------- */
 .micEditor[open] { display: flex; flex-direction: column; gap: 10px; width: min(94vw, 46rem); max-width: none; height: min(92vh, 44rem); max-height: none; font-size: var(--t3); }
@@ -73,6 +90,7 @@
 .micWordSmall { max-width: 100%; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; color: var(--mute); font-size: max(24px, calc(var(--u) * 5)); }
 .micCount { font-size: max(60px, calc(var(--u) * 12)); line-height: 1.1; color: var(--gold); animation: micBeat 1s; }
 .micHint { color: var(--mute); font-size: max(16px, calc(var(--u) * 2.4)); line-height: 1.5; }
+.micEarly { min-height: 1.5em; color: var(--red); font-size: max(20px, calc(var(--u) * 3)); font-weight: 800; line-height: 1.5; }
 .micOpen { display: flex; align-items: center; gap: .4em; color: var(--pink); font-size: max(28px, calc(var(--u) * 5)); font-weight: 800; line-height: 1.4; animation: micFlash .6s infinite alternate; }
 .micBar { width: min(80%, calc(var(--u) * 64)); height: 16px; overflow: hidden; border: 2px solid var(--line); border-radius: 99px; background: var(--hole); }
 .micBar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--gold), var(--pink)); }
@@ -105,6 +123,8 @@
 .micPlace { color: var(--mute); }
 .micWho { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .micRow b { min-width: 1.3em; text-align: center; color: var(--gold); font-size: var(--t5); }
+.micTime { color: var(--mute); font-size: var(--t3); white-space: nowrap; }
+.micLongest { padding: .1em 1em; border: 3px solid var(--pink); border-radius: 99px; font-size: max(20px, calc(var(--u) * 3)); font-weight: 800; }
 .micFix { display: flex; gap: 4px; opacity: 0; width: 0; overflow: hidden; }
 .micRow:hover .micFix, .micFix:focus-within { opacity: 1; width: auto; overflow: visible; }
 .micFix button { width: 34px; min-height: 34px; padding: 0; border-width: 2px; border-radius: 8px; }
@@ -142,11 +162,17 @@
 .micBuzz span { max-width: 78%; }
 .micBuzz.idle { color: var(--mute); }
 .micBuzz.live { background: radial-gradient(circle at 35% 30%, #ff7aa6, #e8326f 45%, #9e1446); box-shadow: 0 12px 0 #6e0d30, 0 20px 60px #ff3d7f88; animation: micPulse .7s infinite; }
-.micBuzz.frozen { color: #06202c; background: radial-gradient(circle at 35% 30%, #a8e6ff, #6cc6ec 55%, #3d94bb); box-shadow: 0 12px 0 #0e3a4e; }
+.micBuzz.frozen { background: #3a1420; box-shadow: none; transform: translateY(8px); }
+.micLock { font-size: min(18cqw, 13cqh); line-height: 1.2; }
+.micPhone.early { border-radius: 22px; background: #a3122f; animation: micShake .35s; }
+.micSay.red { color: #fff; font-size: var(--t7); }
+.micPhone.early .micSmall { color: #fff; }
 .micBuzz.won { color: #3a2600; background: radial-gradient(circle at 35% 30%, #fff0b8, var(--gold) 55%, #d39a1c); box-shadow: 0 12px 0 #6e4d00, 0 0 80px #ffc94d; animation: micSway 1s ease-in-out infinite; }
 .micBuzz.pressed, .micBuzz.live:active { transform: translateY(8px) scale(.97); animation: none; }
 .micVoteRow { display: flex; gap: 14px; width: 100%; max-width: 420px; margin-bottom: 14px; }
 .micVote { flex: 1; flex-direction: column; aspect-ratio: 1; max-height: 46cqh; border-radius: 28px; font-size: min(17cqw, 13cqh); line-height: 1.3; touch-action: none; }
+.micCheat { flex: none; width: 100%; max-width: 420px; min-height: 52px; margin-bottom: 14px; border-color: var(--red); border-radius: 18px; touch-action: none; }
+.micCheat[aria-pressed="true"] { background: #a3122f; color: #fff; }
 .micVote span { font-size: var(--t5); }
 .micVote.micYes[aria-pressed="true"] { border-color: var(--green); background: #3ddc9744; }
 .micVote.micNo[aria-pressed="true"] { border-color: var(--red); background: #ff5a5a44; }
