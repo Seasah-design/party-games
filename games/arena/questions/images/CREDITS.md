@@ -44,3 +44,41 @@ Every photo in this folder comes from Wikimedia Commons, under the licence shown
 | [hagia-sophia.jpg](https://commons.wikimedia.org/wiki/File:Hagia_Sophia_(228968325).jpeg) | Adli Wahid | CC BY-SA 3.0 |
 | [mount-fuji.jpg](https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg) | Suicasmo | CC BY-SA 4.0 |
 | [machu-picchu.jpg](https://commons.wikimedia.org/wiki/File:Machu_Picchu,_2023_(012).jpg) | Draceane | CC BY-SA 4.0 |
+| [sushi.jpg](https://commons.wikimedia.org/wiki/File:Sushi_platter.jpg) | chidorian from Japan | CC BY-SA 2.0 |
+| [pizza.jpg](https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG) | Mario56 | CC BY-SA 3.0 |
+| [mansaf.jpg](https://commons.wikimedia.org/wiki/File:%D8%B3%D8%AF%D8%B1_%D9%85%D9%86%D8%B3%D9%81_01.jpg) | Fjmustak | CC BY-SA 4.0 |
+| [musakhan.jpg](https://commons.wikimedia.org/wiki/File:%D9%85%D8%B3%D8%AE%D9%86_%D9%81%D9%84%D8%B3%D8%B7%D9%8A%D9%86%D9%8A-_%D9%82%D8%B1%D8%A7%D9%88%D8%A9_%D8%A8%D9%86%D9%8A_%D8%AD%D8%B3%D8%A7%D9%86.jpg) | عمر همام | CC BY-SA 4.0 |
+| [koshari.jpg](https://commons.wikimedia.org/wiki/File:Egyptian_Koshari.jpg) | Basma | CC BY-SA 4.0 |
+| [kabsa.jpg](https://commons.wikimedia.org/wiki/File:Kabsa_3.jpg) | Vengolis | CC BY-SA 3.0 |
+| [mandi.jpg](https://commons.wikimedia.org/wiki/File:Yemeni_food_-_Mandi_-_2011.jpg) | Evan Bench | CC BY 2.0 |
+| [saltah.jpg](https://commons.wikimedia.org/wiki/File:Saltah.jpg) | Rania al-Bahara | CC BY-SA 4.0 |
+| [masgouf.jpg](https://commons.wikimedia.org/wiki/File:Masgouf.jpg) | Hill93 | CC BY-SA 4.0 |
+| [pastilla.jpg](https://commons.wikimedia.org/wiki/File:Pastilla_au_poulet.jpg) | drea from Vancouver, Canada | CC BY-SA 2.0 |
+| [brik.jpg](https://commons.wikimedia.org/wiki/File:Brik_tunisien,_mai_2020.jpg) | Habib M'henni | CC BY-SA 3.0 |
+| [bazeen.jpg](https://commons.wikimedia.org/wiki/File:Bazin.jpg) | Libiya11 | CC BY-SA 3.0 |
+| [machboos.jpg](https://commons.wikimedia.org/wiki/File:Machboos.JPG) | Miansari66 | CC0 |
+| [tabbouleh.jpg](https://commons.wikimedia.org/wiki/File:Flickr_-_cyclonebill_-_Tabbouleh.jpg) | cyclonebill | CC BY-SA 2.0 |
+| [paella.jpg](https://commons.wikimedia.org/wiki/File:Paella_(2644894109).jpg) | pelican from Tokyo, Japan | CC BY-SA 2.0 |
+| [croissant.jpg](https://commons.wikimedia.org/wiki/File:Croissant_2.jpg) | Tiia Monto | CC BY-SA 4.0 |
+| [goulash.jpg](https://commons.wikimedia.org/wiki/File:Goulash_hungarian.jpg) | RitaE | CC0 |
+| [borscht.jpg](https://commons.wikimedia.org/wiki/File:Borscht_served.jpg) | liz west from Boxborough, MA | CC BY 2.0 |
+| [kimchi.jpg](https://commons.wikimedia.org/wiki/File:Kimchi_Changwon.jpg) | Ossewa | CC BY-SA 4.0 |
+| [pho.jpg](https://commons.wikimedia.org/wiki/File:Pho_Bo_Ngau_Pin_Dac_Biet_at_Quan_Pho_Viet.jpg) | Gary Stevens | CC BY 2.0 |
+| [pad-thai.jpg](https://commons.wikimedia.org/wiki/File:Pad_Thai_(2433385864).jpg) | Mack Male from Edmonton, AB, Canada | CC BY-SA 2.0 |
+| [taco.jpg](https://commons.wikimedia.org/wiki/File:BBQ_Mahi-Mahi_Tacos.jpg) | Jsrk73 | CC BY-SA 4.0 |
+| [ceviche.jpg](https://commons.wikimedia.org/wiki/File:Ceviche_at_the_Municipal_Market_of_Sao_Paulo.jpg) | Wilfredo Rodríguez (Wilfredor) | CC0 |
+| [feijoada.jpg](https://commons.wikimedia.org/wiki/File:Feijoada_completa.jpg) | Andre Rebeiro | CC BY 2.0 |
+| [injera.jpg](https://commons.wikimedia.org/wiki/File:Injera_and_doro_wat.jpg) | Edsel Little | CC BY-SA 2.0 |
+| [moussaka.jpg](https://commons.wikimedia.org/wiki/File:Moussaka_at_Taverna_Zorbas_close_up.jpg) | JIP | CC BY-SA 4.0 |
+| [pierogi.jpg](https://commons.wikimedia.org/wiki/File:Pierogi_-_2023.12.23.jpg) | Aw58 | CC BY-SA 4.0 |
+| [fondue.jpg](https://commons.wikimedia.org/wiki/File:Swiss_cheese_fondue.JPG) | Brücke-Osteuropa | CC0 |
+| [stroopwafel.jpg](https://commons.wikimedia.org/wiki/File:Stroopwafels_01.jpg) | Takeaway | CC BY-SA 3.0 |
+| [fish-and-chips.jpg](https://commons.wikimedia.org/wiki/File:Fish_and_chips_with_pees.jpg) | Language081128 | CC BY 4.0 |
+| [biryani.jpg](https://commons.wikimedia.org/wiki/File:A_Biryani.jpg) | Oleg Yunakov | CC BY-SA 4.0 |
+| [nasi-goreng.jpg](https://commons.wikimedia.org/wiki/File:Gili_Meno_Island,_Nasi_goreng,_Fried_rice_with_juice,_Indonesia.jpg) | Vyacheslav Argenberg | CC BY 4.0 |
+| [khachapuri.jpg](https://commons.wikimedia.org/wiki/File:2019-07-17_Khachapuri_(Adjaruli)_served_at_Georgian_Restaurant_in_Kyiv.jpg) | Maksym Kozlenko | CC BY-SA 4.0 |
+| [meatballs.jpg](https://commons.wikimedia.org/wiki/File:Koettbullar_stockholm2006.jpg) | Steffen Wurzel | CC BY-SA 3.0 |
+| [bruschetta.jpg](https://commons.wikimedia.org/wiki/File:Bruschetta.JPG) | Tubus | CC BY-SA 4.0 |
+| [peking-duck.jpg](https://commons.wikimedia.org/wiki/File:BeijingFood.jpg) | IMNanNan | CC BY-SA 4.0 |
+| [asado.jpg](https://commons.wikimedia.org/wiki/File:Asado_de_cerdo_con_costillas_y_chorizos_al_estilo_argentino_(con_ensalada_de_lechuga_y_tomate_y_mandioca_hervida).jpg) | Horacio Cambeiro | CC BY-SA 3.0 |
+| [schnitzel.jpg](https://commons.wikimedia.org/wiki/File:02023_1224_Wiener_Schnitzel.jpg) | Silar | CC BY-SA 4.0 |
