@@ -1,9 +1,10 @@
 // The phone: join form, connection status, and showing the running game's view.
 import S from "../strings.js";
+import { fullButton } from "./full.js";
 import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
 import { art, findGame, setTheme } from "./theme.js";
-import { cleanName, el, keepAwake, session, store } from "./ui.js";
+import { cleanName, el, keepAwake, session, store, testNet } from "./ui.js";
 
 // A secret that identifies this phone, so it can come back as the same player.
 function myKey() {
@@ -63,7 +64,7 @@ export function runPhone(app) {
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);
     const body = el("main", message(S.play.connecting, ""));
     app.replaceChildren(el("div.phone",
-      el("header.top", title, lead.button, el("button", { onclick: () => net.leave() }, S.common.exit)),
+      el("header.top", title, lead.button, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
       banner, lead.bar, body));
 
     const net = joinRoom(code, {
