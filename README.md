@@ -25,7 +25,7 @@ On a computer or TV the site opens a room at once, with the QR code and the game
 
 The first to join is the leader. The big screen keeps showing the games, the settings and the game itself, but its buttons move to the leader's phone: going through the games and choosing one, settings, start, pause, skip, end, removing players. During a game they are behind the "👑 تحكّم" button. If the leader leaves, or is gone for about 30 seconds, the next who joined leads; the leader can also hand it over.
 
-Some things stay on the computer: editing word lists, hiding pictures, the songs' folder and bot, full screen, and the versions without phones. Browsers also play no sound until someone presses a key or clicks on the page itself, so the big screen asks for that once.
+Some things stay on the computer: editing word lists, hiding pictures, the songs' folder and bot, full screen, and the versions without phones. Browsers allow no sound and no full screen until someone presses something on the page itself, so the big screen asks for that once: any key gives both, a click beside it only sound. There is also a full screen button while the page does not fill the screen.
 
 ## Test mode
 

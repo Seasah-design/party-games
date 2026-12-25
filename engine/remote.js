@@ -117,19 +117,48 @@ export function use(id, value) {
   node.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-/** Browsers play no sound before someone pressed something on this page itself, so ask for that once. */
-export function soundHint(text) {
+// ---------- full screen and sound ----------
+// Browsers allow neither before someone pressed something on this page itself, and a phone can't do it for them.
+
+const page = document.documentElement;
+const canFill = () => !!page.requestFullscreen && document.fullscreenEnabled;
+const filled = () => !!document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches; // also with F11
+const fill = () => { if (canFill() && !filled()) page.requestFullscreen().catch(() => { /* the browser said no */ }); };
+
+/** The button for full screen. It is there only while the page doesn't fill the screen. */
+export function fullButton(text) {
+  const button = el("button.full", { "data-tv": true, onclick: fill }, "⛶ ", text);
+  const show = () => { button.hidden = !canFill() || filled(); };
+  document.addEventListener("fullscreenchange", show);
+  addEventListener("resize", show);
+  show();
+  return button;
+}
+
+/** Asks for one press: any key, or a click on it, gives full screen and sound. A click elsewhere gives only sound. */
+export function firstPress(textFull, textSound) {
   const active = navigator.userActivation;
   if (!active || active.hasBeenActive) return;
-  const hint = el("p.soundHint", { role: "status" }, "🔊 ", text);
-  const done = (e) => {
-    if (!active.hasBeenActive) return; // Escape does not count
-    removeEventListener("keyup", done);
-    removeEventListener("pointerup", done);
-    hint.remove();
-    if (e.type === "keyup") document.body.click(); // the games wake their sound at a click
+  const ask = el("button.firstPress", { "data-tv": true }, canFill() && !filled() ? `⛶ ${textFull}` : `🔊 ${textSound}`);
+  const stop = () => {
+    removeEventListener("keydown", key, true);
+    removeEventListener("click", click);
+    ask.remove();
   };
-  addEventListener("keyup", done);
-  addEventListener("pointerup", done);
-  document.body.append(hint);
+  function key(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(Escape|Tab|Shift|Control|Alt|Meta|AltGraph|F\d+)$/.test(e.key)) return;
+    e.preventDefault(); // this press is only for this
+    e.stopPropagation();
+    stop();
+    fill();
+    document.body.click(); // the games wake their sound at a click
+  }
+  function click(e) {
+    if (!e.isTrusted) return; // the leader's phone pressed something
+    if (ask.contains(e.target)) fill();
+    stop();
+  }
+  addEventListener("keydown", key, true);
+  addEventListener("click", click);
+  document.body.append(ask);
 }
