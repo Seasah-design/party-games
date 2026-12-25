@@ -28,13 +28,14 @@ const TEXT = {
   countdown: () => small(S.dontPress),
   open: (v) => (v.out ? small(v.team ? S.teamOut : S.youAreOut) : say(v.frozen ? S.pressAgain : S.remember)),
   buzzed: (v) => (v.me ? [el("p.micSay.gold", S.singNow), small(S.ownSong)] : [say(name(v), " ", S.hasMic), v.by && small(v.by), small(v.mate ? S.cheer : S.isItRight)]),
-  singing: (v) => (v.me ? [el("p.micSay.gold", S.singNow), small(S.pressWhenDone), small(S.ownSong)] : TEXT.buzzed(v)),
+  singing: (v) => (v.me ? [el("p.micSay.gold", S.singNow), small(S.pressWhenDone), v.min > 0 && small(S.minNote(v.min)), small(S.ownSong)] : TEXT.buzzed(v)),
   voting: (v) => (v.me ? [say(S.bravo), small(S.theyVote)] : TEXT.buzzed(v)),
   result: (v) => (v.me || v.mate ? el("p.micSay.green", S.wellDone) : say(S.pointFor, " ", el("bdi", v.by || v.singer))),
   nobody: () => small(S.nobodyPhone),
   back: () => [say(S.back), small(S.backText)],
   end: (v) => [say(S.over), say(S.place(v.rank, v.total)),
-    (v.top || []).map(([who, points], i) => small(["🥇", "🥈", "🥉"][i], " ", el("bdi", who), `: ${points}`))],
+    (v.top || []).map(([who, points], i) => small(["🥇", "🥈", "🥉"][i], " ", el("bdi", who), `: ${points}`)),
+    v.longest && small(S.longest, " ", el("bdi", v.longest[0]), ` · ${v.longest[1]}`)],
 };
 
 const game = {
@@ -47,7 +48,7 @@ const game = {
     if (v.me && ["buzzed", "singing"].includes(v.phase) && shaken !== `${v.id} ${v.n}`) { shaken = `${v.id} ${v.n}`; vibrate([80, 40, 80]); }
 
     const screen = el(ice > 0 ? "div.micPhone.early" : "div.micPhone",
-      el("p.micPoints", v.team && { style: `border-color:${v.team.colour}` }, v.team && [el("span", { style: `color:${v.team.colour}` }, v.team.name), " · "], S.points(v.score)),
+      el("p.micPoints", v.team && { style: `border-color:${v.team.colour}` }, v.team && [el("span", { style: `color:${v.team.colour}` }, v.team.name), " · "], S.points(v.score), v.time && ` · 🎤 ${v.time}`),
       el("div.micText", v.word && el("div.micPhoneWord", { style: `--n:${Math.max(6, Array.from(v.word).length)}` }, el("bdi", v.word)), TEXT[ice > 0 ? "early" : v.phase](v)),
       v.phase === "end" ? null : v.phase === "teams" ? teams(v, send) : ["buzzed", "singing", "voting"].includes(v.phase) && !v.me && !v.mate ? votes(v, send) : mic(v, ice > 0, send, api));
     api.root.replaceChildren(screen);
@@ -75,6 +76,13 @@ function mic(v, frozen, send, api) {
     quick(button, () => { if (send({ t: "buzz" })) { button.classList.add("pressed"); vibrate(live ? 30 : [200, 60, 200]); } });
   }
   if (v.phase === "singing" && v.me) {
+    const label = button.lastChild;
+    const wait = () => { // until the song is long enough to count
+      const left = Math.ceil(v.min - (api.now() - v.since) / 1000);
+      label.textContent = left > 0 ? S.toGo(left) : S.done;
+    };
+    counting = setInterval(() => (button.isConnected ? wait() : clearInterval(counting)), 200);
+    wait();
     quick(button, () => {
       if (api.now() - v.since < DOUBLE) return;
       if (send({ t: "done", n: v.n })) { button.classList.add("pressed"); vibrate(30); }

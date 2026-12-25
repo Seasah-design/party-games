@@ -26,6 +26,7 @@ const WAITING = ["result", "nobody", "back"]; // a new word follows by itself
 const JUDGED = ["buzzed", "singing", "voting"]; // someone has the mic, the others may vote
 const TARGETS = [5, 10, 15, 20, 0]; // 0: no limit
 const TIMES = [10, 15, 20, 30, 0]; // 0: no limit, the singer says when it is done
+const MINIMUMS = [0, 5, 10, 15, 20, 30];
 const TEAMS = [0, 2, 3, 4]; // 0: everyone alone
 const COLOURS = ["#ff3d7f", "#7ac7ff", "#3ddc97", "#ffc94d"];
 const SETTINGS = "catchmic-settings-v1";
@@ -35,7 +36,10 @@ const SETTINGS = "catchmic-settings-v1";
 //   scores: {player id: points}, names: {player id: name}, out: {side: true}, frozen: {id: time},
 //   singer: id or null, votes: {id: true or false},
 //   teams (how many, or 0), team: {player id: number of the team}, points: [of each team],
-//   cheat: {id: true} (who says the song was stolen), thief: name of who lost the mic for it, or null}
+//   cheat: {id: true} (who says the song was stolen), note: why the last singer lost the mic, or null,
+//   time: {side: ms sung in songs that counted}, sang: ms of this song, min (seconds a song must last)}
+// The points are for words; the time is a score of its own and never decides who wins. It only
+// counts without a singing time, because otherwise the votes end the song.
 // A side is what plays for points: a player, or with teams the number of a team.
 let st = null;
 let api = { players: () => [] };
@@ -58,14 +62,17 @@ function addPoint(side, by = 1) {
   all[side] = Math.max(0, all[side] + by);
 }
 
-/** Everyone who plays for points, the best first: [{id (the side), name, score, online, colour and who (teams)}]. */
+/** Everyone who plays for points, the best first: [{id (the side), name, score, time, online, colour and who (teams)}]. */
 function ranked() {
   const list = st.teams
     ? S.teamNames.slice(0, st.teams).map((name, id) => ({ id, name, colour: COLOURS[id], who: members(id).map((p) => p.name), online: members(id).some((p) => p.online) }))
       .filter((t) => t.who.length || st.points[t.id])
     : live();
-  return list.map((x) => ({ ...x, score: scoreOf(x.id) })).sort((a, b) => b.score - a.score);
+  return list.map((x) => ({ ...x, score: scoreOf(x.id), time: st.time[x.id] || 0 })).sort((a, b) => b.score - a.score);
 }
+
+/** Who sang the longest, or undefined. */
+const longest = () => ranked().filter((x) => x.time).sort((a, b) => b.time - a.time)[0];
 
 /** The team with the fewest players, for someone new. */
 function smallest(among) {
@@ -107,7 +114,7 @@ function nextWord() {
   if (list) had.push(list);
   const [word] = shuffle(list ? words[list].filter(isFresh) : all.length ? all : [st.word]);
   used.add(word);
-  Object.assign(st, { word, round: st.round + 1, singer: null, votes: {}, cheat: {}, thief: null, out: {}, frozen: {} });
+  Object.assign(st, { word, round: st.round + 1, singer: null, votes: {}, cheat: {}, note: null, out: {}, frozen: {} });
   enter("countdown", COUNTDOWN);
 }
 
@@ -120,6 +127,9 @@ function finish() {
 
 function correct() {
   const side = sideOf(st.singer);
+  if (st.phase === "singing") st.sang = Date.now() - st.ends; // the Enter key
+  if (st.sang < st.min * 1000) st.sang = 0;
+  st.time[side] = (st.time[side] || 0) + st.sang;
   addPoint(side);
   if (st.target && scoreOf(side) >= st.target) { finish(); return; }
   sounds.right();
@@ -139,9 +149,9 @@ const accusers = () => voters().filter((p) => st.cheat[p.id]).length;
 /** The song was someone else's: when half of the voters say so, the mic is free again at once. */
 function caught() {
   if (!accusers() || accusers() * 2 < voters().length) return false;
-  const thief = nameOf(st.singer);
+  const note = S.thief(nameOf(st.singer));
   wrong();
-  st.thief = thief;
+  st.note = note;
   return true;
 }
 
@@ -162,15 +172,22 @@ function buzz(id) {
     return true;
   }
   if (st.phase !== "open" || isOut(id) || Date.now() < (st.frozen[id] || 0)) return false;
-  Object.assign(st, { singer: id, turn: st.turn + 1, votes: {}, cheat: {}, thief: null });
+  Object.assign(st, { singer: id, turn: st.turn + 1, votes: {}, cheat: {}, note: null, sang: 0 });
   if (st.sing) enter("buzzed", st.sing * 1000);
   else enter("singing", 0);
   sounds.buzz();
   return true;
 }
 
-/** The end of a song without a time limit: now the votes decide. */
+/** The end of a song without a time limit: now the votes decide, unless it was too short to count. */
 function sung() {
+  st.sang = Date.now() - st.ends;
+  if (st.sang < st.min * 1000) {
+    const note = S.tooShort(nameOf(st.singer), S.minSeconds(st.min));
+    wrong();
+    st.note = note;
+    return;
+  }
   if (decide(!voters().length)) return;
   sounds.timeUp();
   enter("voting", VOTE);
@@ -226,6 +243,7 @@ const game = {
       target: settings.target, sing: settings.sing,
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
+      time: {}, sang: 0, min: settings.sing ? 0 : settings.min,
       teams: settings.teams, points: Array(settings.teams).fill(0), votes: {}, out: {}, frozen: {}, singer: null,
     };
     if (!st.teams) { nextWord(); return undefined; }
@@ -284,7 +302,8 @@ const game = {
       }
     }
     if (phase === "countdown") view.ends = st.ends;
-    if (phase === "singing") view.since = st.ends;
+    if (phase === "singing") Object.assign(view, { since: st.ends, min: st.min });
+    if (!st.sing) view.time = clock(st.time[sideOf(id)] || 0);
     if (JUDGED.includes(phase)) {
       if (id in st.votes) view.vote = st.votes[id];
       view.cheat = !!st.cheat[id];
@@ -293,6 +312,8 @@ const game = {
       const list = ranked();
       view.rank = list.filter((p) => p.score > view.score).length + 1;
       view.total = list.length;
+      const best = longest();
+      if (best) view.longest = [best.name, clock(best.time)];
       view.top = list.slice(0, 3).map((p) => [p.name, p.score]);
     }
     return view;
@@ -302,12 +323,12 @@ const game = {
   save: () => ({ st, used: [...used] }),
   restore(data, hostSide) {
     if (!data || !data.st || !data.st.scores) return false;
-    st = data.st;
+    st = { time: {}, sang: 0, min: 0, ...data.st };
     used = new Set(data.used);
     api = hostSide;
     if (st.phase === "teams") enter("teams", 0);
     else if (st.phase !== "end") {
-      Object.assign(st, { singer: null, out: {}, frozen: {}, votes: {}, cheat: {}, thief: null });
+      Object.assign(st, { singer: null, out: {}, frozen: {}, votes: {}, cheat: {}, note: null });
       enter("back", BACK);
     }
     return true;
@@ -318,11 +339,12 @@ const game = {
     const saveSettings = () => store.set(SETTINGS, settings);
     const freeNote = el("p.micFree", S.freeNote);
     const teamNote = el("p.micFree", S.teamNote);
-    const showNote = () => { freeNote.hidden = settings.sing !== 0; teamNote.hidden = !settings.teams; };
-    showNote();
+    const showNote = () => { freeNote.hidden = minimum.hidden = settings.sing !== 0; teamNote.hidden = !settings.teams; };
     const choice = (label, key, values, text) => el("label.field", label,
       el("select", { value: String(settings[key]), onchange: (e) => { settings[key] = Number(e.target.value); saveSettings(); showNote(); } },
         values.map((v) => el("option", { value: String(v) }, text(v)))));
+    const minimum = choice(S.minSing, "min", MINIMUMS, (n) => (n ? S.minSeconds(n) : S.noLimit));
+    showNote();
     const draw = () => root.replaceChildren(
       el("fieldset", el("legend", S.lists), el("div.micLists", LISTS.map((k) => el("label",
         el("input", { type: "checkbox", checked: settings.lists.includes(k), onchange: (e) => {
@@ -330,7 +352,7 @@ const game = {
           saveSettings();
         } }), el("span", S.words.names[k], " ", el("small", String(words[k].length))))))),
       el("button.micEdit", { onclick: () => openEditor(draw) }, S.editWords),
-      el("div.micChoices", choice(S.play, "teams", TEAMS, S.teamCount), choice(S.target, "target", TARGETS, (n) => (n ? String(n) : S.noLimit)), choice(S.singTime, "sing", TIMES, (n) => (n ? S.seconds(n) : S.free))),
+      el("div.micChoices", choice(S.play, "teams", TEAMS, S.teamCount), choice(S.target, "target", TARGETS, (n) => (n ? String(n) : S.noLimit)), choice(S.singTime, "sing", TIMES, (n) => (n ? S.seconds(n) : S.free)), minimum),
       teamNote, freeNote);
     draw();
     return root;
@@ -349,6 +371,7 @@ function loadSettings() {
   return {
     lists: Array.isArray(saved.lists) ? LISTS.filter((k) => saved.lists.includes(k)) : ["ar"],
     target: TARGETS.includes(saved.target) ? saved.target : 10,
+    min: MINIMUMS.includes(saved.min) ? saved.min : 10,
     teams: TEAMS.includes(saved.teams) ? saved.teams : 0,
     sing: TIMES.includes(saved.sing) ? saved.sing : 15,
   };
@@ -377,7 +400,7 @@ const STAGES = {
       el("button.huge", { onclick: () => { deal(live()); api.refresh(); } }, S.mixTeams),
       el("button.huge", { onclick: api.toLobby }, strings.common.toLobby))],
   countdown: () => [el("p.micRound", S.round(st.round)), bigWord(), ui.count = el("div.micCount", "3"), el("p.micHint", S.locked), ui.early = el("p.micEarly")],
-  open: () => [el("p.micRound", S.round(st.round)), bigWord(), el("div.micOpen", el("i.micIcon"), S.isOpen), bar(), st.thief && el("p.micEarly", S.thief(st.thief)), el("p.micHint", S.onlyNamed), ui.early = el("p.micEarly"),
+  open: () => [el("p.micRound", S.round(st.round)), bigWord(), el("div.micOpen", el("i.micIcon"), S.isOpen), bar(), st.note && el("p.micEarly", st.note), el("p.micHint", S.onlyNamed), ui.early = el("p.micEarly"),
     el("button", { onclick: () => { enter("nobody", NOBODY); api.refresh(); } }, S.skip)],
   buzzed: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), singerTeam(), el("p.micSing", S.hostSing),
     ui.secs = el("div.micSecs"), bar(), votes()],
@@ -385,14 +408,16 @@ const STAGES = {
     ui.secs = el("div.micSecs", "0:00"), votes(),
     el("button", { onclick: () => { sung(); api.refresh(); } }, S.sungHost)],
   voting: () => [smallWord(), el("div.micName", singer()), singerTeam(), el("p.micSing", S.voteNow), ui.secs = el("div.micSecs"), bar(), votes()],
-  result: () => [smallWord(), el("div.micPlus", "+1 ", el("bdi", sideName(sideOf(st.singer)))), soon()],
-  nobody: () => [smallWord(), el("p.micSing", S.nobody), soon()],
+  result: () => [smallWord(), el("div.micPlus", "+1 ", el("bdi", sideName(sideOf(st.singer)))),
+    st.sang > 0 && el("p.micSing", S.sangFor(clock(st.sang))), soon()],
+  nobody: () => [smallWord(), st.note && el("p.micEarly", st.note), el("p.micSing", S.nobody), soon()],
   back: () => [el("div.micWordSmall", S.back), el("p.micHint", S.backText), bar()],
   end: () => {
-    const [first, second, third] = ranked();
+    const [first, second, third] = ranked(), best = longest();
     return [el("h2.micStar", st.teams ? S.starTeam : S.star),
       el("div.micPodium", [[second, 2], [first, 1], [third, 3]].map(([p, n]) => p && el(`div.p${n}`,
         el("b", el("bdi", p.name)), el("span", String(p.score))))),
+      best && el("p.micLongest", S.longest, " ", el("bdi", best.name), ` · ${clock(best.time)}`),
       el("div.row", el("button.go.huge", { onclick: api.start }, S.newGame), el("button.huge", { onclick: api.toLobby }, strings.common.toLobby))];
   },
 };
@@ -462,7 +487,7 @@ function drawBoard() {
     ...list.map((p, i) => {
       const row = el("div.micRow", el("span.micPlace", String(i + 1)), el("span.micWho", el("bdi", p.name), p.who && el("small", p.who.join("، "))),
         el("span.micFix", fix(p.id, 1, S.plus(p.name)), fix(p.id, -1, S.minus(p.name))),
-        el("b", String(p.score)));
+        !st.sing && el("span.micTime", { title: S.timeScore }, `🎤 ${clock(p.time)}`), el("b", { title: S.scores }, String(p.score)));
       if (p.colour) { row.classList.add("micTeamRow"); row.style.setProperty("--team", p.colour); }
       row.classList.toggle("micFirst", i === 0 && p.score > 0);
       row.classList.toggle("out", !!st.out[p.id]);

@@ -39,7 +39,7 @@
 .micLists input { width: 20px; min-height: 20px; accent-color: var(--pink); }
 .micLists small { color: var(--gold); font-weight: 800; }
 .micEdit { margin-top: 12px; }
-.micChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.micChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px; }
 .micFree { margin: 8px 0 0; color: var(--gold); font-size: var(--t3); }
 
 /* ---------- teams: --team is the colour ---------- */
@@ -123,6 +123,8 @@
 .micPlace { color: var(--mute); }
 .micWho { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .micRow b { min-width: 1.3em; text-align: center; color: var(--gold); font-size: var(--t5); }
+.micTime { color: var(--mute); font-size: var(--t3); white-space: nowrap; }
+.micLongest { padding: .1em 1em; border: 3px solid var(--pink); border-radius: 99px; font-size: max(20px, calc(var(--u) * 3)); font-weight: 800; }
 .micFix { display: flex; gap: 4px; opacity: 0; width: 0; overflow: hidden; }
 .micRow:hover .micFix, .micFix:focus-within { opacity: 1; width: auto; overflow: visible; }
 .micFix button { width: 34px; min-height: 34px; padding: 0; border-width: 2px; border-radius: 8px; }
