@@ -28,6 +28,7 @@ export const sounds = {
   tick: () => tone(880, 0.04, "square", 0.04),
   up: () => tune([523, 784], 0.09),
   go: () => tune([523, 659, 784, 1046], 0.07, "sawtooth"),
+  miss: () => tone(196, 0.2, "square", 0.05),
   ok: () => tune([784, 1046], 0.07),
   take: () => tune([392, 784], 0.08, "square"),
   win: () => tune([523, 659, 784, 1046, 1318], 0.1),

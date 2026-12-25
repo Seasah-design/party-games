@@ -26,7 +26,7 @@ const game = {
 
     clearInterval(clock);
     if (!v.ends) return;
-    const asking = v.phase === "ask" || v.phase === "try";
+    const asking = ["ask", "try", "speed"].includes(v.phase);
     const show = () => {
       if (!api.root.contains(time)) { clearInterval(clock); return; }
       const sec = Math.max(0, Math.ceil((v.ends - api.now()) / 1000));
@@ -136,9 +136,30 @@ function askScreen(v, send) {
     });
     return b;
   });
-  return [el("div.arAsk", el("small", q.trial ? S.tryTitle : S.question(q.n)), (q.ask || !q.clue) && el("small", q.ask), q.clue && el("span", { dir: "auto" }, q.clue), q.img && el("img", { src: q.img, alt: "" })),
+  return [askBox(q, q.trial ? S.tryTitle : S.question(q.n)),
     el("div.arAnswers", buttons), el("p", done ? `${S.sent} ${S.waitOthers}` : S.chooseAnswer)];
 }
+
+/** The speed round: tap fast, or pass. */
+function speedScreen(v, send) {
+  const score = el("div.arRace", v.two.map((p) => el(`div.arRacer${p.on ? ".on" : ""}`, { style: `--c:${p.c}` }, el("bdi", p.name), el("b", String(p.n)))));
+  if (!v.go) return [score, big(v.role === "crowd" ? "👀" : "✋"), el("h2", el("bdi", S.otherPicks(v.on))), el("p", S.lookUp)];
+  const { q } = v, over = q.ok !== undefined;
+  const all = [];
+  const answer = (i, b) => { if (!b.disabled && send({ t: "ans", s: q.s, i })) for (const x of all) x.disabled = true; };
+  q.c.forEach((text, i) => {
+    const b = el(`button${over && i === q.ok ? ".ok" : over && i === q.mine ? ".sel" : ""}`, { disabled: over, "data-choice": "" }, el("b", over && i === q.ok ? "✓" : S.letters[i]), el("span", { dir: "auto" }, text));
+    b.addEventListener("click", () => answer(i, b));
+    all.push(b);
+  });
+  const pass = el("button", { disabled: over }, S.pass);
+  pass.addEventListener("click", () => answer(-1, pass));
+  const list = el("div.arAnswers", [...all]);
+  all.push(pass);
+  return [score, askBox(q), list, pass];
+}
+
+const askBox = (q, title) => el("div.arAsk", title && el("small", title), (q.ask || !q.clue) && el("small", q.ask), q.clue && el("span", { dir: "auto" }, q.clue), q.img && el("img", { src: q.img, alt: "" }));
 
 function showScreen(v) {
   const { q } = v, right = q.mine === q.ok;
@@ -157,10 +178,11 @@ const SCREENS = {
   ready: (v) => {
     const [a, b] = v.two;
     return [el("h2", el("bdi", v.role === "attack" ? S.youAttack(b.name) : v.role === "defend" ? S.youDefend(a.name) : S.attacks(a.name, b.name))),
-      catLine(v.cat), miniMap(v).map, el("p", v.role === "crowd" ? S.youCrowd : v.final ? S.stakeAll : v.role === "attack" ? S.stake : S.guard)];
+      catLine(v.cat), miniMap(v).map, el("p", v.final ? (v.role === "crowd" ? S.lookUp : S.speedRule) : v.role === "crowd" ? S.youCrowd : v.role === "attack" ? S.stake : S.guard)];
   },
   ask: askScreen,
   show: showScreen,
+  speed: speedScreen,
   recap: recapScreen,
   end: (v) => [big({ 1: "👑", 2: "🥈", 3: "🥉" }[v.rank] || "🎉"),
     el("h2", v.rank === 1 ? S.ownsAll : S.place(v.rank)), v.rank !== 1 && el("p", el("bdi", S.champion(v.champ))),

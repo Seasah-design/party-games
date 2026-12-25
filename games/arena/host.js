@@ -12,7 +12,9 @@
 //
 // In the final the smallest land attacks, any opponent they like, in that opponent's strongest category. The winner,
 // attacker or defender, takes all the land of the other, so every duel puts one player out and the last one owns the
-// whole board. The attacker has to win: if it is still a tie after the deciding questions, the defender wins.
+// whole board. These duels are a speed round (phase "speed"): each of the two has their own 30 seconds, which run only
+// while it is their turn. A right answer passes the turn; after a wrong one or a pass the same player gets another
+// question, and their time runs on. Most right answers win. A tie gets up to three extra times; then the defender wins.
 //
 // Nobody ever has to touch the big screen: every phase but the end has a time (st.ends). After an answer or a duel
 // people may want to talk, so there the game waits until everyone pressed "next" on their phone. A phase that waits for the players ends early when they are done. The clock runs here only; phones just show it.
@@ -23,11 +25,12 @@ import { readLayout, touching } from "./layouts.js";
 import { sounds, wake } from "./sound.js";
 
 const S = strings.arena;
-const VERSION = 6; // of the saved state
-const MAX = 10, PICKS = 3, QUESTIONS = 3, EXTRA = 3, FINAL_EXTRA = 6, CHOICES = 4;
+const VERSION = 7; // of the saved state
+const MAX = 10, PICKS = 3, QUESTIONS = 3, EXTRA = 3, CHOICES = 4;
 const SETTINGS = "arena-set", SEEN = "arena-seen";
 const COLORS = ["#ffb703", "#2ec4b6", "#ff5d8f", "#5aa9ff", "#a77dff", "#ff8c42", "#8ed34f", "#ff4d4d", "#4de1ff", "#f2e85c"];
 const PACES = { calm: 25, slow: 45, quick: 15 }; // seconds for a question
+const SPEED = { each: 30000, extra: 10000, extras: 3, look: 1500 }; // ms: time of each player, extra time after a tie, how often, and how long a missed answer is shown
 const LEVELS = { mix: [2, 2, 3, 3], easy: [1, 1, 2, 2], hard: [2, 3, 3, 3] }; // of the 1st, 2nd, 3rd and deciding question
 const TURNS = ["auto", "1", "2", "3"]; // turns to attack for everyone before the final; auto: by the number of players
 /** Up to four people get three turns each, a big group one. */
@@ -43,6 +46,7 @@ const bank = await loadBank();
 //   tiles: [{r, c, o, cat}], used: {key: [item indexes]}, turn, duels, challenger, defender, tile,
 //   q: null | {s, cat, i, n, c: [choices], ok, ans: {id: index}, trial}, score: {id: [was it right]}, right: {id: n},
 //   out: [who lost all their land, first to last], champ: null | {id: key}, in the final: everyone's strongest category,
+//   speed: null | {on: whose turn, ms: {id: time left}, extras, until: the missed answer shows until the clock is here, null while asking},
 //   result: null | {winner, loser, tiles: [indexes of those that changed hands]}, ends, total, paused,
 //   ready: [who pressed "next"]}
 let st = null;
@@ -59,13 +63,12 @@ const landOf = (id) => st.tiles.filter((t) => t.o === id);
 const pointsOf = (id) => (st.score[id] || []).filter(Boolean).length;
 const itemOf = (q) => bank.cats[q.cat].items[q.i];
 const left = () => st.paused || Math.max(0, st.ends - now());
-const dueling = () => ["ready", "ask", "show", "recap"].includes(st.phase) && !(st.q && st.q.trial);
+const dueling = () => ["ready", "ask", "show", "speed", "recap"].includes(st.phase) && !(st.q && st.q.trial);
 
 const alive = () => st.order.filter((id) => landOf(id).length);
 /** In the final the whole land of a player stands for their strongest category. */
 const catOf = (tile, owner = tile.o) => (st.champ && st.champ[owner]) || tile.cat;
 const duelCat = () => (st.champ ? st.champ[st.defender] : st.tiles[st.tile].cat);
-const lastQuestion = () => QUESTIONS + (st.champ ? FINAL_EXTRA : EXTRA);
 
 /** Tiles the challenger may attack: side by side with their land, or in the final everyone's. */
 function targets() {
@@ -78,13 +81,13 @@ function targets() {
 
 // ---------- the questions ----------
 
-/** The next question of a category: never one from this game, the wanted level if there is one, and rather one not seen on earlier evenings. */
-function drawItem(cat, level) {
+/** The next question of a category: never one from this game, the wanted level if there is one, and rather one not seen on earlier evenings. With `short`, rather one that is quick to read. */
+function drawItem(cat, level, short) {
   const { items } = bank.cats[cat];
   let used = (st.used[cat] = st.used[cat] || []);
   if (used.length >= items.length) used = st.used[cat] = [];
   const seen = new Set((store.get(SEEN) || {})[cat] || []);
-  const cost = (it) => Math.abs(it.level - level) * 2 + (seen.has(it.id) ? 3 : 0);
+  const cost = (it) => Math.abs(it.level - level) * 2 + (seen.has(it.id) ? 3 : 0) + (short ? Math.floor([it.clue, it.answer, ...it.wrong].join("").length / 40) : 0);
   const free = items.map((it, i) => i).filter((i) => !used.includes(i));
   const best = Math.min(...free.map((i) => cost(items[i])));
   const i = pick(free.filter((x) => cost(items[x]) === best));
@@ -126,12 +129,12 @@ function newQuestion(cat, n, level, trial = false) {
  * Seconds for the other phases. In those of TALK everybody has something to read or to talk about: the game goes on
  * when every phone has pressed "next", and the long time is only there for a phone that somebody forgot.
  */
-const SECONDS = { choose: 90, champ: 60, how: 180, pick: 45, ready: 6, show: 180, recap: 180, end: 0 };
+const SECONDS = { choose: 90, champ: 60, how: 180, pick: 45, ready: 6, speed: 0, show: 180, recap: 180, end: 0 };
 const TALK = ["how", "show", "recap"];
 const WARN = 15000; // the clock of those phases appears this long before the end
 
 function enter(phase) {
-  const ms = 1000 * (phase === "ask" || phase === "try" ? PACES[st.set.pace] : SECONDS[phase]);
+  const ms = 1000 * (phase === "ask" || phase === "try" ? PACES[st.set.pace] : phase === "ready" && st.champ ? 10 : SECONDS[phase]);
   Object.assign(st, { phase, step: st.step + 1, at: now(), total: ms, ends: ms ? now() + ms : 0, paused: 0, ready: [] });
 }
 
@@ -177,6 +180,61 @@ function attack(tile) {
 
 const ask = (n) => newQuestion(duelCat(), n, LEVELS[st.set.level][Math.min(n, QUESTIONS + 1) - 1]);
 
+// ---------- the speed round of the final ----------
+
+function startSpeed() {
+  const [a, b] = duelists();
+  st.speed = { on: a, ms: { [a]: SPEED.each, [b]: SPEED.each }, extras: 0, until: null };
+  speedQuestion(a);
+}
+
+/** A question for one of the two; their clock starts. */
+function speedQuestion(id) {
+  const cat = duelCat(), i = drawItem(cat, 2, true);
+  Object.assign(st.speed, { on: id, until: null });
+  st.q = { s: st.step + 1, cat, i, n: 0, trial: false, ...choicesFor(cat, bank.cats[cat].items[i]), ans: {} };
+  enter("speed");
+  st.ends = now() + st.speed.ms[id];
+}
+
+/** `i` is -1 for a pass. */
+function speedAnswer(id, i) {
+  const { speed, q } = st, right = i === q.ok;
+  speed.ms[id] = Math.max(0, st.ends - now());
+  q.ans[id] = i;
+  st.score[id].push(right);
+  if (right) {
+    sounds.ok();
+    const other = duelists().find((x) => x !== id);
+    if (speed.ms[other]) speedQuestion(other); else if (!speedOver()) speedQuestion(id);
+    return;
+  }
+  sounds.miss();
+  speed.until = speed.ms[id] - SPEED.look; // their time runs on while they see the right answer
+  st.step++;
+}
+
+/** Ends the duel when nobody can catch up any more. */
+function speedOver() {
+  const { ms } = st.speed, [a, b] = duelists(), [x, y] = [a, b].map(pointsOf);
+  if (!((!ms[a] && !ms[b] && x !== y) || (!ms[a] && y > x) || (!ms[b] && x > y))) return false;
+  duelOver();
+  return true;
+}
+
+/** The clock of the one whose turn it is ran out. */
+function speedTimeUp() {
+  const { speed } = st, other = duelists().find((x) => x !== speed.on);
+  speed.ms[speed.on] = 0;
+  if (speedOver()) return;
+  if (speed.ms[other]) { speedQuestion(other); return; }
+  if (speed.extras >= SPEED.extras) { duelOver(); return; }
+  speed.extras++;
+  for (const id of duelists()) speed.ms[id] = SPEED.extra;
+  sounds.go();
+  speedQuestion(st.challenger);
+}
+
 /** The question is over: everyone sees the answer. */
 function reveal() {
   const { q } = st;
@@ -192,7 +250,13 @@ function afterShow() {
   const { q } = st;
   if (q.trial) { nextTurn(); return; }
   const [a, b] = duelists().map(pointsOf);
-  if (q.n < QUESTIONS || (a === b && q.n < lastQuestion())) { ask(q.n + 1); return; }
+  if (q.n < QUESTIONS || (a === b && q.n < QUESTIONS + EXTRA)) { ask(q.n + 1); return; }
+  duelOver();
+}
+
+/** Who won, and what changes hands. */
+function duelOver() {
+  const [a, b] = duelists().map(pointsOf);
   const winner = a > b ? st.challenger : a < b || st.champ ? st.defender : null;
   const loser = winner === st.challenger ? st.defender : st.challenger;
   const tiles = st.champ ? st.tiles.map((t, i) => i).filter((i) => st.tiles[i].o === loser) : a > b ? [st.tile] : [];
@@ -215,7 +279,8 @@ const NEXT = {
   how: () => newQuestion(bank.cats[PRACTICE] ? PRACTICE : Object.keys(bank.cats)[0], 0, 1, true),
   try: reveal,
   pick: () => attack(pick(targets())),
-  ready: () => ask(1),
+  ready: () => (st.champ ? startSpeed() : ask(1)),
+  speed: speedTimeUp,
   ask: reveal,
   show: afterShow,
   recap: nextTurn,
@@ -249,6 +314,7 @@ function tick() {
   if (!st.paused) {
     if (st.ends && !online().length) st.ends += TICK; // every phone lost its connection: wait for them
     const asking = st.phase === "ask" || st.phase === "try";
+    if (st.phase === "speed" && st.speed.until !== null && st.speed.until > 0 && left() <= st.speed.until) { st.speed.ms[st.speed.on] = left(); speedQuestion(st.speed.on); api.refresh(); return; }
     // The last one we waited for may have left instead of answering.
     if (allDone() || (st.ends && now() >= st.ends + (asking ? GRACE : 0))) { NEXT[st.phase](); api.refresh(); return; }
     if (st.phase === "pick" && !isOn(st.challenger) && online().length) {
@@ -277,7 +343,7 @@ const game = {
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
       colors: Object.fromEntries(order.map((id, i) => [id, COLORS[i % COLORS.length]])),
       set: { pace: settings.pace, level: settings.level, tour: settings.tour, duels: n * (Number(settings.turns) || turnsFor(n)) },
-      picks: {}, rows: 0, cols: 0, tiles: [], used: {}, turn: -1, duels: 0, out: [], champ: null,
+      picks: {}, rows: 0, cols: 0, tiles: [], used: {}, turn: -1, duels: 0, out: [], champ: null, speed: null,
       challenger: null, defender: null, tile: null, q: null, score: {}, right: {}, result: null,
     };
     enter("choose");
@@ -302,6 +368,9 @@ const game = {
     } else if (msg.t === "pick" && st.phase === "pick" && id === st.challenger) {
       if (!Number.isInteger(msg.tile) || !targets().includes(msg.tile)) return false;
       attack(msg.tile);
+    } else if (msg.t === "ans" && st.phase === "speed" && msg.s === st.q.s) {
+      if (id !== st.speed.on || id in st.q.ans || now() >= st.ends || !Number.isInteger(msg.i) || msg.i < -1 || msg.i >= st.q.c.length) return false;
+      speedAnswer(id, msg.i);
     } else if (msg.t === "ans" && (st.phase === "ask" || st.phase === "try") && msg.s === st.q.s) {
       if (id in st.q.ans || !Number.isInteger(msg.i) || msg.i < 0 || msg.i >= st.q.c.length) return false;
       st.q.ans[id] = msg.i;
@@ -339,9 +408,15 @@ const game = {
       v.two = duelists().map((p) => ({ name: nameOf(p), c: st.colors[p] }));
       v.cat = face(duelCat());
     }
-    if (q && ["ask", "try", "show"].includes(phase)) {
+    if (phase === "speed") {
+      v.go = id === st.speed.on;
+      v.on = nameOf(st.speed.on);
+      v.two.forEach((p, i) => { p.n = pointsOf(duelists()[i]); p.on = duelists()[i] === st.speed.on; });
+    }
+    if (q && (["ask", "try", "show"].includes(phase) || v.go && phase === "speed")) {
       const it = itemOf(q);
       v.q = { s: q.s, n: q.n, trial: q.trial, ask: it.image && it.clue ? "" : bank.cats[q.cat].ask, clue: it.clue, img: it.image ? imageUrl(it.image) : "", c: q.c, mine: id in q.ans ? q.ans[id] : -1 };
+      if (phase === "speed" && id in q.ans) v.q.ok = q.ok;
       if (phase === "show") Object.assign(v.q, { ok: q.ok, why: it.why, votes: q.c.map((_, i) => voters(i)) });
     }
     if (phase === "recap") {
@@ -472,17 +547,34 @@ const versus = () => el("div.arVs", duelists().map((id, i) => [i ? el("b", "⚔�
       return el(`i${was === undefined ? "" : was ? ".ok" : ".no"}`, was === undefined ? "" : was ? "✓" : "✗");
     })))]));
 
+/** The speed round: both clocks and scores, and the question of whoever's turn it is. */
+function speedView() {
+  const { q, speed } = st, over = speed.until !== null;
+  ui.clocks = {};
+  const side = (id) => el(`div.arRacer${id === speed.on ? ".on" : ""}`, { style: `--c:${st.colors[id]}` },
+    el("bdi", nameOf(id)), el("b", String(pointsOf(id))), (ui.clocks[id] = el("span")));
+  return el(`div.arQuestion${itemOf(q).image ? ".pic" : ""}`,
+    el("div.arRace", side(st.challenger), catBadge(q.cat), side(st.defender)),
+    clueView(q),
+    el("div.arFourBig", q.c.map((text, i) => el(`div${over ? (i === q.ok ? ".ok" : ".no") : ""}`, el("b", over && i === q.ok ? "✓" : S.letters[i]), el("span", { dir: "auto" }, text)))));
+}
+
+function clueView(q) {
+  const it = itemOf(q), { ask: line } = bank.cats[q.cat], size = [...it.clue].length;
+  const top = it.image && it.clue ? it.clue : line;
+  return el("div.arQBody", top && el("p.arLine", top),
+    it.image ? el("div.arClue.img", el("img", { src: imageUrl(it.image), alt: "" }))
+      : el(`div.arClue${size <= 14 ? ".short" : size > 60 ? ".tiny" : size > 32 ? ".long" : ""}`, { dir: "auto" }, it.clue));
+}
+
 function questionView() {
-  const { q } = st, it = itemOf(q), shown = st.phase === "show", { ask: line } = bank.cats[q.cat];
-  const size = [...it.clue].length;
-  const clue = it.image ? el("div.arClue.img", el("img", { src: imageUrl(it.image), alt: "" }))
-    : el(`div.arClue${size <= 14 ? ".short" : size > 60 ? ".tiny" : size > 32 ? ".long" : ""}`, { dir: "auto" }, it.clue), top = it.image && it.clue ? it.clue : line;
+  const { q } = st, it = itemOf(q), shown = st.phase === "show";
   const silent = st.order.filter((id) => !(id in q.ans));
   ui.people = el("div.arPeople");
   return el(`div.arQuestion${shown ? ".shown" : ""}${it.image ? ".pic" : ""}`,
     el("div.arQTop", q.trial ? el("div.arTrial", el("b", S.tryTitle), " ", S.tryText) : versus(),
       el("div.arQInfo", catBadge(q.cat), !q.trial && el("b", S.question(q.n)))),
-    el("div.arQBody", top && el("p.arLine", top), clue),
+    clueView(q),
     el("div.arFourBig", q.c.map((text, i) => el(`div${shown ? (i === q.ok ? ".ok" : ".no") : ""}`, el("b", shown && i === q.ok ? "✓" : S.letters[i]), el("span", { dir: "auto" }, text),
       shown && el("div.arVotes", voters(i).map((p) => el(`span${p.main ? ".main" : ""}`, { style: `--c:${p.c}` }, el("bdi", p.name))))))),
     shown ? el("div.arWhy", it.why && el("p", "💡 ", it.why),
@@ -507,9 +599,10 @@ const STAGES = {
   how: () => el("div.arCentre", el("h1", S.howTitle), el("div.arHow", S.how.slice(1).map(([icon, text]) => el("div", el("b", icon), text)))),
   try: questionView,
   pick: () => mapView(bigName(st.challenger), el("h2", S.picksText), el("p", stake())),
-  ready: () => mapView(versus(), el("div.arBigCat", el("b", face(duelCat()).icon), el("h2", face(duelCat()).name)), el("p", stake())),
+  ready: () => mapView(st.champ ? el("div.arVs", bigName(st.challenger), el("b", "⚔️"), bigName(st.defender)) : versus(), el("div.arBigCat", el("b", face(duelCat()).icon), el("h2", face(duelCat()).name)), el("p", stake()), st.champ && el("p", S.speedRule)),
   ask: questionView,
   show: questionView,
+  speed: speedView,
   recap: () => {
     const { winner, loser, tiles } = st.result, cat = duelCat();
     const square = el("div.arBigCat", el("b", face(cat).icon), el("h2", face(cat).name));
@@ -539,9 +632,10 @@ function sayNow() {
     case "champ": return [S.chooseRest];
     case "how": return waiting();
     case "pick": return [el("b", el("bdi", S.picks(nameOf(st.challenger)))), S.picksText];
-    case "ready": return [el("b", S.allAnswer)];
+    case "ready": return [el("b", st.champ ? S.speedTitle : S.allAnswer)];
+    case "speed": return [el("b", el("bdi", S.picks(nameOf(st.speed.on)))), st.speed.extras ? S.extraTime : S.speedHint];
     case "recap": return [el("b", el("bdi", S.scoreLine(...duelists().flatMap((x) => [nameOf(x), pointsOf(x)])))), !st.champ && st.duels === st.set.duels && alive().length > 1 ? S.last : "", ...waiting()];
-    case "show": if (!st.q.trial && st.q.n >= QUESTIONS && st.q.n < lastQuestion() && pointsOf(st.challenger) === pointsOf(st.defender)) return [el("b", S.tieBreak), ...waiting()];
+    case "show": if (!st.q.trial && st.q.n >= QUESTIONS && st.q.n < QUESTIONS + EXTRA && pointsOf(st.challenger) === pointsOf(st.defender)) return [el("b", S.tieBreak), ...waiting()];
       return waiting();
     case "ask": case "try": return [el("b", S.allAnswer)];
     default:
@@ -591,6 +685,17 @@ function draw() {
 function showTime() {
   if (!ui) return;
   const ms = left();
+  if (st.phase === "speed") {
+    ui.clock.hidden = true;
+    for (const id of duelists()) {
+      const t = id === st.speed.on ? ms : st.speed.ms[id], sec = Math.ceil(t / 1000), box = ui.clocks[id];
+      box.textContent = String(sec);
+      box.classList.toggle("low", sec <= 5);
+      if (id === st.speed.on && !st.paused && sec !== lastSec && sec <= 5 && sec > 0) sounds.tick();
+      if (id === st.speed.on) lastSec = sec;
+    }
+    return;
+  }
   ui.clock.hidden = !(st.ends || st.paused) || (TALK.includes(st.phase) && ms > WARN);
   if (ui.clock.hidden) return;
   const sec = Math.ceil(ms / 1000), asking = st.phase === "ask" || st.phase === "try";
