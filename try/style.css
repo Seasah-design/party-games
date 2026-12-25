@@ -1,0 +1,282 @@
+/* Shared by every page. Each game has its own colours and extra styles in
+   games/<id>/style.css. A theme is a set of the variables below; it applies to
+   whatever has data-theme="<id>": the whole page, or one game's card. */
+/* The same letters everywhere: Lalezar for titles, Cairo for the rest, and one list of sizes.
+   Use these, not a size of your own. (On a big screen's stage, sizes follow the stage: --u.) */
+:root {
+  --display: Lalezar, Cairo, sans-serif;
+  --display-weight: 400;
+  --t1: 0.8rem;
+  --t2: 0.9rem;
+  --t3: 1rem;
+  --t4: 1.2rem;
+  --t5: 1.4rem;
+  --t6: 1.6rem;
+  --t7: 2.1rem;
+  --t8: 2.8rem;
+  --t9: 4rem;
+  --t10: 5rem;
+}
+[data-theme] {
+  background: var(--pattern), var(--bg);
+  color: var(--ink);
+}
+[data-theme="lobby"] { /* an evening with friends: night sky and string lights */
+  color-scheme: dark;
+  --bg: #43254f;
+  --ink: #fff3dc;
+  --card: #57325f;
+  --line: #c08fb4;
+  --mute: #e6cbdc;
+  --accent: #ffc53d;
+  --on-accent: #2a1400;
+  --top: 64px; /* room for the decoration at the top of the page or card */
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64'%3E%3Cpath d='M0 6Q120 42 240 6' fill='none' stroke='%23c08fb4' stroke-width='3'/%3E%3Cg stroke='%2343254f' stroke-width='2'%3E%3Cellipse cx='30' cy='27' rx='9' ry='12' fill='%23ffd23f'/%3E%3Cellipse cx='90' cy='35' rx='9' ry='12' fill='%23ff6b7d'/%3E%3Cellipse cx='150' cy='35' rx='9' ry='12' fill='%234fd1a1'/%3E%3Cellipse cx='210' cy='27' rx='9' ry='12' fill='%23ffb52e'/%3E%3C/g%3E%3C/svg%3E") top center / 240px 64px repeat-x,
+    radial-gradient(110% 46rem at 50% 0, #7c4166, transparent) no-repeat;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { font-size: 17px; min-height: 100%; -webkit-text-size-adjust: 100%; }
+body { margin: 0; overflow-x: hidden; font: var(--t3)/1.6 Cairo, Tahoma, sans-serif; }
+h1, h2, h3, .big, .stage { font-family: var(--display); font-weight: var(--display-weight); line-height: 1.15; margin: 0; }
+h2 { font-size: var(--t7); }
+h3 { font-size: var(--t6); margin-bottom: .5rem; }
+button, .button, input, select { font: inherit; touch-action: manipulation; }
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 8px 18px; cursor: pointer;
+  border: 3px solid var(--line); border-radius: 14px;
+  background: var(--card); color: var(--ink);
+  font-weight: 800; text-decoration: none;
+}
+button:active, .button:active { transform: translateY(2px); }
+button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.go { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+input, select {
+  width: 100%; min-height: 48px; padding: 8px 12px;
+  border: 3px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink);
+}
+label { font-weight: 800; }
+
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding: calc(16px + var(--top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
+}
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.actions { margin-top: 1rem; }
+.wide { width: 100%; margin-top: 1rem; }
+.grow { flex: 1; }
+.center { text-align: center; }
+.note { font-size: var(--t2); color: var(--mute); margin: .4rem 0; }
+.lead { font-size: var(--t4); margin: 0 0 .5rem; }
+.err { margin: 1rem 0 0; }
+.err:empty { margin: 0; }
+.err:not(:empty), .banner { background: #c9243c; color: #fff; font-weight: 800; border-radius: 12px; padding: 8px 14px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 1rem; }
+.top h2 { overflow-wrap: anywhere; }
+.host:not(:has(.lobby)) > header h2, .phone > header h2 { font-size: var(--t5); }
+.top button, .top .button { flex: none; }
+.panel { background: var(--card); border: 3px solid var(--line); border-radius: 20px; padding: 18px; }
+.panel p:last-child { margin-bottom: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin: .8rem 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: .4em; white-space: pre;
+  min-height: 48px; padding: 4px 16px; font-size: var(--t4); font-weight: 800;
+  background: var(--card); border: 3px solid var(--line); border-radius: 999px;
+}
+.chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chip.off { opacity: .5; border-style: dashed; }
+dialog {
+  max-width: 24rem; padding: 20px; background: var(--card); color: var(--ink);
+  border: 4px solid var(--line); border-radius: 20px; font-size: var(--t4); font-weight: 800;
+}
+dialog p { margin: 0 0 1rem; }
+dialog::backdrop { background: rgba(0, 0, 0, .55); }
+
+/* ---------- choosing a game ---------- */
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 18px; }
+.gameCard {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+  padding: calc(var(--top) + 14px) 18px 20px; text-align: center; font-weight: 600;
+  border: 4px solid var(--line); border-radius: 26px;
+}
+button.gameCard { transition: transform .15s; }
+button.gameCard:hover { transform: translateY(-4px); }
+.gameCard .art { width: 60%; max-width: 11rem; }
+.cardTitle { font: var(--display-weight) 2rem/1.2 var(--display); }
+.cardText { flex: 1; }
+.gameCard .row { justify-content: center; margin-top: 8px; }
+.hero { text-align: center; padding: 8px 0 32px; }
+.hero h1 { font-size: clamp(52px, 11vw, 104px); line-height: 1.05; }
+.hero .row { justify-content: center; margin-top: 1.2rem; }
+
+/* ---------- big screen: everything scales with the window ---------- */
+.host { max-width: 66rem; padding-inline: 3vw; padding-bottom: 20px; }
+@media (min-width: 900px) { html:has(.host) { font-size: clamp(18px, 1.55vw, 40px); } }
+.lobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; }
+.lobby.choosing { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.lobby .games { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 12px; }
+.lobby .gameCard { display: grid; grid-template: auto 1fr auto / 3.6rem 1fr; gap: 0 12px; padding: calc(var(--top) + 6px) 12px 8px; text-align: start; }
+.lobby .gameCard .art { grid-row: 1 / -1; width: 100%; }
+.lobby .gameCard .cardTitle { font-size: var(--t5); }
+.lobby .gameCard .cardText { font-size: var(--t2); line-height: 1.4; }
+.lobby .gameCard .note { margin: 0; font-size: var(--t1); }
+/* Many games: three cards in a row, so that all fit on a TV without scrolling. */
+@media (min-width: 900px) {
+  .lobby.choosing .games:has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .lobby.choosing .games:has(> :nth-child(6)) .gameCard { grid-template-columns: 2.6rem 1fr; gap: 0 8px; padding-inline: 10px; }
+  .lobby.choosing .games:has(> :nth-child(6)) .cardTitle { font-size: var(--t4); line-height: 1.3; }
+  .lobby.choosing .games:has(> :nth-child(6)) .cardText { font-size: var(--t1); }
+  /* Seven or more: four in a row, the picture beside the title and the text below both. */
+  .host:has(.lobby.choosing .games > :nth-child(7)) { max-width: 82rem; }
+  .lobby.choosing:has(.games > :nth-child(7)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 1.4rem; }
+  .lobby.choosing .games:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lobby.choosing .games:has(> :nth-child(7)) .gameCard { grid-template: auto 1fr auto / 2.2rem 1fr; align-items: center; }
+  .lobby.choosing .games:has(> :nth-child(7)) .gameCard .art { grid-row: 1; }
+  .lobby.choosing .games:has(> :nth-child(7)) .gameCard > :not(.art):not(.cardTitle) { grid-column: 1 / -1; align-self: start; }
+  /* Nine or more: five in a row. */
+  .host:has(.lobby.choosing .games > :nth-child(9)) { max-width: 90rem; padding-inline: 2vw; }
+  .lobby.choosing:has(.games > :nth-child(9)) { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); }
+  .lobby.choosing:has(.games > :nth-child(9)) .qr { width: 7.4rem; }
+  .lobby.choosing:has(.games > :nth-child(9)) .code { font-size: var(--t8); }
+  .lobby.choosing .games:has(> :nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  /* The cards are narrow then: the title goes below the picture, so that long names stay short. */
+  .lobby.choosing .games:has(> :nth-child(9)) .gameCard { grid-template: auto auto 1fr auto / 1fr; justify-items: center; text-align: center; }
+  .lobby.choosing .games:has(> :nth-child(9)) .gameCard .art { width: 2.1rem; }
+  .lobby.choosing .games:has(> :nth-child(9)) .gameCard > .cardTitle { grid-row: 2; }
+}
+/* How many players will join. */
+.auto + .actions { margin: 0 0 1rem; }
+.numbers { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.numbers button { min-height: 44px; padding: 0; font-size: var(--t4); }
+.auto .note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.auto.soon .note { color: var(--ink); font-size: var(--t4); font-weight: 800; }
+@media (max-width: 899px) { .numbers { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); } }
+@media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
+.address { font-size: var(--t6); font-weight: 800; margin: 0 0 .6rem; overflow-wrap: anywhere; }
+.code {
+  display: inline-block; padding: .1em .25em 0 .37em; margin-bottom: 1.2rem;
+  font: 400 clamp(64px, 7rem, 22vw)/1.1 var(--display); letter-spacing: .12em;
+  background: var(--ink); color: var(--bg); border-radius: 24px;
+}
+.codes { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1.2rem; }
+.codes .code { margin: 0; font-size: clamp(56px, 3.7rem, 18vw); letter-spacing: .08em; padding-inline: .3em .22em; }
+@media (min-width: 900px) { .lobby .codes { flex-wrap: nowrap; gap: .8rem; } .lobby .qr { flex: none; width: 8.6rem; } }
+.qr { width: 9rem; background: #fff; fill: #000; border-radius: 14px; }
+.badge { font-family: var(--display); font-size: var(--t6); margin-inline-start: auto; }
+.huge { font-size: var(--t5); padding: .4em 1.05em; }
+.stage { font-size: clamp(44px, 5rem, 18vw); margin: .3rem 0 1rem; }
+.verdict { display: inline-block; background: var(--accent); color: var(--on-accent); border-radius: 24px; padding: .15em .5em .1em; line-height: 1.45; }
+.answer { font-size: var(--t6); margin: 0; }
+.setupTop { display: flex; gap: 18px; align-items: center; }
+.setupTop .art { flex: none; width: 7.5rem; }
+.setupTop p { margin: 0; }
+.setupTop p.noRoom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--mute); font-size: var(--t2); }
+.setupTop p.noRoom .button { min-height: 40px; padding: 4px 14px; font-size: var(--t2); }
+fieldset { border: 0; padding: 0; margin: 1rem 0 0; }
+legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
+.field { display: block; margin-top: 1rem; }
+.host .actions { margin-top: 1.1rem; }
+.lobby .joinInfo + h3 ~ .chips { max-height: 9.5rem; overflow: auto; gap: 8px; } /* the start button stays in view */
+.lobby .joinInfo + h3 ~ .chips .chip { min-height: 42px; padding: 2px 12px; font-size: var(--t3); }
+
+/* ---------- phone ---------- */
+.phone { max-width: 460px; margin: 0 auto; }
+.phone form > label { display: block; margin: 14px 0 6px; }
+.codeInput { text-transform: uppercase; letter-spacing: .2em; font-size: var(--t6); font-weight: 800; }
+.add input { flex: 1; }
+.banner { margin: 0 0 1rem; text-align: center; }
+.waiting { text-align: center; }
+.waiting .art { width: 55%; max-width: 200px; }
+.reveal {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; min-height: 320px; padding: 24px; text-align: center;
+  border: 4px solid var(--ink); border-radius: 24px;
+  background: var(--ink); color: var(--bg); font-weight: 600;
+  -webkit-user-select: none; user-select: none;
+}
+.reveal.hot { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.reveal .big { font-size: clamp(44px, 14vw, 68px); overflow-wrap: anywhere; }
+.reveal .mid { font-size: var(--t4); }
+.reveal .small { font-size: var(--t2); }
+
+/* ---------- test mode: a big screen and phones on one page ---------- */
+.testLink { color: inherit; display: inline-block; padding: 10px; }
+.test { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.test header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; background: var(--card); }
+.test header b { font-size: var(--t4); }
+.test header .testExtras { flex: none; display: flex; gap: 8px; }
+.test header span:not(.testExtras) { flex: 1 1 16rem; font-size: var(--t2); line-height: 1.4; }
+.test header button { min-height: 44px; padding: 2px 14px; }
+.testBody { flex: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; min-height: 0; padding: 14px; }
+.testTv, .testPhones { display: flex; flex-wrap: wrap; gap: 14px; align-content: center; justify-content: center; min-height: 0; overflow: hidden; }
+.testFrame { position: relative; direction: ltr; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 3px #000; }
+.testFrame iframe { display: block; border: 0; transform-origin: 0 0; }
+.testFrame b { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 0 10px; border-radius: 8px 8px 0 0; background: #000; color: #fff; font-size: 13px; line-height: 18px; pointer-events: none; }
+.testFrame.hit { outline: 4px solid var(--accent); outline-offset: -4px; }
+@media (max-width: 899px) { .testBody { grid-template: minmax(0, 1fr) minmax(0, 1.4fr) / 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* ---------- the leader's phone controls the big screen: engine/remote.js and lead.js ---------- */
+/* On the big screen what can be pressed disappears, except what shows something (names, cards, the chosen settings) or has to stay. */
+.led .host :is(button, a.button):not([data-tv], [data-tv] *, .chip, .gameCard, .swatch, [aria-pressed]),
+.led body > dialog:not([data-tv]) button, .led body > dialog.ask, .led .host form, .led .host .chip .x { display: none; }
+.led body > dialog.ask::backdrop { display: none; }
+.led .host select { appearance: none; }
+.leadLine { font-size: var(--t4); font-weight: 800; margin: 0 0 .6rem; }
+.gameCard.at { outline: 5px solid #fff; outline-offset: 2px; }
+.led .host .auto :is(h3, .numbers) { display: none; } /* the line below them says how many are here */
+.peek { display: flex; gap: 14px; align-items: center; padding: 8px 14px; }
+.peek .art { flex: none; width: 4.2rem; }
+.peek h3 { margin: 0; }
+.peek small { font: 600 var(--t2) Cairo, Tahoma, sans-serif; color: var(--mute); }
+.peek + .games { margin-top: 6px; }
+.host .peek ~ .elsewhere { margin: 2px 0 0; }
+.peek:not([hidden]) + .games .note { display: none; } /* the panel says it */
+.peek p { font-size: var(--t2); line-height: 1.5; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } /* all of it is there once the game is chosen */
+/* The leader's screen has no exit button, so the games can use the space beside the title. */
+@media (min-width: 900px) { .led .host .lobby.choosing > section:last-child { margin-top: -3.4rem; } }
+.elsewhere a { color: inherit; }
+.soundHint {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40; margin: 0; padding: 6px 18px;
+  background: var(--accent); color: var(--on-accent); font-weight: 800; border-radius: 999px;
+}
+/* On the phone. */
+.leadGames {
+  display: flex; gap: 12px; margin: 0 -16px; padding: 6px 10% 14px; overflow-x: auto;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+}
+.leadGames .gameCard { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.leadGames .art { max-width: 6.5rem; }
+.leadGames .go { width: 100%; margin-top: 10px; font-size: var(--t4); }
+.leadTop { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+.leadTop .art { width: 4rem; }
+.leadItems { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.leadItems > :is(h3, .note, .err, .field) { flex: 1 0 100%; margin: 0; }
+.leadItems > h3 { margin-top: 10px; }
+.leadItems button { min-width: 48px; padding-inline: 14px; }
+.leadCheck { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px; border: 3px solid var(--line); border-radius: 12px; }
+.leadCheck input { width: 22px; min-height: 22px; margin: 0; }
+.leadText { flex: 1 1 9rem; width: auto; }
+.leadGap { flex: 0 0 100%; }
+.leadStart {
+  position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; margin-top: 12px;
+  padding: 14px 0 max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 25%);
+}
+.leadBar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.leadBar .leadGap, .leadStart .leadGap { display: none; }
+.leadMain { font-size: var(--t5); }
+.leadSheet, .leadBox { width: min(26rem, calc(100vw - 24px)); font-size: var(--t3); }
+.leadSheet { max-height: 88dvh; }
+.leadSheet > h3 { margin-top: 18px; }
+.leadPeople > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 2px solid var(--line); }
+.leadPeople bdi { flex: 1; overflow-wrap: anywhere; }
+.leadPeople .off bdi { opacity: .5; }
+.leadPeople button { min-height: 44px; padding: 2px 10px; font-size: var(--t2); }

@@ -1,0 +1,155 @@
+/* التقط المايك - a dark stage with a pink spotlight and a golden microphone. */
+[data-theme="mic"] {
+  color-scheme: dark;
+  --bg: #120a1f;
+  --ink: #fff6ea;
+  --card: #24163d;
+  --line: #6b5599;
+  --mute: #c6b8e0;
+  --accent: #e0256a;
+  --on-accent: #ffffff;
+  --top: 0px;
+  --pattern:
+    radial-gradient(60% 55% at 50% 0, #ff3d7f55, transparent 75%) no-repeat,
+    radial-gradient(45% 45% at 88% 100%, #ffc94d30, transparent 75%) no-repeat,
+    linear-gradient(#1d1033, #120a1f) no-repeat;
+  --pink: #ff3d7f;
+  --gold: #ffc94d;
+  --green: #3ddc97;
+  --red: #ff6b6b;
+  --hole: #0e0718;
+}
+.micIcon {
+  display: inline-block; width: 1em; height: 1em; background: currentColor;
+  --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 14Z'/%3E%3Cpath d='M18.5 10.5a1 1 0 1 0-2 0 4.5 4.5 0 0 1-9 0 1 1 0 1 0-2 0 6.5 6.5 0 0 0 5.5 6.42V19H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.08a6.5 6.5 0 0 0 5.5-6.42Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--m); mask: var(--m);
+}
+@keyframes micSway { 50% { transform: rotate(-8deg); } }
+@keyframes micZoom { from { transform: scale(.4); opacity: 0; } }
+@keyframes micBeat { from { transform: scale(1.35); } 30% { transform: none; } }
+@keyframes micFlash { to { opacity: .55; } }
+@keyframes micPulse { 50% { box-shadow: 0 12px 0 #6e0d30, 0 0 0 22px #ff3d7f22, 0 20px 80px #ff3d7fcc; } }
+@keyframes micFall { to { transform: translateY(110vh) rotate(720deg); } }
+
+/* ---------- lobby ---------- */
+.micLists { display: flex; flex-wrap: wrap; gap: 8px; }
+.micLists label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 2px 14px; border: 3px solid var(--line); border-radius: 999px; background: var(--hole); cursor: pointer; }
+.micLists label:has(:checked) { border-color: var(--pink); background: #ff3d7f33; }
+.micLists input { width: 20px; min-height: 20px; accent-color: var(--pink); }
+.micLists small { color: var(--gold); font-weight: 800; }
+.micEdit { margin-top: 12px; }
+.micChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* ---------- word lists ---------- */
+.micEditor[open] { display: flex; flex-direction: column; gap: 10px; width: min(94vw, 46rem); max-width: none; height: min(92vh, 44rem); max-height: none; font-size: var(--t3); }
+.micEditor > * { flex: none; margin: 0; }
+.micEditor h3 { margin: 0; }
+.micTabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.micTabs button { min-height: 44px; padding: 2px 14px; gap: .4em; border-radius: 999px; }
+.micAdd { display: flex; gap: 8px; }
+.micAdd input { flex: 1; }
+.micNote { min-height: 1.6em; color: var(--gold); }
+.micNote:empty { min-height: 0; }
+.micEditor > .micWords { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+.micWord { display: inline-flex; align-items: center; border: 2px solid var(--line); border-radius: 999px; background: var(--hole); }
+.micWord button { min-height: 44px; min-width: 40px; padding: 0 12px; border: 0; background: none; border-radius: 999px; }
+.micWord .micWordText { padding-inline: 16px 4px; cursor: text; }
+.micWord input { width: 11em; border-radius: 999px; }
+.micLink { border-color: transparent; background: none; text-decoration: underline; }
+.micNote .micLink { min-height: 32px; padding: 0 8px; }
+
+/* ---------- big screen: fills the window, nothing scrolls ---------- */
+.host:has(.micGame) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: none; padding-block: 12px; padding-inline: max(16px, 1.5vw); }
+.host:has(.micGame) > header { margin: 0 0 8px; }
+.host:has(.micGame) > main { flex: 1; min-height: 0; }
+.host:has(.micGame) > main > div { height: 100%; }
+.micGame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 24%); gap: 16px; height: 100%; }
+.micStage { --u: min(1cqw, 1.5cqh); container-type: size; position: relative; min-height: 0; }
+.micStage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; text-align: center; }
+.micStage p, .micStage h2 { margin: 0; }
+.micStage.still, .micStage.still * { animation: none; }
+.micRound { font-size: max(18px, calc(var(--u) * 2.4)); font-weight: 800; color: var(--mute); }
+.micWordBig { max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; text-shadow: 0 0 40px #ff3d7f99; animation: micZoom .45s cubic-bezier(.3, 1.5, .5, 1); font-size: max(34px, min(calc(var(--u) * 17), calc(150cqw / var(--n)))); }
+.micWordSmall { max-width: 100%; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; color: var(--mute); font-size: max(24px, calc(var(--u) * 5)); }
+.micCount { font-size: max(60px, calc(var(--u) * 12)); line-height: 1.1; color: var(--gold); animation: micBeat 1s; }
+.micHint { color: var(--mute); font-size: max(16px, calc(var(--u) * 2.4)); line-height: 1.5; }
+.micOpen { display: flex; align-items: center; gap: .4em; color: var(--pink); font-size: max(28px, calc(var(--u) * 5)); font-weight: 800; line-height: 1.4; animation: micFlash .6s infinite alternate; }
+.micBar { width: min(80%, calc(var(--u) * 64)); height: 16px; overflow: hidden; border: 2px solid var(--line); border-radius: 99px; background: var(--hole); }
+.micBar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--gold), var(--pink)); }
+.micWinner { color: var(--gold); font-size: max(56px, calc(var(--u) * 9)); animation: micSway 1s ease-in-out infinite; }
+.micName { max-width: 100%; color: var(--gold); line-height: 1.25; overflow-wrap: anywhere; font-size: max(38px, min(calc(var(--u) * 9), 10cqw)); animation: micZoom .4s cubic-bezier(.3, 1.5, .5, 1); }
+.micSing { font-size: max(21px, calc(var(--u) * 3)); font-weight: 800; line-height: 1.4; }
+.micSecs { min-height: 1.2em; color: var(--gold); font-size: max(28px, calc(var(--u) * 4)); line-height: 1.2; }
+.micVotes { display: flex; gap: 24px; font-size: max(28px, calc(var(--u) * 4)); font-weight: 800; line-height: 1.4; }
+.micVotes div { direction: ltr; padding: .1em .7em; border: 3px solid var(--line); border-radius: 22px; background: var(--card); }
+.micVotes .micYes { color: var(--green); } .micVotes .micNo { color: var(--red); }
+.micPlus { max-width: 100%; color: var(--green); line-height: 1.3; overflow-wrap: anywhere; font-size: max(38px, min(calc(var(--u) * 9), 11cqw)); animation: micZoom .4s cubic-bezier(.3, 1.5, .5, 1); }
+.micCorner { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 1vh; }
+.micCorner button { min-height: 44px; padding: 2px 14px; color: var(--mute); font-size: max(15px, .8rem); }
+.micCorner button[data-sure] { border-color: var(--pink); color: var(--ink); }
+.micStar { font-size: max(38px, calc(var(--u) * 9)); line-height: 1.4; color: transparent; background: linear-gradient(90deg, var(--gold), var(--pink)); -webkit-background-clip: text; background-clip: text; }
+.micPodium { display: flex; align-items: flex-end; justify-content: center; gap: 2cqw; width: 100%; margin-bottom: 2cqh; }
+.micPodium div { display: flex; flex-direction: column; align-items: center; width: min(30%, calc(var(--u) * 20)); }
+.micPodium b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(17px, calc(var(--u) * 3)); }
+.micPodium span { width: 100%; padding-top: 6px; border-radius: 18px 18px 0 0; color: #3a2600; font-size: max(28px, calc(var(--u) * 5)); line-height: 1.3; }
+.micPodium .p1 span { height: 38cqh; background: linear-gradient(#ffe08a, var(--gold)); }
+.micPodium .p2 span { height: 27cqh; background: linear-gradient(#eeeeee, #aaaabb); }
+.micPodium .p3 span { height: 18cqh; background: linear-gradient(#f0b080, #c9804f); }
+
+.micBoard { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding: 12px; border-radius: 20px; background: #0e0718aa; }
+.micBoard h3 { margin: 0; color: var(--mute); font-size: var(--t3); }
+.micRow { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 2px 12px; border-radius: 14px; background: var(--card); font-size: var(--t4); font-weight: 800; }
+.micRow.micFirst { background: linear-gradient(90deg, #ffc94d44, var(--card)); }
+.micRow.out { opacity: .5; }
+.micRow.off { opacity: .35; }
+.micPlace { color: var(--mute); }
+.micWho { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.micRow b { min-width: 1.3em; text-align: center; color: var(--gold); font-size: var(--t5); }
+.micFix { display: flex; gap: 4px; opacity: 0; width: 0; overflow: hidden; }
+.micRow:hover .micFix, .micFix:focus-within { opacity: 1; width: auto; overflow: visible; }
+.micFix button { width: 34px; min-height: 34px; padding: 0; border-width: 2px; border-radius: 8px; }
+@media (max-width: 759px) {
+  .micGame { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+  .micBoard { flex-direction: row; padding: 8px; }
+  .micBoard h3 { display: none; }
+  .micRow { flex: none; max-width: 60%; }
+}
+.micConfetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.micConfetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: micFall linear forwards; }
+
+/* ---------- phone: fills the screen, the button under the thumb ---------- */
+.wrap:has(.micPhone) { height: 100vh; height: 100dvh; padding-block: 10px max(22px, env(safe-area-inset-bottom)); }
+.phone:has(.micPhone) { display: flex; flex-direction: column; height: 100%; }
+.phone:has(.micPhone) > header { margin: 0; }
+.phone:has(.micPhone) > header button { min-height: 44px; padding: 2px 14px; }
+.phone:has(.micPhone) > .banner { margin: 8px 0 0; }
+.phone:has(.micPhone) > main { flex: 1; min-height: 0; }
+.micPhone { container-type: size; display: flex; flex-direction: column; align-items: center; height: 100%; text-align: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.micPhone p { margin: 0; }
+.micPoints { padding: 2px 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); color: var(--gold); font-weight: 800; }
+.micText { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 0; }
+.micPhoneWord { max-width: 100%; line-height: 1.25; overflow-wrap: anywhere; font-size: clamp(22px, calc(140cqw / var(--n)), 60px); }
+.micSay { font-size: var(--t5); line-height: 1.45; overflow-wrap: anywhere; }
+.micSay.gold { color: var(--gold); }
+.micSay.green { color: var(--green); font-size: var(--t7); }
+.micSmall { color: var(--mute); font-size: var(--t3); }
+.micBuzz {
+  flex: none; flex-direction: column; gap: 2px; width: min(74cqw, 52cqh); aspect-ratio: 1; margin-bottom: 14px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--ink); font-size: var(--t5); line-height: 1.3; touch-action: none; transition: transform .05s;
+  background: radial-gradient(circle at 35% 30%, #5b4a7a, #3a2a5c 50%, #24163d); box-shadow: 0 12px 0 #140b24;
+}
+.micBuzz .micIcon { font-size: min(22cqw, 16cqh); }
+.micBuzz span { max-width: 78%; }
+.micBuzz.idle { color: var(--mute); }
+.micBuzz.live { background: radial-gradient(circle at 35% 30%, #ff7aa6, #e8326f 45%, #9e1446); box-shadow: 0 12px 0 #6e0d30, 0 20px 60px #ff3d7f88; animation: micPulse .7s infinite; }
+.micBuzz.frozen { color: #06202c; background: radial-gradient(circle at 35% 30%, #a8e6ff, #6cc6ec 55%, #3d94bb); box-shadow: 0 12px 0 #0e3a4e; }
+.micBuzz.won { color: #3a2600; background: radial-gradient(circle at 35% 30%, #fff0b8, var(--gold) 55%, #d39a1c); box-shadow: 0 12px 0 #6e4d00, 0 0 80px #ffc94d; animation: micSway 1s ease-in-out infinite; }
+.micBuzz.pressed, .micBuzz.live:active { transform: translateY(8px) scale(.97); animation: none; }
+.micVoteRow { display: flex; gap: 14px; width: 100%; max-width: 420px; margin-bottom: 14px; }
+.micVote { flex: 1; flex-direction: column; aspect-ratio: 1; max-height: 46cqh; border-radius: 28px; font-size: min(17cqw, 13cqh); line-height: 1.3; touch-action: none; }
+.micVote span { font-size: var(--t5); }
+.micVote.micYes[aria-pressed="true"] { border-color: var(--green); background: #3ddc9744; }
+.micVote.micNo[aria-pressed="true"] { border-color: var(--red); background: #ff5a5a44; }
+
+/* titles, like h1 to h3 */
+.micWordBig, .micCount, .micWinner, .micName, .micSecs, .micPlus, .micStar, .micPodium span, .micPhoneWord, .micSay { font-family: var(--display); font-weight: 400; }

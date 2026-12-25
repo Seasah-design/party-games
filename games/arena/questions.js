@@ -1,12 +1,10 @@
 // الساحة - reads the question files in games/arena/questions/ (see the README there).
 //
-//   categories.csv  file,name,icon
-//   <file>.csv      id,type,clue,image,answer,alternatives,difficulty,wrong
+//   categories.csv  file,name,icon,ask
+//   <file>.csv      id,type,clue,image,answer,alternatives,difficulty,wrong,why
 //
-// type is text, list (named in turn), image, or a creative duel: write, act or draw (only a clue); alternatives are separated by |; image is a file in questions/images/.
-
-/** The creative duels: made by the players, decided by a vote. */
-export const SHOWS = ["write", "act", "draw"];
+// type is text or image; alternatives and wrong answers are separated by |; image is a file in questions/images/.
+// ask is a short line above every clue of the category ("what is the capital of…"); why explains the answer.
 
 export const FOLDER = new URL("./questions/", import.meta.url);
 
@@ -52,7 +50,7 @@ export async function loadBank() {
   const cats = {};
   let list = [];
   try { list = await read("categories.csv"); } catch (e) { problems.push(String(e.message)); }
-  await Promise.all(list.map(async ({ file, name, icon }) => {
+  await Promise.all(list.map(async ({ file, name, icon, ask }) => {
     if (!file || !name || !/^[\w.-]+\.csv$/i.test(file)) { problems.push(`categories.csv: ${file || "?"}`); return; }
     let rows;
     try { rows = await read(file); } catch (e) { problems.push(String(e.message)); return; }
@@ -61,23 +59,22 @@ export async function loadBank() {
     rows.forEach((r, i) => {
       const type = (r.type || "text").toLowerCase();
       const image = type === "image" && /^[\w.-]+\.(png|jpe?g|webp|gif|svg)$/i.test(r.image) ? r.image : "";
-      const show = SHOWS.includes(type);
-      const ok = (r.answer || show) && (show || type === "text" || type === "list" ? r.clue : image) && !seen.has(r.id || i);
+      const ok = r.answer && (type === "text" ? r.clue : image) && !seen.has(r.id || i);
       if (!ok) { problems.push(`${file}: ${i + 2}`); return; } // the line number in the file
       seen.add(r.id || i);
       items.push({
         id: r.id || String(i), type, clue: r.clue, image, answer: r.answer,
         alts: (r.alternatives || "").split("|").map((a) => a.trim()).filter(Boolean),
         wrong: (r.wrong || "").split("|").map((a) => a.trim()).filter(Boolean),
-        level: Number(r.difficulty) || 1,
+        level: Number(r.difficulty) || 1, why: r.why || "",
       });
     });
-    // Creative duels are played in their own way, so such a category has nothing else.
-    if (items.some((it) => it.type !== items[0].type && (SHOWS.includes(it.type) || SHOWS.includes(items[0].type)))) { problems.push(file); return; }
-    if (items.length) cats[file] = { key: file, name, icon: icon || "❓", items };
+    if (items.length) cats[file] = { key: file, name, icon: icon || "❓", ask: ask || "", items };
     else problems.push(`${file}: 0`);
   }));
-  return { cats, problems };
+  // In the order of categories.csv, not in the order the files arrived.
+  const sorted = list.map((c) => c.file).filter((f) => cats[f]);
+  return { cats: Object.fromEntries(sorted.map((f) => [f, cats[f]])), problems };
 }
 
 /** The address of an image clue. */
