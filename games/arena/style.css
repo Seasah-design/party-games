@@ -141,28 +141,21 @@
 .arFourBig { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1); }
 .arFourBig > div { display: flex; gap: .6em; align-items: center; min-height: calc(var(--u) * 6.4); padding: .2em .8em; border: 3px solid var(--line); border-radius: calc(var(--u) * 1.4); background: var(--card); font-size: calc(var(--u) * 2.7); font-weight: 800; line-height: 1.25; }
 .arFourBig b { display: grid; place-items: center; flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--sand); color: var(--on-accent); }
-.arFourBig .ok { border-color: var(--green); background: var(--green); color: #052; }
-.arFourBig .no { opacity: .4; }
 .arPeople { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; justify-content: center; min-height: 2em; font-size: calc(var(--u) * 1.8); }
 .arPeople > span:first-child { color: var(--mute); font-weight: 800; }
 .arWhy { display: grid; gap: calc(var(--u) * .8); }
 .arWhy p { padding: .5em 1em; border-radius: calc(var(--u) * 1.2); background: #0005; font-size: calc(var(--u) * 2.5); line-height: 1.45; text-align: center; animation: arPop .3s; }
 
-.arFourBig .arTag { flex: none; font-size: .75em; }
-.arFourBig .no:has(.arTag) { opacity: 1; border-color: var(--red); }
-.arFighter.ok { background: var(--green); color: #052; }
-.arFighter.no { background: var(--red); color: #fff; }
-.arFighter.ok .arPips i, .arFighter.no .arPips i { border-color: #fff8; }
+.arFourBig .no { opacity: .85; }
+.arFourBig .ok { border-color: var(--green); background: color-mix(in srgb, var(--green) 18%, var(--card)); color: inherit; }
+.arFourBig .ok b { background: var(--green); color: #052; }
 
-/* who of the two was right: big, for a moment */
-.arQuestion { position: relative; }
-.arVerdict { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2); pointer-events: none; animation: arVerdict 3.2s var(--at) both; }
-.arVerdict div { display: grid; align-content: center; justify-items: center; gap: calc(var(--u) * 1); min-width: 0; padding: calc(var(--u) * 2); border-radius: calc(var(--u) * 2.5); background: var(--red); color: #fff; font: calc(var(--u) * 5) / 1.2 var(--display); }
-.arVerdict .ok { background: var(--green); color: #052; }
-.arVerdict .none { background: #59607f; }
-.arVerdict bdi { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arVerdict b { font: 800 calc(var(--u) * 13) / 1 sans-serif; }
-@keyframes arVerdict { 0% { opacity: 0; transform: scale(.85); } 8%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; visibility: hidden; } }
+/* who chose what: the two duelists in their colour, the others as small names */
+.arVotes { display: flex; flex-wrap: wrap; gap: .3em .7em; align-items: center; justify-content: flex-end; margin-inline-start: auto; font-size: .72em; line-height: 1.3; }
+.arVotes span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mute); font-weight: 600; }
+.arVotes span::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-inline-end: .35em; border-radius: 50%; background: var(--c); }
+.arVotes .main { padding: .1em .7em; border: 2px solid var(--c); border-radius: .5em; color: inherit; font-size: 1.25em; font-weight: 800; }
+.arVotes .main::before { content: none; }
 
 /* ---------- phone ---------- */
 .arPhone { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 150px); }
@@ -198,11 +191,13 @@
 .arAnswers button b { display: grid; place-items: center; flex: none; width: 1.9em; height: 1.9em; border-radius: 50%; background: #0005; }
 .arAnswers button:disabled:not(.sel) { opacity: .45; }
 .arAnswers button.sel { opacity: 1; }
-.arScore { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.arScore div { display: flex; align-items: center; justify-content: center; gap: .5em; min-width: 0; padding: 8px; border-radius: 12px; background: var(--red); color: #fff; font-weight: 800; font-size: var(--t4); }
-.arScore .ok { background: var(--green); color: #052; }
-.arScore .none { background: var(--card); color: var(--mute); }
-.arScore bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arResult { display: grid; gap: 6px; }
+.arResult > div { display: flex; flex-wrap: wrap; gap: 4px .6em; align-items: center; padding: 6px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 800; line-height: 1.3; text-align: start; }
+.arResult > div > span { flex: 0 1 auto; }
+.arResult > div > b { color: var(--mute); }
+.arResult .ok { border-color: var(--green); }
+.arResult .ok > b { color: var(--green); }
+.arResult .arVotes { font-size: .8em; }
 .arBody .arRight { color: var(--green); }
 
 @media (prefers-reduced-motion: reduce) {

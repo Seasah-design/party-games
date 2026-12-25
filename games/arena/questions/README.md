@@ -16,12 +16,12 @@ Each category is one CSV file in this folder, saved as **UTF-8**. The game reads
    |---|---|
    | `id` | any short text, unique in the file (`ani01`); don't reuse one, the game remembers which were asked |
    | `type` | `text` or `image` |
-   | `clue` | the question (for `text`) |
+   | `clue` | the question; for `image` optional, shown above the picture instead of the category's line |
    | `image` | for `image`: a file name in `images/`, e.g. `lion.jpg` (png, jpg, webp, gif or svg) |
    | `answer` | the right answer |
    | `alternatives` | other right answers, separated by `\|`, so that they are never offered as wrong ones |
    | `difficulty` | 1 (easy), 2 or 3. A duel asks one of each, in that order |
-   | `wrong` | three wrong answers, separated by `\|`. Left empty, the game takes answers of other questions in the file, so all answers there must be of one kind (all cities, all animals) |
+   | `wrong` | three wrong answers, separated by `\|`: something a clever person could believe, of the same kind and length as the right one, and surely false. Left empty, the game takes answers of other questions in the file |
    | `why` | optional: one or two short sentences that explain the answer, shown after the question |
 
    A field with a comma in it goes in double quotes: `"Paris, France"`. A double quote inside is written twice: `""`.

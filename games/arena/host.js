@@ -23,8 +23,8 @@ const VERSION = 5; // of the saved state
 const MAX = 10, PICKS = 3, QUESTIONS = 3, EXTRA = 3, CHOICES = 4;
 const SETTINGS = "arena-set", SEEN = "arena-seen";
 const COLORS = ["#ffb703", "#2ec4b6", "#ff5d8f", "#5aa9ff", "#a77dff", "#ff8c42", "#8ed34f", "#ff4d4d", "#4de1ff", "#f2e85c"];
-const PACES = { calm: 45, slow: 90, quick: 25 }; // seconds for a question
-const LEVELS = { mix: [1, 2, 3, 3], easy: [1, 1, 2, 2], hard: [2, 3, 3, 3] }; // of the 1st, 2nd, 3rd and deciding question
+const PACES = { calm: 25, slow: 45, quick: 15 }; // seconds for a question
+const LEVELS = { mix: [2, 2, 3, 3], easy: [1, 1, 2, 2], hard: [2, 3, 3, 3] }; // of the 1st, 2nd, 3rd and deciding question
 const TURNS = ["auto", "1", "2", "3", "all"]; // turns to attack for everyone; auto: by the number of players; all: until one player owns the whole board
 /** Two or three people get three turns each, a big group one: about 15 to 20 minutes. */
 const turnsFor = (n) => (n <= 3 ? 3 : n <= 6 ? 2 : 1);
@@ -305,13 +305,13 @@ const game = {
     }
     if (dueling()) {
       v.role = id === st.challenger ? "attack" : id === st.defender ? "defend" : "crowd";
-      v.two = duelists().map((p) => ({ name: nameOf(p), c: st.colors[p], res: phase === "show" ? resultOf(p) : "" }));
+      v.two = duelists().map((p) => ({ name: nameOf(p), c: st.colors[p], }));
       v.cat = face(st.tiles[st.tile].cat);
     }
     if (q && ["ask", "try", "show"].includes(phase)) {
       const it = itemOf(q);
-      v.q = { s: q.s, n: q.n, trial: q.trial, ask: bank.cats[q.cat].ask, clue: it.clue, img: it.image ? imageUrl(it.image) : "", c: q.c, mine: id in q.ans ? q.ans[id] : -1 };
-      if (phase === "show") Object.assign(v.q, { ok: q.ok, why: it.why });
+      v.q = { s: q.s, n: q.n, trial: q.trial, ask: it.image && it.clue ? "" : bank.cats[q.cat].ask, clue: it.clue, img: it.image ? imageUrl(it.image) : "", c: q.c, mine: id in q.ans ? q.ans[id] : -1 };
+      if (phase === "show") Object.assign(v.q, { ok: q.ok, why: it.why, votes: q.c.map((_, i) => voters(i)) });
     }
     if (phase === "recap") {
       const { got } = st.result;
@@ -378,7 +378,6 @@ const bestMind = () => [...st.order].sort((a, b) => (st.right[b] || 0) - (st.rig
 
 let ui = null; // {root, stage, clock, pauseButton, say, key}
 
-const tag = (id) => el("span.arTag", { style: `--c:${st.colors[id]}` }, el("bdi", nameOf(id)));
 const catBadge = (k) => el("span.arCat", face(k).icon, " ", face(k).name);
 
 /**
@@ -423,18 +422,16 @@ function showShares() {
   });
 }
 
-/** How someone did in the question that is just over: ok, no, or none for no answer. */
-const resultOf = (id) => (st.q.ans[id] === st.q.ok ? "ok" : id in st.q.ans ? "no" : "none");
-
-/** Over the question for three seconds: which of the two duelists was right. A redraw doesn't start it again. */
-const verdict = () => el("div.arVerdict", { style: `--at:${st.at - now()}ms` }, duelists().map((id) => {
-  const res = resultOf(id);
-  return el(`div.${res}`, el("bdi", nameOf(id)), el("b", res === "ok" ? "✓" : "✗"), el("span", S.results[res]));
-}));
+/** Who chose this answer: the two duelists stand out, the others are small. */
+const voters = (i) => {
+  const all = st.order.filter((id) => st.q.ans[id] === i), fight = st.q.trial ? [] : duelists();
+  return [...all.filter((id) => fight.includes(id)), ...all.filter((id) => !fight.includes(id))]
+    .map((id) => ({ name: nameOf(id), c: st.colors[id], main: fight.includes(id) }));
+};
 
 /** The two duelists, each with a mark for every question. */
 const versus = () => el("div.arVs", duelists().map((id, i) => [i ? el("b", "⚔️") : null,
-  el(`div.arFighter${st.phase === "show" ? "." + resultOf(id) : ""}`, { style: `--c:${st.colors[id]}` }, el("bdi", nameOf(id)),
+  el("div.arFighter", { style: `--c:${st.colors[id]}` }, el("bdi", nameOf(id)),
     el("span.arPips", Array.from({ length: Math.max(QUESTIONS, st.score[id].length) }, (_, n) => {
       const was = st.score[id][n];
       return el(`i${was === undefined ? "" : was ? ".ok" : ".no"}`, was === undefined ? "" : was ? "✓" : "✗");
@@ -444,18 +441,17 @@ function questionView() {
   const { q } = st, it = itemOf(q), shown = st.phase === "show", { ask: line } = bank.cats[q.cat];
   const size = [...it.clue].length;
   const clue = it.image ? el("div.arClue.img", el("img", { src: imageUrl(it.image), alt: "" }))
-    : el(`div.arClue${size <= 14 ? ".short" : size > 60 ? ".tiny" : size > 32 ? ".long" : ""}`, { dir: "auto" }, it.clue);
-  const got = st.order.filter((id) => q.ans[id] === q.ok), fight = shown && !q.trial;
+    : el(`div.arClue${size <= 14 ? ".short" : size > 60 ? ".tiny" : size > 32 ? ".long" : ""}`, { dir: "auto" }, it.clue), top = it.image && it.clue ? it.clue : line;
+  const silent = st.order.filter((id) => !(id in q.ans));
   ui.people = el("div.arPeople");
   return el(`div.arQuestion${shown ? ".shown" : ""}${it.image ? ".pic" : ""}`,
     el("div.arQTop", q.trial ? el("div.arTrial", el("b", S.tryTitle), " ", S.tryText) : versus(),
       el("div.arQInfo", catBadge(q.cat), !q.trial && el("b", S.question(q.n)))),
-    el("div.arQBody", line && el("p.arLine", line), clue),
+    el("div.arQBody", top && el("p.arLine", top), clue),
     el("div.arFourBig", q.c.map((text, i) => el(`div${shown ? (i === q.ok ? ".ok" : ".no") : ""}`, el("b", shown && i === q.ok ? "✓" : S.letters[i]), el("span", { dir: "auto" }, text),
-      fight && duelists().filter((id) => q.ans[id] === i).map(tag)))),
-    fight && verdict(),
+      shown && el("div.arVotes", voters(i).map((p) => el(`span${p.main ? ".main" : ""}`, { style: `--c:${p.c}` }, el("bdi", p.name))))))),
     shown ? el("div.arWhy", it.why && el("p", "💡 ", it.why),
-      el("div.arPeople", got.length ? [el("span", S.gotIt), got.map(tag)] : el("span", S.noneRight))) : ui.people);
+      silent.length > 0 && el("div.arPeople", el("span", S.silent), silent.map((id) => el("span", el("bdi", nameOf(id)))))) : ui.people);
 }
 
 /** Who has answered (or chosen), brought up to date without drawing the question again. */
