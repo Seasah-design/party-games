@@ -64,7 +64,7 @@ label { font-weight: 800; }
 
 .wrap {
   max-width: 1100px; margin: 0 auto;
-  padding: calc(16px + var(--top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
+  padding: calc(16px + var(--top) + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
 }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .actions { margin-top: 1rem; }
@@ -116,7 +116,7 @@ button.gameCard:hover { transform: translateY(-4px); }
 
 /* ---------- big screen: everything scales with the window ---------- */
 .host { max-width: 66rem; padding-inline: 3vw; padding-bottom: 20px; }
-@media (min-width: 900px) { html:has(.host) { font-size: clamp(18px, 1.55vw, 40px); } }
+@media (min-width: 900px) { html:has(.host) { font-size: clamp(18px, min(1.55vw, 2.76vh), 40px); } }
 .lobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; }
 .lobby.choosing { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 .lobby .games { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 12px; }
@@ -149,6 +149,13 @@ button.gameCard:hover { transform: translateY(-4px); }
   .lobby.choosing .games:has(> :nth-child(9)) .gameCard .art { width: 2.1rem; }
   .lobby.choosing .games:has(> :nth-child(9)) .gameCard > .cardTitle { grid-row: 2; }
 }
+/* How many players will join. */
+.auto + .actions { margin: 0 0 1rem; }
+.numbers { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.numbers button { min-height: 44px; padding: 0; font-size: var(--t4); }
+.auto .note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.auto.soon .note { color: var(--ink); font-size: var(--t4); font-weight: 800; }
+@media (max-width: 899px) { .numbers { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); } }
 @media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
 .address { font-size: var(--t6); font-weight: 800; margin: 0 0 .6rem; overflow-wrap: anywhere; }
 .code {
@@ -216,3 +223,66 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- the leader's phone controls the big screen: engine/remote.js and lead.js ---------- */
+/* On the big screen what can be pressed disappears, except what shows something (names, cards, the chosen settings) or has to stay. */
+.led .host :is(button, a.button):not([data-tv], [data-tv] *, .chip, .gameCard, .swatch, [aria-pressed]),
+.led body > dialog:not([data-tv]) button, .led body > dialog.ask, .led .host form, .led .host .chip .x { display: none; }
+.led body > dialog.ask::backdrop { display: none; }
+.led .host select { appearance: none; }
+.leadLine { font-size: var(--t4); font-weight: 800; margin: 0 0 .6rem; }
+.gameCard.at { outline: 5px solid #fff; outline-offset: 2px; }
+.led .host .auto :is(h3, .numbers) { display: none; } /* the line below them says how many are here */
+.peek { display: flex; gap: 14px; align-items: center; padding: 8px 14px; }
+.peek .art { flex: none; width: 4.2rem; }
+.peek h3 { margin: 0; }
+.peek small { font: 600 var(--t2) Cairo, Tahoma, sans-serif; color: var(--mute); }
+.peek + .games { margin-top: 6px; }
+.host .peek ~ .elsewhere { margin: 2px 0 0; }
+.peek:not([hidden]) + .games .note { display: none; } /* the panel says it */
+.peek p { font-size: var(--t2); line-height: 1.5; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } /* all of it is there once the game is chosen */
+/* With a leader and in full screen there are no buttons at the top, so the games can use the space beside the title. */
+@media (min-width: 900px) { .led .host:not(:has(.full:not([hidden]))) .lobby.choosing > section:last-child { margin-top: -3.4rem; } }
+.elsewhere a { color: inherit; }
+.full { margin-inline-start: auto; }
+.phone .full { margin: 0; min-width: 48px; padding-inline: 0; }
+.phone > .top h2 { flex: 1; }
+body:has(> .firstPress) .full { display: none; } /* the same thing twice */
+.badge:not([hidden]) + .full { margin-inline-start: 0; }
+.firstPress {
+  position: fixed; top: 12px; left: 50%; translate: -50%; z-index: 40; padding: 6px 18px; white-space: nowrap;
+  background: var(--accent); color: var(--on-accent); font-weight: 800; border-radius: 999px;
+}
+.phoneFrame { position: fixed; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+/* On the phone. */
+.leadGames {
+  display: flex; gap: 12px; margin: 0 -16px; padding: 6px 10% 14px; overflow-x: auto;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+}
+.leadGames .gameCard { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.leadGames .art { max-width: 6.5rem; }
+.leadGames .go { width: 100%; margin-top: 10px; font-size: var(--t4); }
+.leadTop { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+.leadTop .art { width: 4rem; }
+.leadItems { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.leadItems > :is(h3, .note, .err, .field) { flex: 1 0 100%; margin: 0; }
+.leadItems > h3 { margin-top: 10px; }
+.leadItems button { min-width: 48px; padding-inline: 14px; }
+.leadCheck { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px; border: 3px solid var(--line); border-radius: 12px; }
+.leadCheck input { width: 22px; min-height: 22px; margin: 0; }
+.leadText { flex: 1 1 9rem; width: auto; }
+.leadGap { flex: 0 0 100%; }
+.leadStart {
+  position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; margin-top: 12px;
+  padding: 14px 0 max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 25%);
+}
+.leadBar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.leadBar .leadGap, .leadStart .leadGap { display: none; }
+.leadMain { font-size: var(--t5); }
+.leadSheet, .leadBox { width: min(26rem, calc(100vw - 24px)); font-size: var(--t3); }
+.leadSheet { max-height: 88dvh; }
+.leadSheet > h3 { margin-top: 18px; }
+.leadPeople > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 2px solid var(--line); }
+.leadPeople bdi { flex: 1; overflow-wrap: anywhere; }
+.leadPeople .off bdi { opacity: .5; }
+.leadPeople button { min-height: 44px; padding: 2px 10px; font-size: var(--t2); }

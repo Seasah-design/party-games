@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
-  <circle cx="150" cy="150" r="148" fill="#0b3a42"/>
-  <circle cx="150" cy="150" r="118" fill="#10181c"/>
-  <g fill="none" stroke="#33454c" stroke-width="3"><circle cx="150" cy="150" r="102"/><circle cx="150" cy="150" r="86"/><circle cx="150" cy="150" r="70"/></g>
-  <circle cx="150" cy="150" r="50" fill="#ff6f59"/>
-  <path d="M150 150V32A118 118 0 0 1 209 48Z" fill="#ffd23f" opacity=".85"/>
-  <text x="150" y="173" font-size="66" font-weight="800" text-anchor="middle" fill="#10181c" font-family="Cairo, Tahoma, sans-serif">1</text>
-</svg>

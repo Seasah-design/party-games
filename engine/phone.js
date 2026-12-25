@@ -1,8 +1,10 @@
 // The phone: join form, connection status, and showing the running game's view.
 import S from "../strings.js";
+import { fullButton } from "./full.js";
+import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
 import { art, findGame, setTheme } from "./theme.js";
-import { cleanName, el, keepAwake, session, store } from "./ui.js";
+import { cleanName, el, keepAwake, session, store, testNet } from "./ui.js";
 
 // A secret that identifies this phone, so it can come back as the same player.
 function myKey() {
@@ -44,7 +46,7 @@ export function runPhone(app) {
       play(c, n, false);
     };
     app.replaceChildren(el("div.phone",
-      el("header.top", el("h2", S.join.title), el("a.button", { href: "./" }, S.common.back)),
+      el("header.top", el("h2", S.join.title), el("a.button", { href: "index.html#menu" }, S.common.back)),
       el("form", { onsubmit, noValidate: true },
         el("label", { htmlFor: "code" }, S.join.code), codeInput,
         el("label", { htmlFor: "name" }, S.join.name), nameInput,
@@ -55,13 +57,15 @@ export function runPhone(app) {
   function play(code, name, resume) {
     let ahead = 0; // how far the host's clock is ahead of this one
     let view = null;
+    let leads = false; // this phone controls the big screen
+    const lead = leadControls((m) => net.send({ ...m, t: "l" }));
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);
     const body = el("main", message(S.play.connecting, ""));
     app.replaceChildren(el("div.phone",
-      el("header.top", title, el("button", { onclick: () => net.leave() }, S.common.exit)),
-      banner, body));
+      el("header.top", title, lead.button, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
+      banner, lead.bar, body));
 
     const net = joinRoom(code, {
       key, name, resume,
@@ -76,9 +80,15 @@ export function runPhone(app) {
           title.replaceChildren(el("bdi", msg.name));
           if (Number.isFinite(msg.now)) ahead = msg.now - Date.now();
         }
+        if (msg.t === "lead") {
+          const before = leads;
+          leads = lead.show(msg);
+          if (leads !== before && view && !view.g) draw();
+        }
         if (msg.t === "view") { view = msg; draw(); }
       },
       onEnd(reason) {
+        lead.close();
         store.set("party-active", null, session());
         store.set("party-room", null);
         form(reason === "leave" ? "" : S.errors[reason] || S.errors.network, reason === "notfound" ? "" : code);
@@ -89,9 +99,10 @@ export function runPhone(app) {
       const turn = ++drawn;
       const entry = findGame(view.g || view.pick);
       setTheme(entry);
+      if (!view.g && leads && !view.wait) { if (lead.lobby.parentNode !== body) body.replaceChildren(lead.lobby); return; }
       if (!view.g) {
         const [heading, text] = view.wait ? [S.play.waitTitle, S.play.waitText]
-          : [S.play.joinedTitle, entry ? S.play.joinedText : S.play.choosing];
+          : [S.play.joinedTitle, entry ? (view.need ? S.play.joinedAuto(view.here, view.need) : S.play.joinedText) : S.play.choosing];
         body.replaceChildren(entry ? waiting(entry, heading, text) : message(heading, text));
         return;
       }

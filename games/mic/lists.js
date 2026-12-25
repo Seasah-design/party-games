@@ -150,7 +150,7 @@ export function openEditor(onClose) {
     draw([added > 0 && S.added(added), known.length > 0 && S.known(known)].filter(Boolean).join(" "));
     input.focus();
   };
-  const box = el("dialog.micEditor", { onclose: () => { box.remove(); onClose(); }, onkeydown: (e) => {
+  const box = el("dialog.micEditor", { "data-tv": true, onclose: () => { box.remove(); onClose(); }, onkeydown: (e) => {
     if (e.key === "Escape" && e.target.tagName === "INPUT" && e.target.value) { e.preventDefault(); e.target.value = ""; query = search.value.trim(); filter(); }
   } },
   el("header.top", el("h3", S.title), el("button.go", { onclick: () => box.close() }, S.done)),

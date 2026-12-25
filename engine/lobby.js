@@ -3,16 +3,22 @@
 import S from "../strings.js";
 import games from "../games/index.js";
 import { createRoom } from "./net.js";
+import { firstPress, fullButton, phoneFrame } from "./full.js";
 import { qrCode } from "./qr.js";
+import * as remote from "./remote.js";
 import { art, cardFace, findGame, setTheme } from "./theme.js";
-import { ask, cleanName, el, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
+import { ask, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
+const AUTO_SECONDS = 5; // between the last player joining and the start
 const MAX_RECORDS = 60; // including people who left in the middle of a round
 const SAVED = "party-host";   // in this tab only, for when the page is refreshed
+const LEAD_WAIT = 20000;      // a leader who is offline (noticed after some 10 seconds) has this long to come back
 const KEY_RE = /^[a-z0-9]{16,40}$/;
 
 export async function runHost(app) {
+  if (phoneFrame()) return;
+  const page = framed ? window.parent : window; // for leaving, and to know whether it was refreshed
   // `id` is public: other phones see it in the voting list. `key` is the secret
   // that lets a phone come back as the same player, so it never leaves the host.
   const players = new Map(); // id -> {id, key, typed, name, online, left}
@@ -23,6 +29,13 @@ export async function runHost(app) {
   let game = null;        // and its module, once loaded
   let round = null;       // Set of player ids while a game is running
   let leaving = false;
+  let expected = null;    // how many players the host is waiting for; then the game starts by itself
+  let counting = null;    // the countdown to that start
+  let leader = null;      // the player whose phone controls this screen: the first to join
+  let leadTimer = 0;
+  let lastLead = "";      // JSON of the controls we sent to the leader
+  let leadSoon = 0;
+  let looking = null;     // the game the leader is looking at in the menu
 
   const present = () => [...players.values()].filter((p) => !p.left);
   const online = () => present().filter((p) => p.online);
@@ -34,17 +47,20 @@ export async function runHost(app) {
   const brokerLine = el("p.err", { role: "status" });
   const body = el("main", el("p.stage", S.host.creating));
   app.replaceChildren(
-    el("header.top", title, badge, el("button", { onclick: exit }, S.common.exit)),
+    el("header.top", title, badge, !testNet && fullButton(S.common.full, true), el("button.exit", { onclick: exit }, S.common.exit)),
     body, errorLine, brokerLine,
   );
   const showError = (text) => { errorLine.textContent = text || ""; };
 
   async function exit() {
     if (present().length && !(await ask(S.host.confirmExit))) return;
+    closeRoom();
+  }
+  function closeRoom() {
     leaving = true;
     store.set(SAVED, null, session());
     if (room) room.close();
-    setTimeout(() => { location.href = "./"; }, room ? 450 : 0);
+    setTimeout(() => { page.location.href = framed ? "index.html#menu" : "./"; }, room ? 450 : 0);
   }
   window.addEventListener("beforeunload", (e) => {
     if (!leaving && !testNet && present().length) { e.preventDefault(); e.returnValue = ""; }
@@ -59,7 +75,7 @@ export async function runHost(app) {
     if (leaving || testNet) return;
     const running = round && game.save;
     const data = {
-      code: room.code, nextId, game: entry && entry.id,
+      code: room.code, nextId, leader, game: entry && entry.id,
       players: present().map(({ id, key, typed, name }) => ({ id, key, typed, name })),
       round: running ? [...round] : null, state: running ? game.save() : null,
     };
@@ -67,11 +83,12 @@ export async function runHost(app) {
     if (json !== savedJson) { savedJson = json; store.set(SAVED, data, session()); }
   }
   function loadSaved() {
-    const [visit] = performance.getEntriesByType("navigation");
+    const [visit] = page.performance.getEntriesByType("navigation");
     const data = visit && visit.type !== "navigate" && !testNet ? store.get(SAVED, session()) : null;
     if (!data || !Array.isArray(data.players)) return null;
     for (const p of data.players) players.set(p.id, { ...p, online: false, left: false });
     nextId = data.nextId;
+    if (players.has(data.leader)) { leader = data.leader; checkLeader(); }
     return data;
   }
 
@@ -109,6 +126,7 @@ export async function runHost(app) {
     if (!p) return;
     p.online = isOnline;
     if (isOnline) lastView.delete(id); // a new connection needs its view again
+    checkLeader(id);
     if (isOnline && round && !round.has(id) && game.onJoin) { // some games let people in halfway
       game.onJoin({ id, name: p.name });
       round.add(id);
@@ -125,14 +143,75 @@ export async function runHost(app) {
     if (!round || !round.has(id)) players.delete(id);
     lastView.delete(id);
     room.drop(id, msg);
+    checkLeader();
     refresh();
   }
 
   function onMessage(id, msg) {
     if (msg.t === "leave") { remove(id); return; }
+    if (msg.t === "l") { if (id === leader) onLead(msg); return; }
     if (msg.t !== "g" || !round || !round.has(id)) return;
     if (!msg.m || typeof msg.m !== "object" || Array.isArray(msg.m)) return;
     if (game.onMessage(id, msg.m) !== false) refresh(); // false: nothing changed
+  }
+
+  // ---------- the leader ----------
+  // The first to join leads: their phone gets the buttons of this screen, see remote.js.
+  // Whoever leaves, or stays away too long, passes it on to the next who joined.
+  function checkLeader(changed) {
+    const now = players.get(leader);
+    if (now && now.online) {
+      clearTimeout(leadTimer);
+      leadTimer = 0;
+      if (changed === leader) lastLead = ""; // a new connection needs the controls again
+    } else if (now && !now.left) {
+      if (!leadTimer) leadTimer = setTimeout(() => { leadTimer = 0; setLeader(online()[0]); refresh(); }, LEAD_WAIT);
+    } else setLeader(online()[0]);
+    document.documentElement.classList.toggle("led", !!leader);
+  }
+
+  function setLeader(p) {
+    const id = p ? p.id : null;
+    clearTimeout(leadTimer);
+    leadTimer = 0;
+    if (id !== leader) {
+      if (room && leader) room.send(leader, { t: "lead", on: false });
+      leader = id;
+      lastLead = "";
+      looking = null;
+      drawLooking();
+    }
+    document.documentElement.classList.toggle("led", !!leader);
+  }
+
+  /** Sends the leader what can be pressed on this screen now. */
+  function sendLead() {
+    clearTimeout(leadSoon);
+    leadSoon = 0;
+    if (!room || !leader || leaving) return;
+    remote.clear();
+    const stage = round ? "game" : entry ? "setup" : "menu";
+    const msg = {
+      t: "lead", on: true, stage, game: entry && entry.id,
+      games: stage === "menu" ? games.map((g) => g.id) : [],
+      items: stage === "menu" ? [] : remote.list([body], stage === "setup"),
+      box: remote.openBox(),
+      err: errorLine.textContent,
+      people: present().filter((p) => p.id !== leader).map((p) => ({ id: p.id, name: p.name, on: p.online })),
+    };
+    const json = JSON.stringify(msg);
+    if (json !== lastLead && room.send(leader, msg)) lastLead = json;
+  }
+  const leadChanged = () => { if (!leadSoon) leadSoon = setTimeout(sendLead, 40); };
+
+  function onLead(msg) {
+    const other = players.get(msg.id);
+    if (msg.a === "do") { touched(); remote.use(msg.id, msg.v); lastLead = ""; leadChanged(); } // always answer: the phone may show something else
+    if (msg.a === "at" && !entry && games.includes(findGame(msg.id))) { looking = findGame(msg.id); drawLooking(); }
+    if (msg.a === "pick" && !entry && !round && games.includes(findGame(msg.id))) choose(findGame(msg.id));
+    if (msg.a === "kick" && other && other.id !== leader) remove(other.id, { t: "kick" });
+    if (msg.a === "pass" && other && other.online && !other.left) { setLeader(other); refresh(); }
+    if (msg.a === "close") closeRoom();
   }
 
   // ---------- game ----------
@@ -149,11 +228,12 @@ export async function runHost(app) {
   };
 
   function start() {
+    expect(null);
     showError("");
     const list = online().map(({ id, name }) => ({ id, name }));
-    if (list.length < game.minPlayers) { showError(S.host.needPlayers(game.minPlayers)); return; }
+    if (list.length < game.minPlayers) { showError(S.host.needPlayers(game.minPlayers)); refresh(); return; }
     const problem = game.onStart(list, game.settings);
-    if (problem) { showError(problem); return; }
+    if (problem) { showError(problem); refresh(); return; }
     round = new Set(list.map((p) => p.id));
     forgetLeavers();
     body.replaceChildren(gameRoot);
@@ -168,6 +248,7 @@ export async function runHost(app) {
 
   function toLobby() {
     round = null;
+    expect(null);
     forgetLeavers();
     badge.hidden = true;
     showError("");
@@ -179,7 +260,7 @@ export async function runHost(app) {
   // What one phone may see right now. Nothing else is ever sent to it.
   function viewFor(id) {
     const pick = entry ? entry.id : null; // so that phones wear the same theme
-    if (!round) return { t: "view", g: null, pick };
+    if (!round) return { t: "view", g: null, pick, ...(expected && { here: online().length, need: expected }) };
     if (!round.has(id)) return { t: "view", g: null, pick, wait: true };
     return { t: "view", g: entry.id, v: game.viewFor(id) };
   }
@@ -188,6 +269,7 @@ export async function runHost(app) {
     if (!room) return;
     if (round) game.hostView(game.state, api);
     else drawPlayers();
+    leadChanged();
     for (const p of online()) {
       const view = viewFor(p.id);
       const json = JSON.stringify(view);
@@ -198,9 +280,61 @@ export async function runHost(app) {
 
   // ---------- lobby screen ----------
   const playersTitle = el("h3");
-  const chips = el("div.chips");
+  const chips = el("div.chips", { "data-tv": true });
+  const leadLine = el("p.leadLine");
+  const peek = el("div.panel.peek", { hidden: true }); // the rules of the game the leader is looking at
   const startNote = el("span.note");
   const startButton = el("button.go.huge", { onclick: start }, S.host.start);
+
+  // How many will join: when that many are here, the game starts by itself.
+  const auto = el("div.auto");
+  let cards = null; // the menu
+  const leave = framed ? { target: "_top" } : {}; // links go out of the frame
+  const chooseTitle = el("h2", S.host.chooseGame);
+
+  function expect(number) {
+    expected = number;
+    if (counting) counting.stop();
+    counting = null;
+  }
+
+  function numbers() {
+    const from = Math.max(1, game.minPlayers), to = Math.min(MAX_PLAYERS, game.maxPlayers || MAX_PLAYERS);
+    const line = el("span", { role: "status" });
+    const stop = el("button", { onclick: () => { expect(null); refresh(); } }, S.host.autoStop);
+    const buttons = Array.from({ length: to - from + 1 }, (_, i) => from + i).map((n) => el("button", {
+      onclick: () => { showError(""); expect(expected === n ? null : n); refresh(); },
+    }, String(n)));
+    auto.replaceChildren(el("h3", S.host.howMany),
+      el("div.numbers", { role: "group", "aria-label": S.host.howMany }, buttons),
+      el("p.note", line, stop));
+    auto.show = (text, canStop) => {
+      line.textContent = text;
+      stop.hidden = !canStop;
+      auto.classList.toggle("soon", canStop);
+      buttons.forEach((b, i) => {
+        b.classList.toggle("go", from + i === expected);
+        b.setAttribute("aria-pressed", String(from + i === expected));
+      });
+    };
+  }
+
+  function drawAuto() {
+    if (!game) return;
+    const here = online().length;
+    if (expected && here >= expected) {
+      if (!counting) counting = countdown(AUTO_SECONDS, (left) => auto.show(S.host.autoSoon(left), true), autoStart);
+      return;
+    }
+    if (counting) counting.stop();
+    counting = null;
+    auto.show(expected ? S.host.autoWait(here, expected) : S.host.autoHow, false);
+  }
+
+  function autoStart() {
+    if (body.contains(document.activeElement)) document.activeElement.blur(); // a text field keeps what was typed
+    start();
+  }
 
   function drawPlayers() {
     const list = present();
@@ -210,11 +344,14 @@ export async function runHost(app) {
         title: S.host.kick(p.name),
         "aria-label": S.host.kick(p.name),
         onclick: async () => { if (await ask(S.host.confirmKick(p.name))) remove(p.id, { t: "kick" }); },
-      }, el("bdi", p.name), " ×"))
+      }, p.id === leader && "👑 ", el("bdi", p.name), el("span.x", " ×")))
       : [el("span.note", S.host.nobody)]));
+    const boss = players.get(leader);
+    leadLine.replaceChildren(...(boss ? ["👑 ", S.host.leader, " ", el("bdi", boss.name)] : [S.host.firstLeads]));
     const missing = !game || online().length < game.minPlayers;
     startButton.disabled = missing;
     startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : "";
+    drawAuto();
   }
 
   /** How to get in: the address, the QR code and the letters. */
@@ -229,24 +366,40 @@ export async function runHost(app) {
 
   function drawLobby() {
     title.textContent = entry ? entry.name : S.host.title;
+    if (game) numbers();
     body.replaceChildren(el(entry ? "div.lobby" : "div.lobby.choosing",
       el("section",
         joinInfo(),
-        playersTitle, chips,
+        leadLine,
+        entry && auto,
         entry && el("div.row.actions", startButton,
-          el("button.huge", { onclick: () => choose(null) }, S.host.otherGame), startNote)),
+          el("button.huge", { onclick: () => choose(null) }, S.host.otherGame), startNote),
+        playersTitle, chips),
       entry ? setup() : el("section",
-        el("h2", S.host.chooseGame),
-        el("div.games.actions", games.map((g) =>
-          el("button.gameCard", { "data-theme": g.id, onclick: () => choose(g) }, cardFace(g)))))));
+        chooseTitle, peek,
+        cards = el("div.games.actions", { "data-tv": true }, games.map((g) =>
+          el("button.gameCard", { "data-theme": g.id, onclick: () => choose(g) }, cardFace(g)))),
+        el("p.note.elsewhere", el("a", { href: "index.html#menu", ...leave }, S.host.toMenu), " · ", el("a", { href: "test.html", ...leave }, S.host.toTest)))));
+    drawLooking();
     drawPlayers();
   }
 
+  /** The leader goes through the games on their phone; everyone sees here which one, and its rules. */
+  function drawLooking() {
+    if (!cards) return;
+    for (const c of cards.children) c.classList.toggle("at", !!looking && c.dataset.theme === looking.id);
+    peek.hidden = !looking;
+    chooseTitle.hidden = !!looking;
+    if (looking) peek.replaceChildren(art(looking), el("div", el("h3", looking.name, " ", el("small", looking.players)), el("p", looking.rules)));
+  }
+
   // A game that also has a version without a room (one phone, or no phones) offers it here, not on the home page.
-  const setup = () => el("section.panel",
+  // Touching the settings starts the countdown over.
+  const touched = () => { if (counting) counting.restart(); };
+  const setup = () => el("section.panel", { onpointerdown: touched, onkeydown: touched, oninput: touched },
     el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules),
-      entry.local && el("p.noRoom", S.host.noRoom, " ",
-        el("a.button", { href: `index.html#local-${entry.id}` }, entry.localName || S.home.local)))),
+      entry.local && el("p.noRoom", { "data-tv": true }, S.host.noRoom, " ",
+        el("a.button", { href: `index.html#local-${entry.id}`, ...leave }, entry.localName || S.home.local)))),
     game.settingsView && game.settingsView(game.settings, api));
 
   /** Picks a game, or goes back to the cards with null. */
@@ -255,6 +408,8 @@ export async function runHost(app) {
     if (round) return; // started in the meantime
     entry = next;
     game = loaded;
+    looking = null;
+    expect(null);
     showError("");
     setTheme(entry);
     drawLobby();
@@ -278,6 +433,12 @@ export async function runHost(app) {
     );
     return;
   }
+  // Anything that changes on this screen may change what the leader can press.
+  new MutationObserver(leadChanged).observe(document.body, {
+    subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled", "hidden", "open", "aria-pressed", "aria-label", "title"],
+  });
+  document.addEventListener("change", leadChanged);
+  if (!testNet) firstPress(S.host.firstPress, S.host.firstTouch, S.host.soundHint);
   badge.append(S.host.code, " ", el("bdi", { dir: "ltr" }, room.code));
   await choose(findGame(before ? before.game : location.hash.slice(1)) || null); // host.html#shutbox opens that game
   if (before && before.round && game && game.restore && !round && game.restore(before.state, api)) {

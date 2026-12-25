@@ -46,6 +46,7 @@ const open = (w) => (w.seen ? { v: w.v, b: w.b, cut: w.cut, seen: true } : { b: 
 const game = {
   id: "wires",
   minPlayers: rules.MIN,
+  maxPlayers: rules.MAX,
   settings: { level: 0 },
   state: null,
 

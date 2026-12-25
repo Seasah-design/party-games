@@ -70,7 +70,7 @@ export function runTest(app) {
     setTimeout(() => phone.box.classList.remove("hit"), 200);
   }
 
-  function leave() { location.href = "./"; }
+  function leave() { location.href = "index.html#menu"; }
 
   // Frames keep the size of a real screen and are made smaller to fit.
   function scale({ view, width, height, box }, size) {

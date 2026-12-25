@@ -2,11 +2,13 @@
 import S from "../strings.js";
 import games from "../games/index.js";
 import { cardFace, findGame, setTheme } from "./theme.js";
-import { el, keepAwake, keepCopy } from "./ui.js";
+import { el, isPhone, keepAwake, keepCopy } from "./ui.js";
 
 const LOCAL = "#local-"; // index.html#local-<game id>: the game without a room
 
 export function runHome(app) {
+  // A big screen opens a room at once, a phone goes to the join form. The page itself is still at #menu.
+  if (!location.hash || location.hash === "#") { location.replace(isPhone() ? "play.html" : "host.html"); return; }
   const menu = el("main",
     el("div.hero",
       el("h1", S.home.title),
@@ -33,7 +35,7 @@ export function runHome(app) {
     if (!local) { app.replaceChildren(menu); scrollTo(0, 0); return; }
     if (!running.has(hash)) {
       const body = el("div");
-      const header = el("header.top", el("h2", game.name), el("a.button", { href: "#" }, S.common.back));
+      const header = el("header.top", el("h2", game.name), el("a.button", { href: "#menu" }, S.common.back));
       running.set(hash, game.wide ? [header, el("main", body)] : [el("main.phone", header, body)]);
       keepAwake();
       (await game.local()).runLocal(body, part);

@@ -161,6 +161,7 @@ function tick() {
 const game = {
   id: "fahem",
   minPlayers: 3,
+  maxPlayers: MAX,
   settings: loadSettings(),
   get state() { return st; },
 
