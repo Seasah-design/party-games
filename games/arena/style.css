@@ -108,11 +108,12 @@
 .arCentre .arHow { grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 2); width: calc(var(--u) * 88); }
 .arCentre .arHow div { padding: calc(var(--u) * 2); font-size: calc(var(--u) * 2.5); background: var(--card); }
 .arCentre .arHow b { font-size: calc(var(--u) * 7); }
-.arLands { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.2); width: 100%; }
-.arLands > div { display: grid; gap: .3em; align-content: start; width: calc(var(--u) * 17.5); min-height: calc(var(--u) * 13); padding: calc(var(--u) * 1); border-radius: calc(var(--u) * 1.2); background: var(--card); border-top: .3em solid var(--c); font-weight: 800; font-size: calc(var(--u) * 2.1); }
-.arLands > div:not(.done) { opacity: .6; }
-.arLands bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arLands small { display: block; color: var(--mute); font-size: calc(var(--u) * 1.6); text-align: start; }
+.arDraftTop { display: flex; gap: 1em; align-items: center; }
+.arDraft { display: grid; grid-template-columns: repeat(7, 1fr); gap: calc(var(--u) * 1); width: 100%; }
+.arDraft > div { display: grid; gap: .15em; align-content: center; justify-items: center; min-width: 0; min-height: calc(var(--u) * 10.5); padding: calc(var(--u) * .5); border-radius: calc(var(--u) * 1.2); background: var(--card); font-size: calc(var(--u) * 1.75); font-weight: 800; line-height: 1.2; }
+.arDraft b { font-size: 1.7em; line-height: 1.1; }
+.arDraft .taken { background: var(--c); color: #0e1430; }
+.arDraft em { max-width: 100%; padding: 0 .5em; border-radius: .4em; background: #0e1430; color: var(--c); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arBigCat { display: grid; }
 .arBigCat b { font-size: calc(var(--u) * 9); line-height: 1.2; }
 .arVs { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 2); font-size: calc(var(--u) * 2.4); }
@@ -182,6 +183,8 @@
 .arGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .arGrid button { display: flex; gap: .4em; justify-content: flex-start; min-height: 52px; padding: 4px 10px; font-size: var(--t2); line-height: 1.2; text-align: start; }
 .arGrid button b { font-size: var(--t5); }
+.arMine { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.arGrid .taken { border-color: var(--c); opacity: .4; text-decoration: line-through; }
 .arGrid .sel, .arAnswers .sel { border-color: var(--sand); background: var(--sand); color: var(--on-accent); }
 .arStick { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; padding-block: 8px; background: var(--bg); }
 .arStick button { padding-inline: 8px; }

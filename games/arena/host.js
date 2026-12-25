@@ -1,8 +1,8 @@
 // الساحة - the rules, the clock, and the big screen.
 //
-//   choose (everyone picks 3 categories) > how (the rules in three lines) > try (a practice question)
+//   choose (3 categories each, one at a time in turns, none twice) > how (the rules in three lines) > try (a practice question)
 //   then for every turn:  pick (a tile next to your land) > ready > ask > show > ask > show … > recap
-//   after everyone's turns the final:  champ (everyone picks their strongest category), then the same turns again
+//   after everyone's turns the final:  champ (everyone picks their strongest category, again in turns), then the same turns again
 //   and at last end.
 //
 // One question at a time, the same for everybody, with four choices on the phones. In a duel only the
@@ -25,7 +25,7 @@ import { readLayout, touching } from "./layouts.js";
 import { sounds, wake } from "./sound.js";
 
 const S = strings.arena;
-const VERSION = 7; // of the saved state
+const VERSION = 8; // of the saved state
 const MAX = 10, PICKS = 3, QUESTIONS = 3, EXTRA = 3, CHOICES = 4;
 const SETTINGS = "arena-set", SEEN = "arena-seen";
 const COLORS = ["#ffb703", "#2ec4b6", "#ff5d8f", "#5aa9ff", "#a77dff", "#ff8c42", "#8ed34f", "#ff4d4d", "#4de1ff", "#f2e85c"];
@@ -42,7 +42,7 @@ const GONE = 10000;      // a challenger who left gets this long to come back
 // The questions load once, when this file is first used: the game is ready when they are, also after a refresh.
 const bank = await loadBank();
 
-// st = {v, id, phase, step, at, order, names, colors, set: {pace, level, tour, duels: how many before the final}, picks: {id: [keys]}, rows, cols,
+// st = {v, id, phase, step, at, order, names, colors, set: {pace, level, tour, duels: how many before the final}, picks: {id: [keys]}, draft: [who still has to choose a category, in order], rows, cols,
 //   tiles: [{r, c, o, cat}], used: {key: [item indexes]}, turn, duels, challenger, defender, tile,
 //   q: null | {s, cat, i, n, c: [choices], ok, ans: {id: index}, trial}, score: {id: [was it right]}, right: {id: n},
 //   out: [who lost all their land, first to last], champ: null | {id: key}, in the final: everyone's strongest category,
@@ -129,7 +129,7 @@ function newQuestion(cat, n, level, trial = false) {
  * Seconds for the other phases. In those of TALK everybody has something to read or to talk about: the game goes on
  * when every phone has pressed "next", and the long time is only there for a phone that somebody forgot.
  */
-const SECONDS = { choose: 90, champ: 60, how: 180, pick: 45, ready: 6, speed: 0, show: 180, recap: 180, end: 0 };
+const SECONDS = { choose: 25, champ: 25, how: 180, pick: 45, ready: 6, speed: 0, show: 180, recap: 180, end: 0 };
 const TALK = ["how", "show", "recap"];
 const WARN = 15000; // the clock of those phases appears this long before the end
 
@@ -138,10 +138,40 @@ function enter(phase) {
   Object.assign(st, { phase, step: st.step + 1, at: now(), total: ms, ends: ms ? now() + ms : 0, paused: 0, ready: [] });
 }
 
+// ---------- choosing categories, in turns ----------
+
+const DRAFT = ["choose", "champ"];
+const holders = (k) => st.order.filter((id) => (st.champ ? st.champ[id] === k : st.picks[id].includes(k)));
+
+/** What this player may choose now: only what nobody has. When everything is taken (8 players or more), a second time. */
+function openCats(id) {
+  const keys = Object.keys(bank.cats), free = keys.filter((k) => !holders(k).length);
+  return free.length ? free : keys.filter((k) => holders(k).length < 2 && !holders(k).includes(id));
+}
+
+function take(id, k) {
+  if (st.champ) st.champ[id] = k; else st.picks[id].push(k);
+  st.draft.shift();
+  if (st.draft.length) { enter(st.phase); sounds.up(); return; }
+  if (st.champ) nextTurn(); else makeBoard();
+}
+
+/** Too slow, or gone: a random category, in the final rather one of their own. */
+function takeAny() {
+  const [id] = st.draft, open = openCats(id), own = st.champ ? open.filter((k) => st.picks[id].includes(k)) : [];
+  take(id, pick(own.length ? own : open));
+}
+
+/** In the final the most land chooses first. */
+function startFinal() {
+  st.champ = {};
+  st.draft = shuffle(alive()).sort((a, b) => landOf(b).length - landOf(a).length);
+  enter("champ");
+  sounds.start();
+}
+
 /** Everyone has their categories: deal out the land. */
 function makeBoard() {
-  const keys = Object.keys(bank.cats);
-  for (const id of st.order) if (!st.picks[id]) st.picks[id] = shuffle(keys).slice(0, PICKS);
   const board = readLayout(st.order.length), owners = {}, bags = {};
   shuffle([...new Set(board.tiles.map((t) => t.letter))]).forEach((letter, i) => { owners[letter] = st.order[i]; });
   for (const id of st.order) bags[id] = shuffle(st.picks[id]);
@@ -155,7 +185,7 @@ function nextTurn() {
   const n = st.order.length, list = alive();
   st.q = null;
   if (list.length === 1) { finish(); return; } // one player owns the whole board
-  if (!st.champ && st.duels >= st.set.duels) { st.champ = {}; enter("champ"); sounds.start(); return; }
+  if (!st.champ && st.duels >= st.set.duels) { startFinal(); return; }
   const can = list.some(isOn) ? list.filter(isOn) : list; // away: the turn passes
   if (st.champ) st.turn = st.order.indexOf(can.reduce((a, b) => (landOf(b).length < landOf(a).length ? b : a)));
   else do st.turn++; while (!can.includes(st.order[st.turn % n]));
@@ -163,12 +193,6 @@ function nextTurn() {
   Object.assign(st, { challenger: st.order[st.turn % n], defender: null, tile: null, score: {}, result: null });
   enter("pick");
   sounds.up();
-}
-
-/** Everyone in the final has a category; whoever didn't choose gets one of their own three. */
-function startFinal() {
-  for (const id of alive()) if (!st.champ[id]) st.champ[id] = pick(st.picks[id]);
-  nextTurn();
 }
 
 function attack(tile) {
@@ -274,8 +298,8 @@ function finish() {
 
 /** What comes after each phase, when its time is up or everyone is done. */
 const NEXT = {
-  choose: makeBoard,
-  champ: startFinal,
+  choose: takeAny,
+  champ: takeAny,
   how: () => newQuestion(bank.cats[PRACTICE] ? PRACTICE : Object.keys(bank.cats)[0], 0, 1, true),
   try: reveal,
   pick: () => attack(pick(targets())),
@@ -298,8 +322,6 @@ function allDone() {
   const list = online();
   if (!list.length) return false;
   if (TALK.includes(st.phase)) return list.every((id) => st.ready.includes(id));
-  if (st.phase === "choose") return list.every((id) => st.picks[id]);
-  if (st.phase === "champ") return list.every((id) => st.champ[id] || !landOf(id).length);
   if (st.phase === "ask" || st.phase === "try") return list.every((id) => id in st.q.ans);
   return false;
 }
@@ -317,9 +339,10 @@ function tick() {
     if (st.phase === "speed" && st.speed.until !== null && st.speed.until > 0 && left() <= st.speed.until) { st.speed.ms[st.speed.on] = left(); speedQuestion(st.speed.on); api.refresh(); return; }
     // The last one we waited for may have left instead of answering.
     if (allDone() || (st.ends && now() >= st.ends + (asking ? GRACE : 0))) { NEXT[st.phase](); api.refresh(); return; }
-    if (st.phase === "pick" && !isOn(st.challenger) && online().length) {
+    const awaited = st.phase === "pick" ? st.challenger : DRAFT.includes(st.phase) ? st.draft[0] : null;
+    if (awaited && !isOn(awaited) && online().length) {
       goneAt = goneAt || now();
-      if (now() - goneAt > GONE) { goneAt = 0; NEXT.pick(); api.refresh(); return; }
+      if (now() - goneAt > GONE) { goneAt = 0; NEXT[st.phase](); api.refresh(); return; }
     } else goneAt = 0;
   }
   showTime();
@@ -343,7 +366,7 @@ const game = {
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
       colors: Object.fromEntries(order.map((id, i) => [id, COLORS[i % COLORS.length]])),
       set: { pace: settings.pace, level: settings.level, tour: settings.tour, duels: n * (Number(settings.turns) || turnsFor(n)) },
-      picks: {}, rows: 0, cols: 0, tiles: [], used: {}, turn: -1, duels: 0, out: [], champ: null, speed: null,
+      picks: Object.fromEntries(order.map((id) => [id, []])), draft: Array.from({ length: PICKS }, (_, i) => (i % 2 ? [...order].reverse() : order)).flat(), rows: 0, cols: 0, tiles: [], used: {}, turn: -1, duels: 0, out: [], champ: null, speed: null,
       challenger: null, defender: null, tile: null, q: null, score: {}, right: {}, result: null,
     };
     enter("choose");
@@ -357,14 +380,9 @@ const game = {
     if (msg.t === "next" && TALK.includes(st.phase) && msg.step === st.step) {
       if (st.ready.includes(id)) return false;
       st.ready.push(id);
-    } else if (msg.t === "cats" && st.phase === "choose" && !st.picks[id] && Array.isArray(msg.c)) {
-      const list = msg.c.filter((k) => typeof k === "string" && Object.hasOwn(bank.cats, k));
-      if (list.length !== PICKS || msg.c.length !== PICKS || new Set(list).size !== PICKS) return false;
-      st.picks[id] = list;
-    } else if (msg.t === "cats" && st.phase === "champ" && !st.champ[id] && landOf(id).length && Array.isArray(msg.c)) {
-      const [k] = msg.c;
-      if (msg.c.length !== 1 || typeof k !== "string" || !Object.hasOwn(bank.cats, k)) return false;
-      st.champ[id] = k;
+    } else if (msg.t === "cat" && DRAFT.includes(st.phase) && msg.step === st.step) {
+      if (id !== st.draft[0] || !openCats(id).includes(msg.k)) return false;
+      take(id, msg.k);
     } else if (msg.t === "pick" && st.phase === "pick" && id === st.challenger) {
       if (!Number.isInteger(msg.tile) || !targets().includes(msg.tile)) return false;
       attack(msg.tile);
@@ -385,13 +403,14 @@ const game = {
     const v = { id: st.id, me: id, phase, step: st.step, c: st.colors[id], paused: !!st.paused, land: landOf(id).length, of: st.tiles.length, right: st.right[id] || 0 };
     if (st.ends) v.ends = st.ends;
     if (TALK.includes(phase)) Object.assign(v, { next: st.ready.includes(id) ? "sent" : "ask", warn: WARN });
-    if (phase === "choose") {
-      v.mine = (st.picks[id] || []).map((k) => face(k));
-      if (!st.picks[id]) Object.assign(v, { need: PICKS, cats: Object.keys(bank.cats).map((k) => ({ k, ...face(k) })) });
-    }
-    if (phase === "champ") { // one category; their own three come first
-      v.mine = st.champ[id] ? [face(st.champ[id])] : [];
-      if (!st.champ[id] && v.land) Object.assign(v, { need: 1, cats: [...new Set([...st.picks[id], ...Object.keys(bank.cats)])].map((k) => ({ k, ...face(k) })) });
+    if (DRAFT.includes(phase)) {
+      const open = openCats(id), mine = st.champ ? [st.champ[id]].filter(Boolean) : st.picks[id], keys = Object.keys(bank.cats);
+      v.mine = mine.map(face);
+      v.ch = nameOf(st.draft[0]);
+      v.go = id === st.draft[0];
+      if (st.draft.includes(id)) { // in the final their own three come first
+        v.cats = (st.champ ? [...new Set([...st.picks[id], ...keys])] : keys).map((k) => ({ k, ...face(k), open: open.includes(k), by: holders(k).map((x) => st.colors[x]) }));
+      }
     }
     if (st.champ) v.final = true;
     if (phase === "pick") {
@@ -589,13 +608,19 @@ function showPeople() {
     ...list.map((id) => el(`span.arTag${id in st.q.ans ? "" : ".wait"}`, { style: `--c:${st.colors[id]}` }, id in st.q.ans ? "✓ " : "… ", el("bdi", nameOf(id)))));
 }
 
+/** Whose turn it is to choose, and all categories: a taken one has the colour and name of its owner. */
+function draftView() {
+  return el("div.arCentre", el("div.arDraftTop", el("h1", st.champ ? S.finalTitle : S.chooseTitle), bigName(st.draft[0])), el("p", st.champ ? S.finalText : S.chooseText),
+    el("div.arDraft", Object.keys(bank.cats).map((k) => {
+      const by = holders(k);
+      return el(`div${by.length ? ".taken" : ""}`, { style: by.length ? `--c:${st.colors[by[0]]}` : "" }, el("b", face(k).icon), el("span", face(k).name),
+        by.length > 0 && el("em", el("bdi", by.map(nameOf).join("، "))));
+    })));
+}
+
 const STAGES = {
-  choose: () => el("div.arCentre", el("h1", S.chooseTitle), el("p", S.chooseText),
-    el("div.arLands", st.order.map((id) => el(`div${st.picks[id] ? ".done" : ""}`, { style: `--c:${st.colors[id]}` }, el("bdi", nameOf(id)),
-      st.picks[id] ? el("span", st.picks[id].map((k) => el("small", face(k).icon, " ", face(k).name))) : el("span.wait", S.choosing))))),
-  champ: () => el("div.arCentre", el("h1", S.finalTitle), el("p", S.finalText),
-    el("div.arLands", alive().map((id) => el(`div${st.champ[id] ? ".done" : ""}`, { style: `--c:${st.colors[id]}` }, el("bdi", nameOf(id)),
-      st.champ[id] ? el("div.arBigCat", el("b", face(st.champ[id]).icon), el("span", face(st.champ[id]).name)) : el("span.wait", S.choosing))))),
+  choose: draftView,
+  champ: draftView,
   how: () => el("div.arCentre", el("h1", S.howTitle), el("div.arHow", S.how.slice(1).map(([icon, text]) => el("div", el("b", icon), text)))),
   try: questionView,
   pick: () => mapView(bigName(st.challenger), el("h2", S.picksText), el("p", stake())),
@@ -628,8 +653,7 @@ function waiting() {
 function sayNow() {
   const r = st.result;
   switch (st.phase) {
-    case "choose": return [S.chooseRest];
-    case "champ": return [S.chooseRest];
+    case "choose": case "champ": return [el("b", el("bdi", S.picks(nameOf(st.draft[0])))), S.chooseRest];
     case "how": return waiting();
     case "pick": return [el("b", el("bdi", S.picks(nameOf(st.challenger)))), S.picksText];
     case "ready": return [el("b", st.champ ? S.speedTitle : S.allAnswer)];
@@ -669,7 +693,7 @@ function draw() {
   ui.say.replaceChildren(...sayNow());
   ui.say.parentNode.hidden = phase === "end";
   showShares();
-  const key = JSON.stringify([st.id, st.step, !!st.paused, phase === "choose" && st.picks, phase === "champ" && st.champ, api.players().map((p) => p.name)]);
+  const key = JSON.stringify([st.id, st.step, !!st.paused, api.players().map((p) => p.name)]);
   if (key !== ui.key) {
     ui.key = key;
     if (phase === "recap" && ui.flipped !== st.step) { // a sound when the tile changes hands

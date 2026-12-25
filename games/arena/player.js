@@ -6,11 +6,11 @@ import { el, shuffle } from "../../engine/ui.js";
 const S = strings.arena;
 let clock = null;
 let drawn = "";
-let chosen = { key: "", list: [], tile: null }; // tapped, not sent yet; kept when the screen is drawn again
+let chosen = { key: "", tile: null }; // tapped, not sent yet; kept when the screen is drawn again
 
 const big = (icon) => el("div.arEmoji", icon);
 const catLine = (c) => el("div.arCat", c.icon, " ", c.name);
-const fresh = (key) => { if (chosen.key !== key) chosen = { key, list: [], tile: null }; };
+const fresh = (key) => { if (chosen.key !== key) chosen = { key, tile: null }; };
 
 const game = {
   playerView(v, api) {
@@ -46,39 +46,39 @@ function nextButton(v, send) {
   return b;
 }
 
-/** Three categories of your own, or in the final your strongest one. */
+/**
+ * One category at a time, when it is your turn. While others choose you can already mark yours.
+ * In the final it is your strongest one.
+ */
 function chooseScreen(v, send) {
-  if (!v.cats && !v.mine.length) return [big("🏆"), el("h2", S.finalTitle), el("p", S.noLandText)];
-  if (v.mine.length) return [big(v.final ? "🏆" : "🗺️"), el("h2", v.final ? S.champSent : S.pickSent), v.mine.map(catLine), el("p", S.waitOthers)];
-  fresh(`${v.id}/${v.phase}`);
-  const { need } = v;
+  const mine = v.mine.length > 0 && el("div.arMine", v.mine.map(catLine));
+  if (!v.cats) {
+    return [big(v.final ? "🏆" : "🗺️"), el("h2", !v.final ? S.pickSent : v.mine.length ? S.champSent : S.finalTitle), mine, el("p", v.land || !v.final ? S.waitOthers : S.noLandText)];
+  }
+  fresh(`${v.id}/${v.phase}/${v.mine.length}`);
+  if (!v.cats.some((c) => c.k === chosen.tile && c.open)) chosen.tile = null; // someone else took it
   const go = el("button.go", { "data-main": "" });
   const buttons = v.cats.map((c) => {
-    const b = el("button", { "data-key": c.k }, el("b", c.icon), el("span", c.name));
-    b.addEventListener("click", () => {
-      if (chosen.list.includes(c.k)) chosen.list = chosen.list.filter((k) => k !== c.k);
-      else if (need === 1) chosen.list = [c.k];
-      else if (chosen.list.length < need) chosen.list = [...chosen.list, c.k];
-      show();
-    });
+    const b = el(`button${c.by.length ? ".taken" : ""}`, { disabled: !c.open, style: c.by.length ? `--c:${c.by[0]}` : "" }, el("b", c.icon), el("span", c.name));
+    b.addEventListener("click", () => { chosen.tile = c.k; show(); });
     return b;
   });
   const show = () => {
-    const left = need - chosen.list.length;
-    for (const b of buttons) {
-      const on = chosen.list.includes(b.dataset.key);
+    buttons.forEach((b, i) => {
+      const on = v.cats[i].k === chosen.tile;
       b.classList.toggle("sel", on);
       b.setAttribute("aria-pressed", String(on));
-      b.disabled = !on && !left && need > 1;
-    }
-    go.disabled = left > 0;
-    go.textContent = left ? S.pickMore(left, need) : S.pickDone;
+    });
+    go.disabled = !v.go || !chosen.tile;
+    go.replaceChildren(!v.go ? el("bdi", S.otherPicks(v.ch)) : chosen.tile ? S.pickDone : S.pickOne);
   };
-  const sendList = (list) => { if (send({ t: "cats", c: list })) go.disabled = true; };
-  go.addEventListener("click", () => sendList(chosen.list));
-  const auto = el("button", { "data-auto": "", onclick: () => sendList(shuffle((need === 1 ? v.cats.slice(0, 3) : v.cats).map((c) => c.k)).slice(0, need)) }, S.pickAuto);
+  const sendCat = (k) => { if (send({ t: "cat", k, step: v.step })) go.disabled = true; };
+  go.addEventListener("click", () => sendCat(chosen.tile));
+  const open = v.cats.filter((c) => c.open);
+  const auto = v.go && el("button", { "data-auto": "", onclick: () => sendCat(shuffle(v.final ? open.slice(0, 3) : open)[0].k) }, S.pickAuto);
   show();
-  return [el("h2", need === 1 ? S.pick1 : S.pick3), el("p", need === 1 ? S.pick1Text : S.pick3Text), el("div.arGrid", buttons), el("div.arStick", auto, go)];
+  return [el("h2", v.go ? (v.final ? S.pick1 : S.pickYours) : el("bdi", S.otherPicks(v.ch))), el("p", v.go ? (v.final ? S.pick1Text : S.pick3Text) : S.pickAhead), mine,
+    el("div.arGrid", buttons), el("div.arStick", auto, go)];
 }
 
 /** The board in small: your own land is bright, the rest is dim. `tap` gets the index of a tile that may be attacked. */
