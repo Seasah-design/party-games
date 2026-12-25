@@ -149,6 +149,13 @@ button.gameCard:hover { transform: translateY(-4px); }
   .lobby.choosing .games:has(> :nth-child(9)) .gameCard .art { width: 2.1rem; }
   .lobby.choosing .games:has(> :nth-child(9)) .gameCard > .cardTitle { grid-row: 2; }
 }
+/* How many players will join. */
+.auto + .actions { margin: 0 0 1rem; }
+.numbers { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.numbers button { min-height: 44px; padding: 0; font-size: var(--t4); }
+.auto .note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.auto.soon .note { color: var(--ink); font-size: var(--t4); font-weight: 800; }
+@media (max-width: 899px) { .numbers { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); } }
 @media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
 .address { font-size: var(--t6); font-weight: 800; margin: 0 0 .6rem; overflow-wrap: anywhere; }
 .code {

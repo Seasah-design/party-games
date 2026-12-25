@@ -3,16 +3,18 @@
 // This browser is the server, so it holds the key. It is never drawn here before
 // the game is over, and viewFor() gives it to the leaders' phones only.
 import strings from "../../strings.js";
-import { ask, el, nameTag } from "../../engine/ui.js";
+import { ask, countdown, el, nameTag } from "../../engine/ui.js";
 import { ownWords, parseWords, saveOwnWords, SIZE } from "./deck.js";
 import { cards, clueText, numberText, outcome, outcomeColour, popup, scoreBar, showHelp } from "./parts.js";
 import * as rules from "./rules.js";
 
 const S = strings.cipher;
+const AUTO_SECONDS = 5; // between the last leader sitting down and the start
 const MODES = ["normal", "solo", "duet"];
 
 let api = { players: () => [] };
 let selected = null;  // the card that waits for "confirm"
+let counting = null;  // the countdown on the leaders' screen
 let drawn = "";       // what is on the screen, so that a phone can't swallow a tap
 
 /** Who sits there. Someone who left the room gave up the seat; a lost connection keeps it. */
@@ -109,6 +111,8 @@ const game = {
     const key = JSON.stringify([st.id, st.n, st.phase, st.shown, selected, seats, people]);
     if (key === drawn && api.root.firstChild) return;
     drawn = key;
+    if (counting) counting.stop();
+    counting = null;
     api.root.replaceChildren(st.phase === "seats" ? seatsScreen(st, people) : playScreen(st));
   },
 };
@@ -119,11 +123,14 @@ function seatsScreen(st, people) {
   const others = people.filter((p) => sideOf(st, p.id) < 0);
   const start = () => { if (ready(st) && rules.begin(st)) api.refresh(); };
   const swap = () => { st.seats.reverse(); api.refresh(); };
+  // With all leaders here, the game starts by itself.
+  const soon = el("p.lead", { role: "status" });
+  if (ready(st)) counting = countdown(AUTO_SECONDS, (left) => { soon.textContent = strings.host.autoSoon(left); }, () => { if (soon.isConnected) start(); });
   return el("div.lobby.cipherSeats",
     el("section", api.joinInfo(), el("p.note", S.othersNeedNoPhone)),
     el("section",
       el("h2", S.modes[st.mode]),
-      el("p.lead", ready(st) ? S.allHere : st.mode === "duet" ? S.waitDuet : st.mode === "solo" ? S.waitSolo : S.waitLeaders),
+      ready(st) ? soon : el("p.lead", st.mode === "duet" ? S.waitDuet : st.mode === "solo" ? S.waitSolo : S.waitLeaders),
       el("div.seatList", st.seats.map((_, i) => {
         const p = holder(st, i);
         return el(`div.seat.${seatColour(st, i)}`, el("b", seatName(st, i)),

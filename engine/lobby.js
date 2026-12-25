@@ -5,9 +5,10 @@ import games from "../games/index.js";
 import { createRoom } from "./net.js";
 import { qrCode } from "./qr.js";
 import { art, cardFace, findGame, setTheme } from "./theme.js";
-import { ask, cleanName, el, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
+import { ask, cleanName, countdown, el, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
+const AUTO_SECONDS = 5; // between the last player joining and the start
 const MAX_RECORDS = 60; // including people who left in the middle of a round
 const SAVED = "party-host";   // in this tab only, for when the page is refreshed
 const KEY_RE = /^[a-z0-9]{16,40}$/;
@@ -23,6 +24,8 @@ export async function runHost(app) {
   let game = null;        // and its module, once loaded
   let round = null;       // Set of player ids while a game is running
   let leaving = false;
+  let expected = null;    // how many players the host is waiting for; then the game starts by itself
+  let counting = null;    // the countdown to that start
 
   const present = () => [...players.values()].filter((p) => !p.left);
   const online = () => present().filter((p) => p.online);
@@ -149,11 +152,12 @@ export async function runHost(app) {
   };
 
   function start() {
+    expect(null);
     showError("");
     const list = online().map(({ id, name }) => ({ id, name }));
-    if (list.length < game.minPlayers) { showError(S.host.needPlayers(game.minPlayers)); return; }
+    if (list.length < game.minPlayers) { showError(S.host.needPlayers(game.minPlayers)); refresh(); return; }
     const problem = game.onStart(list, game.settings);
-    if (problem) { showError(problem); return; }
+    if (problem) { showError(problem); refresh(); return; }
     round = new Set(list.map((p) => p.id));
     forgetLeavers();
     body.replaceChildren(gameRoot);
@@ -168,6 +172,7 @@ export async function runHost(app) {
 
   function toLobby() {
     round = null;
+    expect(null);
     forgetLeavers();
     badge.hidden = true;
     showError("");
@@ -179,7 +184,7 @@ export async function runHost(app) {
   // What one phone may see right now. Nothing else is ever sent to it.
   function viewFor(id) {
     const pick = entry ? entry.id : null; // so that phones wear the same theme
-    if (!round) return { t: "view", g: null, pick };
+    if (!round) return { t: "view", g: null, pick, ...(expected && { here: online().length, need: expected }) };
     if (!round.has(id)) return { t: "view", g: null, pick, wait: true };
     return { t: "view", g: entry.id, v: game.viewFor(id) };
   }
@@ -202,6 +207,53 @@ export async function runHost(app) {
   const startNote = el("span.note");
   const startButton = el("button.go.huge", { onclick: start }, S.host.start);
 
+  // How many will join: when that many are here, the game starts by itself.
+  const auto = el("div.auto");
+
+  function expect(number) {
+    expected = number;
+    if (counting) counting.stop();
+    counting = null;
+  }
+
+  function numbers() {
+    const from = Math.max(1, game.minPlayers), to = Math.min(MAX_PLAYERS, game.maxPlayers || MAX_PLAYERS);
+    const line = el("span", { role: "status" });
+    const stop = el("button", { onclick: () => { expect(null); refresh(); } }, S.host.autoStop);
+    const buttons = Array.from({ length: to - from + 1 }, (_, i) => from + i).map((n) => el("button", {
+      onclick: () => { showError(""); expect(expected === n ? null : n); refresh(); },
+    }, String(n)));
+    auto.replaceChildren(el("h3", S.host.howMany),
+      el("div.numbers", { role: "group", "aria-label": S.host.howMany }, buttons),
+      el("p.note", line, stop));
+    auto.show = (text, canStop) => {
+      line.textContent = text;
+      stop.hidden = !canStop;
+      auto.classList.toggle("soon", canStop);
+      buttons.forEach((b, i) => {
+        b.classList.toggle("go", from + i === expected);
+        b.setAttribute("aria-pressed", String(from + i === expected));
+      });
+    };
+  }
+
+  function drawAuto() {
+    if (!game) return;
+    const here = online().length;
+    if (expected && here >= expected) {
+      if (!counting) counting = countdown(AUTO_SECONDS, (left) => auto.show(S.host.autoSoon(left), true), autoStart);
+      return;
+    }
+    if (counting) counting.stop();
+    counting = null;
+    auto.show(expected ? S.host.autoWait(here, expected) : S.host.autoHow, false);
+  }
+
+  function autoStart() {
+    if (body.contains(document.activeElement)) document.activeElement.blur(); // a text field keeps what was typed
+    start();
+  }
+
   function drawPlayers() {
     const list = present();
     playersTitle.textContent = S.host.players(list.length);
@@ -215,6 +267,7 @@ export async function runHost(app) {
     const missing = !game || online().length < game.minPlayers;
     startButton.disabled = missing;
     startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : "";
+    drawAuto();
   }
 
   /** How to get in: the address, the QR code and the letters. */
@@ -229,12 +282,14 @@ export async function runHost(app) {
 
   function drawLobby() {
     title.textContent = entry ? entry.name : S.host.title;
+    if (game) numbers();
     body.replaceChildren(el(entry ? "div.lobby" : "div.lobby.choosing",
       el("section",
         joinInfo(),
-        playersTitle, chips,
+        entry && auto,
         entry && el("div.row.actions", startButton,
-          el("button.huge", { onclick: () => choose(null) }, S.host.otherGame), startNote)),
+          el("button.huge", { onclick: () => choose(null) }, S.host.otherGame), startNote),
+        playersTitle, chips),
       entry ? setup() : el("section",
         el("h2", S.host.chooseGame),
         el("div.games.actions", games.map((g) =>
@@ -243,7 +298,9 @@ export async function runHost(app) {
   }
 
   // A game that also has a version without a room (one phone, or no phones) offers it here, not on the home page.
-  const setup = () => el("section.panel",
+  // Touching the settings starts the countdown over.
+  const touched = () => { if (counting) counting.restart(); };
+  const setup = () => el("section.panel", { onpointerdown: touched, onkeydown: touched, oninput: touched },
     el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules),
       entry.local && el("p.noRoom", S.host.noRoom, " ",
         el("a.button", { href: `index.html#local-${entry.id}` }, entry.localName || S.home.local)))),
@@ -255,6 +312,7 @@ export async function runHost(app) {
     if (round) return; // started in the meantime
     entry = next;
     game = loaded;
+    expect(null);
     showError("");
     setTheme(entry);
     drawLobby();

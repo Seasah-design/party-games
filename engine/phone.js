@@ -91,7 +91,7 @@ export function runPhone(app) {
       setTheme(entry);
       if (!view.g) {
         const [heading, text] = view.wait ? [S.play.waitTitle, S.play.waitText]
-          : [S.play.joinedTitle, entry ? S.play.joinedText : S.play.choosing];
+          : [S.play.joinedTitle, entry ? (view.need ? S.play.joinedAuto(view.here, view.need) : S.play.joinedText) : S.play.choosing];
         body.replaceChildren(entry ? waiting(entry, heading, text) : message(heading, text));
         return;
       }

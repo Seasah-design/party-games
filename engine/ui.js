@@ -64,6 +64,24 @@ export function ask(text) {
   });
 }
 
+/**
+ * Counts down in seconds: show(left) every second, then done().
+ * It starts over while a dialog is open, so that nobody is interrupted.
+ */
+export function countdown(seconds, show, done) {
+  let left = seconds;
+  const restart = () => { left = seconds; show(left); };
+  const timer = setInterval(() => {
+    if (document.querySelector("dialog[open]")) { restart(); return; }
+    left--;
+    if (left > 0) { show(left); return; }
+    clearInterval(timer);
+    done();
+  }, 1000);
+  restart();
+  return { restart, stop: () => clearInterval(timer) };
+}
+
 // In test mode (see test.js) this page is a frame, and each phone needs its own storage.
 const testFrame = (() => { try { return window.parent.partyTestNet ? window.frameElement : null; } catch (e) { return null; } })();
 export const testNet = testFrame && window.parent.partyTestNet;
