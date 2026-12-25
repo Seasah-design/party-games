@@ -17,7 +17,7 @@ import { sounds, wake } from "./sound.js";
 const S = strings.mic;
 const COUNTDOWN = 3000;
 const OPEN = 12000;
-const FREEZE = 1500;  // a press during the countdown: frozen until this long after the mic opens
+const FREEZE = 700;   // a press during the countdown: frozen until this long after the mic opens, so tapping early never wins
 const VOTE = 15000;   // after a song without a time limit
 const RESULT = 3500;
 const NOBODY = 3000;
@@ -34,7 +34,8 @@ const SETTINGS = "catchmic-settings-v1";
 //   ends and total (time of this phase, ms), paused, target, sing (seconds, or 0),
 //   scores: {player id: points}, names: {player id: name}, out: {side: true}, frozen: {id: time},
 //   singer: id or null, votes: {id: true or false},
-//   teams (how many, or 0), team: {player id: number of the team}, points: [of each team]}
+//   teams (how many, or 0), team: {player id: number of the team}, points: [of each team],
+//   cheat: {id: true} (who says the song was stolen), thief: name of who lost the mic for it, or null}
 // A side is what plays for points: a player, or with teams the number of a team.
 let st = null;
 let api = { players: () => [] };
@@ -106,7 +107,7 @@ function nextWord() {
   if (list) had.push(list);
   const [word] = shuffle(list ? words[list].filter(isFresh) : all.length ? all : [st.word]);
   used.add(word);
-  Object.assign(st, { word, round: st.round + 1, singer: null, votes: {}, out: {}, frozen: {} });
+  Object.assign(st, { word, round: st.round + 1, singer: null, votes: {}, cheat: {}, thief: null, out: {}, frozen: {} });
   enter("countdown", COUNTDOWN);
 }
 
@@ -133,6 +134,17 @@ function wrong() {
   else enter("nobody", NOBODY);
 }
 
+const accusers = () => voters().filter((p) => st.cheat[p.id]).length;
+
+/** The song was someone else's: when half of the voters say so, the mic is free again at once. */
+function caught() {
+  if (!accusers() || accusers() * 2 < voters().length) return false;
+  const thief = nameOf(st.singer);
+  wrong();
+  st.thief = thief;
+  return true;
+}
+
 /** More than half decides at once. When the time is up, a tie (or no votes at all) is right. */
 function decide(timeUp) {
   const total = voters().length, [yes, no] = tally();
@@ -150,7 +162,7 @@ function buzz(id) {
     return true;
   }
   if (st.phase !== "open" || isOut(id) || Date.now() < (st.frozen[id] || 0)) return false;
-  Object.assign(st, { singer: id, turn: st.turn + 1, votes: {} });
+  Object.assign(st, { singer: id, turn: st.turn + 1, votes: {}, cheat: {}, thief: null });
   if (st.sing) enter("buzzed", st.sing * 1000);
   else enter("singing", 0);
   sounds.buzz();
@@ -182,6 +194,7 @@ function tick() {
   } else if (JUDGED.includes(st.phase)) {
     const gone = !live().some((p) => p.id === st.singer); // left the room with the mic
     if (gone) { wrong(); api.refresh(); return; }
+    if (caught()) { api.refresh(); return; } // a voter lost the connection
     if (st.phase === "singing") { if (ui.secs) ui.secs.textContent = clock(-left); return; }
     if (left <= 0) sounds.timeUp();
     if (decide(left <= 0)) { api.refresh(); return; } // also when a voter lost the connection
@@ -241,8 +254,14 @@ const game = {
       sung();
       return true;
     }
-    if (msg.t !== "vote" || !JUDGED.includes(st.phase) || msg.n !== st.turn || sideOf(id) === sideOf(st.singer)) return false;
-    if (typeof msg.v !== "boolean" || st.votes[id] === msg.v) return false;
+    if (!JUDGED.includes(st.phase) || msg.n !== st.turn || sideOf(id) === sideOf(st.singer) || typeof msg.v !== "boolean") return false;
+    if (msg.t === "cheat") {
+      if (!!st.cheat[id] === msg.v) return false;
+      st.cheat[id] = msg.v;
+      caught();
+      return true;
+    }
+    if (msg.t !== "vote" || st.votes[id] === msg.v) return false;
     st.votes[id] = msg.v;
     if (st.phase !== "singing") decide(false);
     return true;
@@ -264,8 +283,12 @@ const game = {
         view.teams = S.teamNames.slice(0, st.teams).map((name, i) => ({ name, colour: COLOURS[i], who: members(i).map((p) => p.name) }));
       }
     }
+    if (phase === "countdown") view.ends = st.ends;
     if (phase === "singing") view.since = st.ends;
-    if (JUDGED.includes(phase) && id in st.votes) view.vote = st.votes[id];
+    if (JUDGED.includes(phase)) {
+      if (id in st.votes) view.vote = st.votes[id];
+      view.cheat = !!st.cheat[id];
+    }
     if (phase === "end") {
       const list = ranked();
       view.rank = list.filter((p) => p.score > view.score).length + 1;
@@ -284,7 +307,7 @@ const game = {
     api = hostSide;
     if (st.phase === "teams") enter("teams", 0);
     else if (st.phase !== "end") {
-      Object.assign(st, { singer: null, out: {}, frozen: {}, votes: {} });
+      Object.assign(st, { singer: null, out: {}, frozen: {}, votes: {}, cheat: {}, thief: null });
       enter("back", BACK);
     }
     return true;
@@ -333,7 +356,7 @@ function loadSettings() {
 
 // ---------- big screen ----------
 
-let ui = null; // the parts that change within a phase: {root, stage, board, key, boardKey, fill, count, secs, yes, no, hint}
+let ui = null; // the parts that change within a phase: {root, stage, board, key, boardKey, fill, count, secs, yes, no, hint, early, cheat}
 
 const bigWord = () => el("div.micWordBig", { style: `--n:${Math.max(6, Array.from(st.word).length)}` }, el("bdi", st.word));
 const smallWord = () => el("div.micWordSmall", el("bdi", st.word));
@@ -342,7 +365,7 @@ const singer = () => el("bdi", nameOf(st.singer));
 const teamStyle = (i) => ({ style: `--team:${COLOURS[i]}` });
 const singerTeam = () => st.teams > 0 && el("div.micTeamName", teamStyle(sideOf(st.singer)), sideName(sideOf(st.singer)));
 const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
-const votes = () => [el("div.micVotes", el("div", "👍 ", ui.yes = el("b.micYes")), el("div", "👎 ", ui.no = el("b.micNo"))), ui.hint = el("p.micHint")];
+const votes = () => [el("div.micVotes", el("div", "👍 ", ui.yes = el("b.micYes")), el("div", "👎 ", ui.no = el("b.micNo"))), ui.cheat = el("p.micEarly", { hidden: true }), ui.hint = el("p.micHint")];
 const soon = () => [bar(), el("p.micHint", st.paused ? S.isPaused : S.soon)];
 
 const STAGES = {
@@ -353,8 +376,8 @@ const STAGES = {
     el("div.row", el("button.go.huge", { disabled: filled().length < 2, onclick: () => { nextWord(); api.refresh(); } }, strings.host.start),
       el("button.huge", { onclick: () => { deal(live()); api.refresh(); } }, S.mixTeams),
       el("button.huge", { onclick: api.toLobby }, strings.common.toLobby))],
-  countdown: () => [el("p.micRound", S.round(st.round)), bigWord(), ui.count = el("div.micCount", "3"), el("p.micHint", S.locked)],
-  open: () => [el("p.micRound", S.round(st.round)), bigWord(), el("div.micOpen", el("i.micIcon"), S.isOpen), bar(),
+  countdown: () => [el("p.micRound", S.round(st.round)), bigWord(), ui.count = el("div.micCount", "3"), el("p.micHint", S.locked), ui.early = el("p.micEarly")],
+  open: () => [el("p.micRound", S.round(st.round)), bigWord(), el("div.micOpen", el("i.micIcon"), S.isOpen), bar(), st.thief && el("p.micEarly", S.thief(st.thief)), el("p.micHint", S.onlyNamed), ui.early = el("p.micEarly"),
     el("button", { onclick: () => { enter("nobody", NOBODY); api.refresh(); } }, S.skip)],
   buzzed: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), singerTeam(), el("p.micSing", S.hostSing),
     ui.secs = el("div.micSecs"), bar(), votes()],
@@ -383,14 +406,20 @@ function drawStage() {
   const key = `${moment} ${st.paused}${st.phase === "teams" ? JSON.stringify([st.team, live()]) : ""}`;
   if (key !== ui.key) { // otherwise a vote could swallow a click
     ui.stage.classList.toggle("still", moment === ui.moment);
-    Object.assign(ui, { key, moment, fill: null, count: null, secs: null, yes: null, hint: null });
+    Object.assign(ui, { key, moment, fill: null, count: null, secs: null, yes: null, hint: null, early: null, cheat: null });
     lastCount = 0;
     ui.stage.replaceChildren(...STAGES[st.phase]().flat().filter(Boolean), ...(["end", "teams"].includes(st.phase) ? [] : [corner()]));
+  }
+  if (ui.early) { // out loud, for everyone: a press that came too early is not the mic
+    const names = live().filter((p) => st.frozen[p.id]).map((p) => p.name);
+    ui.early.textContent = names.length ? S.early(names.join("، ")) : "";
   }
   if (ui.yes) {
     const [yes, no] = tally();
     ui.yes.textContent = yes;
     ui.no.textContent = no;
+    ui.cheat.hidden = !accusers();
+    ui.cheat.textContent = S.accused(accusers(), voters().length);
     ui.hint.textContent = st.phase === "singing" ? S.voteAnytime : voters().length ? S.voting : S.alone;
   }
 }
