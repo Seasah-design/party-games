@@ -160,7 +160,7 @@ const game = {
         el("div.modes", { role: "group", "aria-label": S.mode }, MODES.map((m) => el(settings.mode === m ? "button.go" : "button", {
           "aria-pressed": String(settings.mode === m), onclick: () => { settings.mode = m; draw(); },
         }, el("span", S.modes[m]), el("small", S.modePlayers[m])))),
-        el("p.note", S.modeText[settings.mode]),
+        el("p.note", S.modeText[settings.mode], settings.mode === "normal" && ` ${S.fewPlayers}`),
         el("div.row",
           el("button", { onclick: () => showWords(draw) }, own.words.length ? S.ownCount(own.words.length) : S.ownWords),
           el("button", { onclick: () => showHelp(settings.mode) }, S.help)));

@@ -344,7 +344,7 @@ export default {
     },
     mode: "نوع اللعبة",
     modes: { normal: "فريقان", solo: "ضد اللوحة", duet: "ثنائي" },
-    modePlayers: { normal: "4 فأكثر", solo: "2 أو 3", duet: "لاعبان" },
+    modePlayers: { normal: "6 فأكثر", solo: "2 إلى 5", duet: "لاعبان" },
     modeText: {
       normal: "فريقان يتنافسان، ولكل فريق قائد.",
       solo: "فريق واحد وقائد. بعد كل دور تكشف اللوحة كلمة زرقاء.",
@@ -412,6 +412,7 @@ export default {
     noTeam: "لم يختاروا بعد:",
     swap: "تبديل الدورين",
     iAm: (label) => `أنا ${label}`,
+    fewPlayers: "أنتم أقل من 6؟ العبوا ضد اللوحة.",
     iAmIn: (team) => `أنا في ${team}`,
     whoAreYou: "اختر مكانك",
     needTeams: "كل فريق يحتاج قائدًا ولاعبًا أو أكثر.",
