@@ -86,6 +86,14 @@ const games = [
     test: () => import("./wires/test.js"), // the first hints for test.html
   },
   {
+    id: "laundry",
+    ...S.laundry.card,
+    art: "games/laundry/art.svg",
+    host: () => import("./laundry/host.js"),
+    player: () => import("./laundry/player.js"),
+    test: () => import("./laundry/test.js"), // fills the gaps for test.html
+  },
+  {
     id: "songs",
     friends: true,
     ...S.songs.card,
