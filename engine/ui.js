@@ -53,7 +53,7 @@ export function shuffle(list) {
 export function ask(text) {
   return new Promise((resolve) => {
     const answer = (yes) => { box.remove(); resolve(yes); };
-    const box = el("dialog", { onclose: () => answer(false) }, // the Escape key
+    const box = el("dialog.ask", { onclose: () => answer(false) }, // the Escape key
       el("p", text),
       el("div.row",
         el("button.go", { onclick: () => answer(true) }, S.common.yes),

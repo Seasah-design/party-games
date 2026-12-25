@@ -199,14 +199,15 @@ function seatsScreen(st, people) {
   const others = people.filter((p) => sideOf(st, p.id) < 0 && !(p.id in st.teams));
   const start = () => { if (begin(st)) api.refresh(); };
   const swap = () => { st.seats.reverse(); api.refresh(); };
-  // With all leaders here, the game starts by itself.
+  // Once everyone here has a team, the game starts by itself. A duet has no teams: the rest only watch.
+  const all = ready(st) && (st.mode === "duet" || !others.some((p) => p.online));
   const soon = el("p.lead", { role: "status" });
-  if (ready(st)) counting = countdown(AUTO_SECONDS, (left) => { soon.textContent = strings.host.autoSoon(left); }, () => { if (soon.isConnected) start(); });
+  if (all) counting = countdown(AUTO_SECONDS, (left) => { soon.textContent = strings.host.autoSoon(left); }, () => { if (soon.isConnected) start(); });
   return el("div.lobby.cipherSeats",
     el("section", api.joinInfo(), el("p.note", st.mode === "duet" ? S.joinDuet : S.joinAll)),
     el("section",
       el("h2", S.modes[st.mode]),
-      ready(st) ? soon : el("p.lead", st.mode === "duet" ? S.waitDuet : st.mode === "solo" ? S.waitSolo : S.waitLeaders),
+      all ? soon : ready(st) ? null : el("p.lead", st.mode === "duet" ? S.waitDuet : st.mode === "solo" ? S.waitSolo : S.waitLeaders),
       el("div.seatList", st.seats.map((_, i) => {
         const p = holder(st, i);
         const team = members(st, i);

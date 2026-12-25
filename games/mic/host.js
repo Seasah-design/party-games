@@ -216,7 +216,7 @@ const game = {
           settings.lists = LISTS.filter((x) => (x === k ? e.target.checked : settings.lists.includes(x)));
           saveSettings();
         } }), el("span", S.words.names[k], " ", el("small", String(words[k].length))))))),
-      el("button.micEdit", { onclick: () => openEditor(draw) }, S.editWords),
+      el("button.micEdit", { "data-tv": true, onclick: () => openEditor(draw) }, S.editWords),
       el("div.micChoices", choice(S.target, "target", TARGETS, (n) => (n ? String(n) : S.noLimit)), choice(S.singTime, "sing", TIMES, S.seconds)));
     draw();
     return root;
