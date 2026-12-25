@@ -305,7 +305,7 @@ const game = {
     }
     if (dueling()) {
       v.role = id === st.challenger ? "attack" : id === st.defender ? "defend" : "crowd";
-      v.two = duelists().map((p) => ({ name: nameOf(p), c: st.colors[p], n: pointsOf(p) }));
+      v.two = duelists().map((p) => ({ name: nameOf(p), c: st.colors[p], res: phase === "show" ? resultOf(p) : "" }));
       v.cat = face(st.tiles[st.tile].cat);
     }
     if (q && ["ask", "try", "show"].includes(phase)) {
@@ -423,9 +423,18 @@ function showShares() {
   });
 }
 
+/** How someone did in the question that is just over: ok, no, or none for no answer. */
+const resultOf = (id) => (st.q.ans[id] === st.q.ok ? "ok" : id in st.q.ans ? "no" : "none");
+
+/** Over the question for three seconds: which of the two duelists was right. A redraw doesn't start it again. */
+const verdict = () => el("div.arVerdict", { style: `--at:${st.at - now()}ms` }, duelists().map((id) => {
+  const res = resultOf(id);
+  return el(`div.${res}`, el("bdi", nameOf(id)), el("b", res === "ok" ? "✓" : "✗"), el("span", S.results[res]));
+}));
+
 /** The two duelists, each with a mark for every question. */
 const versus = () => el("div.arVs", duelists().map((id, i) => [i ? el("b", "⚔️") : null,
-  el("div.arFighter", { style: `--c:${st.colors[id]}` }, el("bdi", nameOf(id)),
+  el(`div.arFighter${st.phase === "show" ? "." + resultOf(id) : ""}`, { style: `--c:${st.colors[id]}` }, el("bdi", nameOf(id)),
     el("span.arPips", Array.from({ length: Math.max(QUESTIONS, st.score[id].length) }, (_, n) => {
       const was = st.score[id][n];
       return el(`i${was === undefined ? "" : was ? ".ok" : ".no"}`, was === undefined ? "" : was ? "✓" : "✗");
@@ -436,13 +445,15 @@ function questionView() {
   const size = [...it.clue].length;
   const clue = it.image ? el("div.arClue.img", el("img", { src: imageUrl(it.image), alt: "" }))
     : el(`div.arClue${size <= 14 ? ".short" : size > 60 ? ".tiny" : size > 32 ? ".long" : ""}`, { dir: "auto" }, it.clue);
-  const got = st.order.filter((id) => q.ans[id] === q.ok);
+  const got = st.order.filter((id) => q.ans[id] === q.ok), fight = shown && !q.trial;
   ui.people = el("div.arPeople");
   return el(`div.arQuestion${shown ? ".shown" : ""}${it.image ? ".pic" : ""}`,
     el("div.arQTop", q.trial ? el("div.arTrial", el("b", S.tryTitle), " ", S.tryText) : versus(),
       el("div.arQInfo", catBadge(q.cat), !q.trial && el("b", S.question(q.n)))),
     el("div.arQBody", line && el("p.arLine", line), clue),
-    el("div.arFourBig", q.c.map((text, i) => el(`div${shown ? (i === q.ok ? ".ok" : ".no") : ""}`, el("b", shown && i === q.ok ? "✓" : S.letters[i]), el("span", { dir: "auto" }, text)))),
+    el("div.arFourBig", q.c.map((text, i) => el(`div${shown ? (i === q.ok ? ".ok" : ".no") : ""}`, el("b", shown && i === q.ok ? "✓" : S.letters[i]), el("span", { dir: "auto" }, text),
+      fight && duelists().filter((id) => q.ans[id] === i).map(tag)))),
+    fight && verdict(),
     shown ? el("div.arWhy", it.why && el("p", "💡 ", it.why),
       el("div.arPeople", got.length ? [el("span", S.gotIt), got.map(tag)] : el("span", S.noneRight))) : ui.people);
 }

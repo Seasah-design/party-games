@@ -148,6 +148,22 @@
 .arWhy { display: grid; gap: calc(var(--u) * .8); }
 .arWhy p { padding: .5em 1em; border-radius: calc(var(--u) * 1.2); background: #0005; font-size: calc(var(--u) * 2.5); line-height: 1.45; text-align: center; animation: arPop .3s; }
 
+.arFourBig .arTag { flex: none; font-size: .75em; }
+.arFourBig .no:has(.arTag) { opacity: 1; border-color: var(--red); }
+.arFighter.ok { background: var(--green); color: #052; }
+.arFighter.no { background: var(--red); color: #fff; }
+.arFighter.ok .arPips i, .arFighter.no .arPips i { border-color: #fff8; }
+
+/* who of the two was right: big, for a moment */
+.arQuestion { position: relative; }
+.arVerdict { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2); pointer-events: none; animation: arVerdict 3.2s var(--at) both; }
+.arVerdict div { display: grid; align-content: center; justify-items: center; gap: calc(var(--u) * 1); min-width: 0; padding: calc(var(--u) * 2); border-radius: calc(var(--u) * 2.5); background: var(--red); color: #fff; font: calc(var(--u) * 5) / 1.2 var(--display); }
+.arVerdict .ok { background: var(--green); color: #052; }
+.arVerdict .none { background: #59607f; }
+.arVerdict bdi { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arVerdict b { font: 800 calc(var(--u) * 13) / 1 sans-serif; }
+@keyframes arVerdict { 0% { opacity: 0; transform: scale(.85); } 8%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; visibility: hidden; } }
+
 /* ---------- phone ---------- */
 .arPhone { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 150px); }
 .arBar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 14px; background: #0005; font-weight: 800; }
@@ -183,7 +199,9 @@
 .arAnswers button:disabled:not(.sel) { opacity: .45; }
 .arAnswers button.sel { opacity: 1; }
 .arScore { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.arScore div { display: flex; justify-content: center; gap: .6em; padding: 6px; border-radius: 12px; background: var(--card); border-bottom: 4px solid var(--c); font-weight: 800; }
+.arScore div { display: flex; align-items: center; justify-content: center; gap: .5em; min-width: 0; padding: 8px; border-radius: 12px; background: var(--red); color: #fff; font-weight: 800; font-size: var(--t4); }
+.arScore .ok { background: var(--green); color: #052; }
+.arScore .none { background: var(--card); color: var(--mute); }
 .arScore bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arBody .arRight { color: var(--green); }
 

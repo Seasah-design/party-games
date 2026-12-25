@@ -121,7 +121,8 @@ function recapScreen(v) {
     el("p", !v.land ? S.noLandText : res.me ? (res.got ? S.nowOwn : S.tilesOf)(v.land, v.of) : S.lookUp)];
 }
 
-const score = (v) => v.two && el("div.arScore", v.two.map((f) => el("div", { style: `--c:${f.c}` }, el("bdi", f.name), el("b", String(f.n)))));
+/** The two duelists: who was right, who was wrong. */
+const score = (v) => v.two && el("div.arScore", v.two.map((f) => el(`div.${f.res}`, el("bdi", f.name), el("b", f.res === "ok" ? "✓" : "✗"))));
 
 function askScreen(v, send) {
   const { q } = v, done = q.mine >= 0;
@@ -140,9 +141,9 @@ function askScreen(v, send) {
 
 function showScreen(v) {
   const { q } = v, right = q.mine === q.ok;
-  return [big(right ? "🎉" : q.mine < 0 ? "⏱️" : "💭"), el(`h2${right ? ".arRight" : ""}`, right ? S.right : q.mine < 0 ? S.noAnswer : S.wrong),
+  return [big(right ? "🎉" : q.mine < 0 ? "⏱️" : "💭"), el(`h2${right ? ".arRight" : ""}`, right ? S.right : q.mine < 0 ? S.noAnswer : S.wrong), score(v),
     !right && el("div.arAsk", el("small", S.theAnswer), el("span", { dir: "auto" }, q.c[q.ok])),
-    q.why && el("p", "💡 ", q.why), score(v)];
+    q.why && el("p", "💡 ", q.why)];
 }
 
 const SCREENS = {

@@ -822,6 +822,7 @@ export default {
     allAnswer: "الكل يجيب!",
     question: (n) => (n > 3 ? "سؤال الحسم" : `السؤال ${n} من 3`),
     answered: (n, all) => `أجاب ${n} من ${all}`,
+    results: { ok: "صح!", no: "خطأ", none: "بلا جواب" },
     noneRight: "ولا جواب صحيح!",
     gotIt: "أجابوا صح:",
     tieBreak: "تعادل! سؤال حسم.",
