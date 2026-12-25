@@ -14,7 +14,7 @@ const asked = (v) => el("div.fhQ", (v.type === "hands" ? HANDS : "") + v.q);
 /** This player's own answer, so they can say it out loud. */
 function mine(v) {
   if (v.mine == null) return el("div.fhMine", el("small", S.yourAnswer), el("b", S.noAnswer));
-  const text = v.type === "hands" ? (v.mine === "up" ? S.raise : S.dontRaise) : v.type === "point" ? `👉 ${v.mine}` : String(v.mine);
+  const text = v.type === "hands" ? (v.mine === "up" ? S.raise : S.dontRaise) : String(v.mine);
   return el("div.fhMine", el("small", S.yourAnswer), el("b", el("bdi", text)));
 }
 
@@ -68,9 +68,6 @@ const SCREENS = {
     } else if (v.type === "number") {
       box.className = "fhAnswer fhNumbers";
       for (let n = 0; n <= 10; n++) box.append(once(el("button", String(n)), () => ({ t: "ans", v: n }), send, box));
-    } else if (v.type === "point") {
-      box.className = "fhAnswer fhPeople";
-      for (const o of v.opts || []) box.append(once(el("button", { style: `--c:${o.c}` }, el("bdi", o.name)), () => ({ t: "ans", v: o.p }), send, box));
     } else {
       const input = el("input", { maxLength: 24, autocomplete: "off", placeholder: S.types.write.hint, enterKeyHint: "send" });
       const go = el("button.go", S.send);

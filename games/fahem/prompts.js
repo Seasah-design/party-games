@@ -6,10 +6,9 @@
 // the faker's answer never looks wrong. "How many hours did you sleep?" does: 0 and 10 are odd.
 //   hands:  true or not, best if the others can see it or know it
 //   number: a real count from 0 to 10, where some numbers make no sense
-//   point:  something to see or check in the room; the answer may be the player themselves
 //   write:  many right answers, but a random word is usually wrong
 
-export const TYPES = { hands: "✋", number: "🔢", point: "👉", write: "✍️" };
+export const TYPES = { hands: "✋", number: "🔢", write: "✍️" };
 
 /** Put before every "hands" question. */
 export const HANDS = "ارفع إيدك إذا ";
@@ -31,15 +30,6 @@ export const PROMPTS = {
     "كم مرة بتشحن تلفونك باليوم؟", "كم مخدّة عندك عالتخت؟",
     "كم دقيقة بدها البيضة لتنسلق؟", "كم شخص بيشبعوا من جاجة وحدة؟", "كم شخص بيوسع بسيارة عادية؟",
     "كم سنة بيكون عمر الولد لما يتعلّم يقرا؟", "كم قطعة بتنقصّ البيتزا؟",
-  ],
-  point: [
-    "مين أطول واحد؟", "مين أقصر واحد؟", "مين أكبر واحد بالعمر؟", "مين أصغر واحد بالعمر؟",
-    "مين شعرو أطول شي؟", "مين شعرو أغمق شي؟", "مين قاعد أقرب واحد عالأكل؟", "مين شرب قهوة أكتر شي اليوم؟",
-    "مين قاعد أقرب واحد عالباب؟", "مين قاعد أقرب واحد عالشاشة؟", "مين قاعد أقرب واحد عالشباك؟", "مين قاعد أقرب واحد عالمطبخ؟",
-    "مين لابس أغمق تياب؟", "مين لابس أكتر ألوان؟", "مين إيدو أكبر شي؟", "مين إسمو أطول إسم؟",
-    "مين إسمو أقصر إسم؟", "مين وصل لهون آخر واحد؟", "مين ساكن أبعد شي عن هون؟", "مين عندو إخوات أكتر شي؟",
-    "مين وصل لهون أول واحد؟", "مين بطارية تلفونو أقل شي؟", "مين تلفونو أكبر شي؟",
-    "مين لابس أفتح تياب؟", "مين لابس أكتر إكسسوارات؟",
   ],
   write: [
     "شي بتلاقيه بالبراد؟", "شي بتلاقيه بالحمّام؟", "شي بتلاقيه بالمطبخ؟", "شي موجود بهالغرفة؟", "شي بتشوفو بالشارع؟",
