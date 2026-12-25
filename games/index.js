@@ -10,7 +10,7 @@ const FRIENDS = "party-friends";
 function withFriends() {
   try {
     if (new URLSearchParams(location.search).has("friends")) localStorage.setItem(FRIENDS, "1");
-    return /\/(play|test)(\.html)?$/.test(location.pathname) || window !== window.parent || localStorage.getItem(FRIENDS) === "1";
+    return /\/(play|test)(\.html)?$/.test(location.pathname) || (window !== window.parent && !!window.parent.partyTestNet) || localStorage.getItem(FRIENDS) === "1";
   } catch (e) { return false; }
 }
 

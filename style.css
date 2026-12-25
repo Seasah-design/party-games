@@ -64,7 +64,7 @@ label { font-weight: 800; }
 
 .wrap {
   max-width: 1100px; margin: 0 auto;
-  padding: calc(16px + var(--top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
+  padding: calc(16px + var(--top) + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
 }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .actions { margin-top: 1rem; }
@@ -116,7 +116,7 @@ button.gameCard:hover { transform: translateY(-4px); }
 
 /* ---------- big screen: everything scales with the window ---------- */
 .host { max-width: 66rem; padding-inline: 3vw; padding-bottom: 20px; }
-@media (min-width: 900px) { html:has(.host) { font-size: clamp(18px, 1.55vw, 40px); } }
+@media (min-width: 900px) { html:has(.host) { font-size: clamp(18px, min(1.55vw, 2.76vh), 40px); } }
 .lobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; }
 .lobby.choosing { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 .lobby .games { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 12px; }
@@ -245,11 +245,15 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 @media (min-width: 900px) { .led .host:not(:has(.full:not([hidden]))) .lobby.choosing > section:last-child { margin-top: -3.4rem; } }
 .elsewhere a { color: inherit; }
 .full { margin-inline-start: auto; }
+.phone .full { margin: 0; min-width: 48px; padding-inline: 0; }
+.phone > .top h2 { flex: 1; }
+body:has(> .firstPress) .full { display: none; } /* the same thing twice */
 .badge:not([hidden]) + .full { margin-inline-start: 0; }
 .firstPress {
-  position: fixed; top: 12px; left: 50%; translate: -50%; z-index: 40; padding: 6px 18px;
+  position: fixed; top: 12px; left: 50%; translate: -50%; z-index: 40; padding: 6px 18px; white-space: nowrap;
   background: var(--accent); color: var(--on-accent); font-weight: 800; border-radius: 999px;
 }
+.phoneFrame { position: fixed; top: 0; left: 0; border: 0; transform-origin: 0 0; }
 /* On the phone. */
 .leadGames {
   display: flex; gap: 12px; margin: 0 -16px; padding: 6px 10% 14px; overflow-x: auto;

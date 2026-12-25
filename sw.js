@@ -6,7 +6,7 @@ const COPY = "party-copy";
 const PATIENCE = 4000; // ms to wait for a bad network before using the copy
 const FILES = [
   "./", "index.html", "host.html", "play.html", "test.html", "style.css", "strings.js", "icon.svg",
-  "engine/home.js", "engine/theme.js", "engine/ui.js", "engine/lobby.js", "engine/remote.js", "engine/lead.js", "engine/net.js", "engine/qr.js",
+  "engine/home.js", "engine/theme.js", "engine/ui.js", "engine/lobby.js", "engine/remote.js", "engine/lead.js", "engine/full.js", "engine/net.js", "engine/qr.js",
   "engine/phone.js", "engine/test.js", "engine/localnet.js",
   "games/index.js", "games/styles.css",
   "games/imposter/art.svg", "games/imposter/style.css", "games/imposter/local.js", "games/imposter/deck.js", "games/imposter/words.js",

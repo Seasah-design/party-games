@@ -3,10 +3,11 @@
 import S from "../strings.js";
 import games from "../games/index.js";
 import { createRoom } from "./net.js";
+import { firstPress, fullButton, phoneFrame } from "./full.js";
 import { qrCode } from "./qr.js";
 import * as remote from "./remote.js";
 import { art, cardFace, findGame, setTheme } from "./theme.js";
-import { ask, cleanName, countdown, el, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
+import { ask, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
 const AUTO_SECONDS = 5; // between the last player joining and the start
@@ -16,6 +17,8 @@ const LEAD_WAIT = 20000;      // a leader who is offline (noticed after some 10 
 const KEY_RE = /^[a-z0-9]{16,40}$/;
 
 export async function runHost(app) {
+  if (phoneFrame()) return;
+  const page = framed ? window.parent : window; // for leaving, and to know whether it was refreshed
   // `id` is public: other phones see it in the voting list. `key` is the secret
   // that lets a phone come back as the same player, so it never leaves the host.
   const players = new Map(); // id -> {id, key, typed, name, online, left}
@@ -44,7 +47,7 @@ export async function runHost(app) {
   const brokerLine = el("p.err", { role: "status" });
   const body = el("main", el("p.stage", S.host.creating));
   app.replaceChildren(
-    el("header.top", title, badge, !testNet && remote.fullButton(S.host.full), el("button.exit", { onclick: exit }, S.common.exit)),
+    el("header.top", title, badge, !testNet && fullButton(S.common.full, true), el("button.exit", { onclick: exit }, S.common.exit)),
     body, errorLine, brokerLine,
   );
   const showError = (text) => { errorLine.textContent = text || ""; };
@@ -57,7 +60,7 @@ export async function runHost(app) {
     leaving = true;
     store.set(SAVED, null, session());
     if (room) room.close();
-    setTimeout(() => { location.href = "./"; }, room ? 450 : 0);
+    setTimeout(() => { page.location.href = framed ? "index.html#menu" : "./"; }, room ? 450 : 0);
   }
   window.addEventListener("beforeunload", (e) => {
     if (!leaving && !testNet && present().length) { e.preventDefault(); e.returnValue = ""; }
@@ -80,7 +83,7 @@ export async function runHost(app) {
     if (json !== savedJson) { savedJson = json; store.set(SAVED, data, session()); }
   }
   function loadSaved() {
-    const [visit] = performance.getEntriesByType("navigation");
+    const [visit] = page.performance.getEntriesByType("navigation");
     const data = visit && visit.type !== "navigate" && !testNet ? store.get(SAVED, session()) : null;
     if (!data || !Array.isArray(data.players)) return null;
     for (const p of data.players) players.set(p.id, { ...p, online: false, left: false });
@@ -286,6 +289,7 @@ export async function runHost(app) {
   // How many will join: when that many are here, the game starts by itself.
   const auto = el("div.auto");
   let cards = null; // the menu
+  const leave = framed ? { target: "_top" } : {}; // links go out of the frame
   const chooseTitle = el("h2", S.host.chooseGame);
 
   function expect(number) {
@@ -375,7 +379,7 @@ export async function runHost(app) {
         chooseTitle, peek,
         cards = el("div.games.actions", { "data-tv": true }, games.map((g) =>
           el("button.gameCard", { "data-theme": g.id, onclick: () => choose(g) }, cardFace(g)))),
-        el("p.note.elsewhere", el("a", { href: "index.html#menu" }, S.host.toMenu), " · ", el("a", { href: "test.html" }, S.host.toTest)))));
+        el("p.note.elsewhere", el("a", { href: "index.html#menu", ...leave }, S.host.toMenu), " · ", el("a", { href: "test.html", ...leave }, S.host.toTest)))));
     drawLooking();
     drawPlayers();
   }
@@ -395,7 +399,7 @@ export async function runHost(app) {
   const setup = () => el("section.panel", { onpointerdown: touched, onkeydown: touched, oninput: touched },
     el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules),
       entry.local && el("p.noRoom", { "data-tv": true }, S.host.noRoom, " ",
-        el("a.button", { href: `index.html#local-${entry.id}` }, entry.localName || S.home.local)))),
+        el("a.button", { href: `index.html#local-${entry.id}`, ...leave }, entry.localName || S.home.local)))),
     game.settingsView && game.settingsView(game.settings, api));
 
   /** Picks a game, or goes back to the cards with null. */
@@ -434,7 +438,7 @@ export async function runHost(app) {
     subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled", "hidden", "open", "aria-pressed", "aria-label", "title"],
   });
   document.addEventListener("change", leadChanged);
-  if (!testNet) remote.firstPress(S.host.firstPress, S.host.soundHint);
+  if (!testNet) firstPress(S.host.firstPress, S.host.firstTouch, S.host.soundHint);
   badge.append(S.host.code, " ", el("bdi", { dir: "ltr" }, room.code));
   await choose(findGame(before ? before.game : location.hash.slice(1)) || null); // host.html#shutbox opens that game
   if (before && before.round && game && game.restore && !round && game.restore(before.state, api)) {

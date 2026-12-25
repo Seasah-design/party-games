@@ -156,6 +156,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | `engine/lobby.js` | the big screen's lobby, players and messages |
 | `engine/remote.js` | the big screen's half of the leader's controls |
 | `engine/lead.js` | the leader's phone's half |
+| `engine/full.js` | full screen, and a phone as the big screen |
 | `engine/phone.js` | the phone's join form and reconnecting |
 | `engine/home.js` | the menu |
 | `engine/qr.js` | draws the QR code |

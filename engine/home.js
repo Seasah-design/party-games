@@ -2,12 +2,9 @@
 import S from "../strings.js";
 import games from "../games/index.js";
 import { cardFace, findGame, setTheme } from "./theme.js";
-import { el, keepAwake, keepCopy } from "./ui.js";
+import { el, isPhone, keepAwake, keepCopy } from "./ui.js";
 
 const LOCAL = "#local-"; // index.html#local-<game id>: the game without a room
-
-/** A phone, not a TV (some are 960 by 540), a computer or a tablet. */
-const isPhone = () => Math.min(screen.width, screen.height) < 500;
 
 export function runHome(app) {
   // A big screen opens a room at once, a phone goes to the join form. The page itself is still at #menu.
