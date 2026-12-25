@@ -38,8 +38,23 @@
 .micLists input { width: 20px; min-height: 20px; accent-color: var(--pink); }
 .micLists small { color: var(--gold); font-weight: 800; }
 .micEdit { margin-top: 12px; }
-.micChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.micChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
 .micFree { margin: 8px 0 0; color: var(--gold); font-size: var(--t3); }
+
+/* ---------- teams: --team is the colour ---------- */
+.micTeams { display: flex; justify-content: center; align-items: stretch; gap: 12px; width: 100%; }
+.micStage .micTeams section { flex: 1; display: flex; flex-direction: column; gap: 8px; max-width: 300px; min-height: 34cqh; padding: 12px; border: 3px solid var(--team); border-radius: 22px; background: var(--card); }
+.micStage .micTeams h3 { margin: 0; color: var(--team); font-size: var(--t5); }
+.micStage .micTeams button { min-height: 44px; padding: 2px 12px; border-radius: 999px; overflow-wrap: anywhere; }
+.micStage .micTeams .off { opacity: .4; }
+.micTeamName { padding: 0 .8em; border: 3px solid var(--team); border-radius: 99px; color: var(--team); font-weight: 800; font-size: max(18px, calc(var(--u) * 2.6)); }
+.micTeamRow { border-inline-start: 6px solid var(--team); }
+.micWho small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--mute); font-size: max(14px, .7em); font-weight: 400; }
+.micPhone .micTeams { flex-direction: column; margin-bottom: 14px; }
+.micPhone .micTeams button { flex-direction: column; gap: 0; width: 100%; min-height: 72px; border: 3px solid var(--line); border-radius: 22px; background: var(--card); }
+.micPhone .micTeams b { color: var(--team); font-size: var(--t5); }
+.micPhone .micTeams small { max-width: 100%; overflow-wrap: anywhere; }
+.micPhone .micTeams [aria-pressed="true"] { border-color: var(--team); background: color-mix(in srgb, var(--team) 25%, var(--card)); }
 
 /* ---------- word lists ---------- */
 .micEditor[open] { display: flex; flex-direction: column; gap: 10px; width: min(94vw, 46rem); max-width: none; height: min(92vh, 44rem); max-height: none; font-size: var(--t3); }

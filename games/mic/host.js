@@ -6,6 +6,9 @@
 //
 // Without a singing time, "buzzed" is two phases: singing (until the singer presses
 // the mic again) > voting. Votes count from the start, but only decide after the song.
+//
+// With teams, a phase comes first: "teams", where everyone picks one. The points belong
+// to the team, a wrong song puts the whole team out of the word, and only the other teams vote.
 import strings from "../../strings.js";
 import { el, shuffle, store } from "../../engine/ui.js";
 import { LISTS, openEditor, words } from "./lists.js";
@@ -23,12 +26,16 @@ const WAITING = ["result", "nobody", "back"]; // a new word follows by itself
 const JUDGED = ["buzzed", "singing", "voting"]; // someone has the mic, the others may vote
 const TARGETS = [5, 10, 15, 20, 0]; // 0: no limit
 const TIMES = [10, 15, 20, 30, 0]; // 0: no limit, the singer says when it is done
+const TEAMS = [0, 2, 3, 4]; // 0: everyone alone
+const COLOURS = ["#ff3d7f", "#7ac7ff", "#3ddc97", "#ffc94d"];
 const SETTINGS = "catchmic-settings-v1";
 
 // st = {id, phase, round (number of the word), turn (number of the press), word,
 //   ends and total (time of this phase, ms), paused, target, sing (seconds, or 0),
-//   scores: {player id: points}, names: {player id: name}, out: {id: true}, frozen: {id: time},
-//   singer: id or null, votes: {id: true or false}}
+//   scores: {player id: points}, names: {player id: name}, out: {side: true}, frozen: {id: time},
+//   singer: id or null, votes: {id: true or false},
+//   teams (how many, or 0), team: {player id: number of the team}, points: [of each team]}
+// A side is what plays for points: a player, or with teams the number of a team.
 let st = null;
 let api = { players: () => [] };
 let used = new Set(); // words of this evening, so that a new game brings new ones
@@ -38,8 +45,40 @@ let had = [];         // the word lists that had their turn
 
 const live = () => api.players().filter((p) => !p.left && p.id in st.scores);
 const online = () => live().filter((p) => p.online);
-const voters = () => online().filter((p) => p.id !== st.singer);
-const ranked = () => live().sort((a, b) => st.scores[b.id] - st.scores[a.id]);
+const sideOf = (id) => (st.teams ? st.team[id] : id);
+const isOut = (id) => !!st.out[sideOf(id)];
+const voters = () => online().filter((p) => sideOf(p.id) !== sideOf(st.singer));
+const members = (i) => live().filter((p) => st.team[p.id] === i);
+const filled = () => S.teamNames.map((_, i) => i).slice(0, st.teams).filter((i) => members(i).length);
+const scoreOf = (side) => (st.teams ? st.points : st.scores)[side];
+const sideName = (side) => (st.teams ? S.teamNames[side] : nameOf(side));
+function addPoint(side, by = 1) {
+  const all = st.teams ? st.points : st.scores;
+  all[side] = Math.max(0, all[side] + by);
+}
+
+/** Everyone who plays for points, the best first: [{id (the side), name, score, online, colour and who (teams)}]. */
+function ranked() {
+  const list = st.teams
+    ? S.teamNames.slice(0, st.teams).map((name, id) => ({ id, name, colour: COLOURS[id], who: members(id).map((p) => p.name), online: members(id).some((p) => p.online) }))
+      .filter((t) => t.who.length || st.points[t.id])
+    : live();
+  return list.map((x) => ({ ...x, score: scoreOf(x.id) })).sort((a, b) => b.score - a.score);
+}
+
+/** The team with the fewest players, for someone new. */
+function smallest(among) {
+  const size = (i) => Object.values(st.team).filter((t) => t === i).length;
+  return among.reduce((best, i) => (size(i) < size(best) ? i : best));
+}
+
+/** Puts everyone in a team at random; the teams they had last time stay, if they were kept. */
+function deal(players, before = {}) {
+  st.team = {};
+  const all = COLOURS.map((_, i) => i).slice(0, st.teams);
+  for (const { id } of players) if (all.includes(before[id])) st.team[id] = before[id];
+  for (const { id } of shuffle(players)) if (!(id in st.team)) st.team[id] = smallest(all);
+}
 const nameOf = (id) => (api.players().find((p) => p.id === id) || { name: st.names[id] || "" }).name;
 
 function tally() {
@@ -79,17 +118,18 @@ function finish() {
 }
 
 function correct() {
-  st.scores[st.singer]++;
-  if (st.target && st.scores[st.singer] >= st.target) { finish(); return; }
+  const side = sideOf(st.singer);
+  addPoint(side);
+  if (st.target && scoreOf(side) >= st.target) { finish(); return; }
   sounds.right();
   enter("result", RESULT);
 }
 
 function wrong() {
-  st.out[st.singer] = true;
+  st.out[sideOf(st.singer)] = true;
   st.singer = null;
   sounds.wrong();
-  if (online().some((p) => !st.out[p.id])) enter("open", OPEN);
+  if (online().some((p) => !isOut(p.id))) enter("open", OPEN);
   else enter("nobody", NOBODY);
 }
 
@@ -109,7 +149,7 @@ function buzz(id) {
     st.frozen[id] = st.ends + FREEZE;
     return true;
   }
-  if (st.phase !== "open" || st.out[id] || Date.now() < (st.frozen[id] || 0)) return false;
+  if (st.phase !== "open" || isOut(id) || Date.now() < (st.frozen[id] || 0)) return false;
   Object.assign(st, { singer: id, turn: st.turn + 1, votes: {} });
   if (st.sing) enter("buzzed", st.sing * 1000);
   else enter("singing", 0);
@@ -167,31 +207,41 @@ const game = {
 
   onStart(players, settings) {
     if (!pool(settings.lists).length) return S.noWords;
+    const before = st && st.teams === settings.teams ? st.team : {};
     st = {
       id: Date.now().toString(36), round: 0, turn: 0, word: null, paused: false,
       target: settings.target, sing: settings.sing,
       scores: Object.fromEntries(players.map((p) => [p.id, 0])),
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
+      teams: settings.teams, points: Array(settings.teams).fill(0), votes: {}, out: {}, frozen: {}, singer: null,
     };
-    nextWord();
+    if (!st.teams) { nextWord(); return undefined; }
+    deal(players, before);
+    enter("teams", 0);
     return undefined;
   },
 
   onJoin({ id, name }) {
     st.scores[id] = 0;
     st.names[id] = name;
+    if (st.teams) st.team[id] = smallest(st.phase === "teams" || !filled().length ? COLOURS.map((_, i) => i).slice(0, st.teams) : filled());
   },
 
   /** A message from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {
     if (msg.id !== st.id || msg.r !== st.round || !(id in st.scores)) return false; // too late: another word
     if (msg.t === "buzz") return buzz(id);
+    if (msg.t === "team") {
+      if (st.phase !== "teams" || !Number.isInteger(msg.i) || msg.i < 0 || msg.i >= st.teams || st.team[id] === msg.i) return false;
+      st.team[id] = msg.i;
+      return true;
+    }
     if (msg.t === "done") {
       if (st.phase !== "singing" || msg.n !== st.turn || id !== st.singer) return false;
       sung();
       return true;
     }
-    if (msg.t !== "vote" || !JUDGED.includes(st.phase) || msg.n !== st.turn || id === st.singer) return false;
+    if (msg.t !== "vote" || !JUDGED.includes(st.phase) || msg.n !== st.turn || sideOf(id) === sideOf(st.singer)) return false;
     if (typeof msg.v !== "boolean" || st.votes[id] === msg.v) return false;
     st.votes[id] = msg.v;
     if (st.phase !== "singing") decide(false);
@@ -200,19 +250,27 @@ const game = {
 
   /** Everything this phone may know right now: never how the others voted. */
   viewFor(id) {
-    const { phase, round, turn, word, singer, scores } = st;
+    const { phase, round, turn, word, singer } = st;
     const view = {
-      id: st.id, r: round, n: turn, phase, word: phase === "end" || phase === "back" ? null : word,
-      score: scores[id], out: !!st.out[id], frozen: st.frozen[id] || 0,
+      id: st.id, r: round, n: turn, phase, word: ["end", "back", "teams"].includes(phase) ? null : word,
+      score: scoreOf(sideOf(id)), out: isOut(id), frozen: st.frozen[id] || 0,
     };
     if (singer) Object.assign(view, { singer: nameOf(singer), me: singer === id });
+    if (st.teams) {
+      view.team = { name: sideName(st.team[id]), colour: COLOURS[st.team[id]] };
+      if (singer) Object.assign(view, { by: sideName(sideOf(singer)), mate: singer !== id && sideOf(singer) === sideOf(id) });
+      if (phase === "teams") {
+        view.mine = st.team[id];
+        view.teams = S.teamNames.slice(0, st.teams).map((name, i) => ({ name, colour: COLOURS[i], who: members(i).map((p) => p.name) }));
+      }
+    }
     if (phase === "singing") view.since = st.ends;
     if (JUDGED.includes(phase) && id in st.votes) view.vote = st.votes[id];
     if (phase === "end") {
       const list = ranked();
-      view.rank = list.filter((p) => scores[p.id] > scores[id]).length + 1;
+      view.rank = list.filter((p) => p.score > view.score).length + 1;
       view.total = list.length;
-      view.top = list.slice(0, 3).map((p) => [p.name, scores[p.id]]);
+      view.top = list.slice(0, 3).map((p) => [p.name, p.score]);
     }
     return view;
   },
@@ -224,7 +282,8 @@ const game = {
     st = data.st;
     used = new Set(data.used);
     api = hostSide;
-    if (st.phase !== "end") {
+    if (st.phase === "teams") enter("teams", 0);
+    else if (st.phase !== "end") {
       Object.assign(st, { singer: null, out: {}, frozen: {}, votes: {} });
       enter("back", BACK);
     }
@@ -235,7 +294,8 @@ const game = {
     const root = el("div");
     const saveSettings = () => store.set(SETTINGS, settings);
     const freeNote = el("p.micFree", S.freeNote);
-    const showNote = () => { freeNote.hidden = settings.sing !== 0; };
+    const teamNote = el("p.micFree", S.teamNote);
+    const showNote = () => { freeNote.hidden = settings.sing !== 0; teamNote.hidden = !settings.teams; };
     showNote();
     const choice = (label, key, values, text) => el("label.field", label,
       el("select", { value: String(settings[key]), onchange: (e) => { settings[key] = Number(e.target.value); saveSettings(); showNote(); } },
@@ -247,8 +307,8 @@ const game = {
           saveSettings();
         } }), el("span", S.words.names[k], " ", el("small", String(words[k].length))))))),
       el("button.micEdit", { onclick: () => openEditor(draw) }, S.editWords),
-      el("div.micChoices", choice(S.target, "target", TARGETS, (n) => (n ? String(n) : S.noLimit)), choice(S.singTime, "sing", TIMES, (n) => (n ? S.seconds(n) : S.free))),
-      freeNote);
+      el("div.micChoices", choice(S.play, "teams", TEAMS, S.teamCount), choice(S.target, "target", TARGETS, (n) => (n ? String(n) : S.noLimit)), choice(S.singTime, "sing", TIMES, (n) => (n ? S.seconds(n) : S.free))),
+      teamNote, freeNote);
     draw();
     return root;
   },
@@ -266,6 +326,7 @@ function loadSettings() {
   return {
     lists: Array.isArray(saved.lists) ? LISTS.filter((k) => saved.lists.includes(k)) : ["ar"],
     target: TARGETS.includes(saved.target) ? saved.target : 10,
+    teams: TEAMS.includes(saved.teams) ? saved.teams : 0,
     sing: TIMES.includes(saved.sing) ? saved.sing : 15,
   };
 }
@@ -278,28 +339,37 @@ const bigWord = () => el("div.micWordBig", { style: `--n:${Math.max(6, Array.fro
 const smallWord = () => el("div.micWordSmall", el("bdi", st.word));
 const bar = () => el("div.micBar", ui.fill = el("i"));
 const singer = () => el("bdi", nameOf(st.singer));
+const teamStyle = (i) => ({ style: `--team:${COLOURS[i]}` });
+const singerTeam = () => st.teams > 0 && el("div.micTeamName", teamStyle(sideOf(st.singer)), sideName(sideOf(st.singer)));
 const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 const votes = () => [el("div.micVotes", el("div", "👍 ", ui.yes = el("b.micYes")), el("div", "👎 ", ui.no = el("b.micNo"))), ui.hint = el("p.micHint")];
 const soon = () => [bar(), el("p.micHint", st.paused ? S.isPaused : S.soon)];
 
 const STAGES = {
+  teams: () => [el("p.micSing", S.pickTeams),
+    el("div.micTeams", S.teamNames.slice(0, st.teams).map((name, i) => el("section", teamStyle(i), el("h3", name),
+      members(i).map((p) => el(p.online ? "button" : "button.off", { onclick: () => { st.team[p.id] = (i + 1) % st.teams; api.refresh(); } }, el("bdi", p.name)))))),
+    el("p.micHint", filled().length < 2 ? S.twoTeams : S.tapNames),
+    el("div.row", el("button.go.huge", { disabled: filled().length < 2, onclick: () => { nextWord(); api.refresh(); } }, strings.host.start),
+      el("button.huge", { onclick: () => { deal(live()); api.refresh(); } }, S.mixTeams),
+      el("button.huge", { onclick: api.toLobby }, strings.common.toLobby))],
   countdown: () => [el("p.micRound", S.round(st.round)), bigWord(), ui.count = el("div.micCount", "3"), el("p.micHint", S.locked)],
   open: () => [el("p.micRound", S.round(st.round)), bigWord(), el("div.micOpen", el("i.micIcon"), S.isOpen), bar(),
     el("button", { onclick: () => { enter("nobody", NOBODY); api.refresh(); } }, S.skip)],
-  buzzed: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), el("p.micSing", S.hostSing),
+  buzzed: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), singerTeam(), el("p.micSing", S.hostSing),
     ui.secs = el("div.micSecs"), bar(), votes()],
-  singing: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), el("p.micSing", S.hostFree),
+  singing: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), singerTeam(), el("p.micSing", S.hostFree),
     ui.secs = el("div.micSecs", "0:00"), votes(),
     el("button", { onclick: () => { sung(); api.refresh(); } }, S.sungHost)],
-  voting: () => [smallWord(), el("div.micName", singer()), el("p.micSing", S.voteNow), ui.secs = el("div.micSecs"), bar(), votes()],
-  result: () => [smallWord(), el("div.micPlus", "+1 ", singer()), soon()],
+  voting: () => [smallWord(), el("div.micName", singer()), singerTeam(), el("p.micSing", S.voteNow), ui.secs = el("div.micSecs"), bar(), votes()],
+  result: () => [smallWord(), el("div.micPlus", "+1 ", el("bdi", sideName(sideOf(st.singer)))), soon()],
   nobody: () => [smallWord(), el("p.micSing", S.nobody), soon()],
   back: () => [el("div.micWordSmall", S.back), el("p.micHint", S.backText), bar()],
   end: () => {
     const [first, second, third] = ranked();
-    return [el("h2.micStar", S.star),
+    return [el("h2.micStar", st.teams ? S.starTeam : S.star),
       el("div.micPodium", [[second, 2], [first, 1], [third, 3]].map(([p, n]) => p && el(`div.p${n}`,
-        el("b", el("bdi", p.name)), el("span", String(st.scores[p.id]))))),
+        el("b", el("bdi", p.name)), el("span", String(p.score))))),
       el("div.row", el("button.go.huge", { onclick: api.start }, S.newGame), el("button.huge", { onclick: api.toLobby }, strings.common.toLobby))];
   },
 };
@@ -310,12 +380,12 @@ function drawStage() {
     api.root.replaceChildren(el("div.micGame", ui.stage, ui.board));
   }
   const moment = [st.id, st.round, st.turn, st.phase].join(" ");
-  const key = `${moment} ${st.paused}`;
+  const key = `${moment} ${st.paused}${st.phase === "teams" ? JSON.stringify([st.team, live()]) : ""}`;
   if (key !== ui.key) { // otherwise a vote could swallow a click
     ui.stage.classList.toggle("still", moment === ui.moment);
     Object.assign(ui, { key, moment, fill: null, count: null, secs: null, yes: null, hint: null });
     lastCount = 0;
-    ui.stage.replaceChildren(...STAGES[st.phase]().flat().filter(Boolean), ...(st.phase === "end" ? [] : [corner()]));
+    ui.stage.replaceChildren(...STAGES[st.phase]().flat().filter(Boolean), ...(["end", "teams"].includes(st.phase) ? [] : [corner()]));
   }
   if (ui.yes) {
     const [yes, no] = tally();
@@ -351,20 +421,21 @@ function showTime(left) {
 
 function drawBoard() {
   const list = ranked();
-  const key = JSON.stringify([st.id, st.target, list, list.map((p) => [st.scores[p.id], st.out[p.id]])]);
+  const key = JSON.stringify([st.id, st.target, list, list.map((p) => st.out[p.id])]);
   if (key === ui.boardKey) return;
   ui.boardKey = key;
   const fix = (id, by, label) => el("button", { "aria-label": label, title: label, onclick: () => {
-    st.scores[id] = Math.max(0, st.scores[id] + by);
+    addPoint(id, by);
     api.refresh();
   } }, by > 0 ? "+" : "−");
   ui.board.replaceChildren(
     el("h3", st.target ? S.scoresTo(st.target) : S.scores),
     ...list.map((p, i) => {
-      const row = el("div.micRow", el("span.micPlace", String(i + 1)), el("span.micWho", el("bdi", p.name)),
+      const row = el("div.micRow", el("span.micPlace", String(i + 1)), el("span.micWho", el("bdi", p.name), p.who && el("small", p.who.join("، "))),
         el("span.micFix", fix(p.id, 1, S.plus(p.name)), fix(p.id, -1, S.minus(p.name))),
-        el("b", String(st.scores[p.id])));
-      row.classList.toggle("micFirst", i === 0 && st.scores[p.id] > 0);
+        el("b", String(p.score)));
+      if (p.colour) { row.classList.add("micTeamRow"); row.style.setProperty("--team", p.colour); }
+      row.classList.toggle("micFirst", i === 0 && p.score > 0);
       row.classList.toggle("out", !!st.out[p.id]);
       row.classList.toggle("off", !p.online);
       return row;
@@ -387,7 +458,7 @@ document.addEventListener("keydown", (e) => {
   wake();
   if (!st || !api.root || !api.root.isConnected || document.querySelector("dialog[open]")) return;
   if (e.target.closest && e.target.closest("button, a, input, select, textarea")) return;
-  if (e.code === "Space" && st.phase !== "end") { e.preventDefault(); if (!e.repeat) togglePause(); }
+  if (e.code === "Space" && !["end", "teams"].includes(st.phase)) { e.preventDefault(); if (!e.repeat) togglePause(); }
   if (!JUDGED.includes(st.phase) || e.repeat) return;
   if (e.key === "Enter") { e.preventDefault(); correct(); api.refresh(); }
   if (e.key === "Backspace") { e.preventDefault(); wrong(); api.refresh(); }
