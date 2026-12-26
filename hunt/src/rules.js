@@ -1,11 +1,11 @@
 // The rules of the hunt. No network and no storage in here: see index.js.
 // Everybody alive always has one living target. When someone is caught, the
-// hunter takes over that person's target and challenge.
+// hunter takes over that person's target, with a new challenge.
 import { CHALLENGES, timesOf } from "./challenges.js";
 
 export const MIN = 4;          // the first secrets go out when this many are here
 export const MAX = 40;
-export const SWAPS = 2;
+export const SWAPS = 2;        // for the whole hunt, not for each target
 
 export const newHunt = (now, used = []) => ({ start: now, last: now, dealt: false, ended: false, next: 1, players: [], log: [], used });
 
@@ -22,18 +22,35 @@ function shuffle(list) {
   return a;
 }
 
-/** A challenge that this house has not had for as long as possible. */
-function draw(h) {
-  let free = CHALLENGES.filter((c) => !h.used.includes(c));
-  if (!free.length) {
-    const held = alive(h).map((p) => p.challenge);
-    h.used = held.filter(Boolean);
-    free = CHALLENGES.filter((c) => !held.includes(c));
+const refused = (p) => p.refused || [];
+
+/** What nobody has been given in this hunt, not even someone who switched it away. */
+const fresh = (h) => {
+  const given = h.given || alive(h).map((p) => p.challenge); // a hunt from before "given" was kept
+  return CHALLENGES.filter((c) => !given.includes(c));
+};
+
+/** A challenge that nobody else gets in this hunt, and that this house has not had for as long as possible. */
+function draw(h, p) {
+  const left = fresh(h);
+  h.given = h.given || CHALLENGES.filter((c) => !left.includes(c));
+  let free = left.filter((c) => !h.used.includes(c));
+  if (!free.length) { // the house has had them all: start over, but not with those of this hunt
+    h.used = [...h.given];
+    free = left;
+  }
+  if (!free.length) { // a very big party has had them all today
+    const held = alive(h).map((x) => x.challenge);
+    free = CHALLENGES.filter((c) => !held.includes(c) && !refused(p).includes(c));
   }
   const challenge = any(free);
   h.used.push(challenge);
+  h.given.push(challenge);
   return challenge;
 }
+
+/** In a very big party, switching stops early: every catch still to come needs a new challenge. */
+const swapsLeft = (h, p) => (fresh(h).length >= alive(h).length ? p.swaps : 0);
 
 /** After every change: whoever has no living target gets one, first of all somebody nobody is hunting. */
 function repair(h) {
@@ -42,7 +59,7 @@ function repair(h) {
     if (list.length < MIN) return;
     h.dealt = true;
     const ring = shuffle(list);
-    ring.forEach((p, i) => { p.target = ring[(i + 1) % ring.length].id; p.challenge = draw(h); });
+    ring.forEach((p, i) => { p.target = ring[(i + 1) % ring.length].id; p.challenge = draw(h, p); });
     return;
   }
   if (list.length < 2) { h.ended = true; return; }
@@ -55,7 +72,7 @@ function repair(h) {
     p.target = any(others.filter((o) => hunters(o) === least)).id;
     p.claim = 0;
     p.done = 0;
-    p.challenge = p.challenge || draw(h);
+    p.challenge = p.challenge || draw(h, p);
   }
 }
 
@@ -83,10 +100,9 @@ export function join(h, key, name, now) {
   return p;
 }
 
-/** `heir` takes over the target and challenge of someone who is out, and counts from zero. */
+/** `heir` goes on to the target of someone who is out, and counts from zero. */
 function takeOver(heir, gone) {
   heir.target = gone.target;
-  heir.challenge = gone.challenge;
   heir.done = 0;
   heir.claim = 0;
   heir.said = "";
@@ -102,8 +118,10 @@ function settle(h, now) {
     victim.in = false;
     victim.by = hunter.id;
     takeOver(hunter, victim);
+    hunter.challenge = "";
     Object.assign(victim, { target: 0, challenge: "", claim: 0, caught: 0 });
     repair(h);
+    if (!h.ended && !hunter.challenge) hunter.challenge = draw(h, hunter);
     return;
   }
 }
@@ -134,7 +152,7 @@ export function act(h, key, what, now) {
   else if (what === "caught" && !p.caught) { p.caught = now; settle(h, now); }
   else if (what === "uncaught" && p.caught) p.caught = 0;
   else if (what === "deny" && claimed().length) claimed().forEach((x) => { x.claim = 0; x.said = "no"; });
-  else if (what === "swap" && p.swaps && !p.claim) { p.swaps--; p.challenge = draw(h); p.done = 0; p.said = ""; }
+  else if (what === "swap" && swapsLeft(h, p) && !p.claim) { p.swaps--; p.refused = [...refused(p), p.challenge]; p.challenge = draw(h, p); p.done = 0; p.said = ""; }
   else return false;
   h.last = now;
   return true;
@@ -163,7 +181,7 @@ export function phoneView(h, key) {
   const target = byId(h, p.target);
   const claim = alive(h).filter((x) => x.target === p.id && x.claim).sort((a, b) => a.claim - b.claim)[0];
   return {
-    s: "hunt", ...me, target: target.name, challenge: p.challenge, swaps: p.swaps,
+    s: "hunt", ...me, target: target.name, challenge: p.challenge, swaps: swapsLeft(h, p),
     times: timesOf(p.challenge), done: done(p), ready: mayClaim(h, p),
     claim: !!p.claim, caught: !!p.caught, no: p.said === "no",
     asked: claim ? claim.challenge : null, // a hunter says that this phone's owner did this

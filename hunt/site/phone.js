@@ -39,6 +39,7 @@ function start() {
       auto = false;
       if (held && before && before.target === v.target && before.challenge === v.challenge) return; // keep it open while it is held
       draw();
+      if (before && before.target !== v.target) scrollTo(0, 0); // the new secret is at the top
     },
   });
   const act = (a) => () => send({ t: "do", a });
@@ -88,6 +89,7 @@ function start() {
       v.admits && !v.claim && el("p.panel.alert", T.admits),
       v.no && el("p.panel.alert", T.said),
       secret(v),
+      v.swaps > 0 && !v.claim && el("button.quiet", { onclick: sure(T.swapAsk(v.swaps), "swap") }, T.swap(v.swaps)),
       count(v),
       v.times > 1 && !v.claim && counter(v),
       el("div.pair",
@@ -95,7 +97,6 @@ function start() {
         v.caught ? el("div.panel", el("p", T.caughtWait), el("button", { onclick: act("uncaught") }, T.undo))
           : !v.asked && el("button.huge", { onclick: act("caught") }, T.caught)),
       rules(),
-      v.swaps > 0 && !v.claim && el("button.quiet", { onclick: sure(T.swapAsk, "swap") }, T.swap(v.swaps)),
       leave(),
     ],
     out: (v) => [el("div.panel.center", logo(), el("p.winner", T.out), el("p", T.outText)), count(v), leave()],
