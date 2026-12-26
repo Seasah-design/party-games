@@ -91,7 +91,13 @@ export function leadControls(send) {
     }, { root: cards, threshold: 0.7 });
     [...cards.children].forEach((c) => watcher.observe(c));
   }
-  const menu = el("div", el("p.lead", S.lead.menu), cards);
+  const wheel = el("button.go.leadWheel", { onclick: () => send({ a: "wheel" }) }, S.wheel.menu);
+  const end = el("button.wide", { onclick: () => send({ a: "end" }) }, S.evening.end);
+  const menu = el("div", wheel, el("p.note", S.wheel.menuNote), el("p.lead", S.lead.menu), cards, end);
+
+  // ---------- the end of the evening ----------
+  const choices = el("div.leadChoices"), drawChoices = drawer(choices, send);
+  const finale = el("div.panel", el("h3", S.evening.over), choices);
 
   // ---------- settings and start ----------
   const top = el("div.leadTop"), items = el("div.leadItems"), start = el("div.leadStart");
@@ -146,8 +152,14 @@ export function leadControls(send) {
     button.hidden = false;
     if (before !== now.stage) { shut(sheet); scrollTo(0, 0); }
     const main = now.items.filter((x) => x.main), others = now.items.filter((x) => !x.main);
-    const playing = now.stage === "game";
+    const playing = now.stage === "game" || now.stage === "wheel"; // the phone shows the game, or whose turn it is to spin
+    if (now.stage === "finale") {
+      drawChoices(now.items.map((x) => ({ ...x, g: 0 })));
+      if (finale.parentNode !== lobby) lobby.replaceChildren(finale);
+    }
     if (now.stage === "menu") {
+      wheel.disabled = !now.wheel;
+      end.hidden = !now.end;
       drawMenu();
       if (menu.parentNode !== lobby) lobby.replaceChildren(menu);
     }

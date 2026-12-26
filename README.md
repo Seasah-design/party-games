@@ -19,6 +19,14 @@ The games:
 
 After choosing a game, the host picks how many players will join (`minPlayers` to `maxPlayers` of the game). When that many phones are connected, a 5-second countdown starts the game; the host can stop it, and it starts over while someone changes the settings. If somebody drops out first, it waits again. The start button still works at any time, for when someone doesn't come. In فك الشيفرة the leaders then take their seats, and the game begins when all seats are taken.
 
+## From one game to the next
+
+When a game ends, its result stays for 10 seconds (20 in من المندسّ؟, where a caught imposter may still guess the word). Then the wheel comes by itself: one player's phone gets the button to spin it, in turns, and if they don't within 10 seconds the next one may; after that it turns by itself. The rules of the game it chose are shown for 15 seconds, and it starts with the settings it had. Whoever spun can start at once or skip it. The leader can wait, spin, open the settings, or go to the list of games.
+
+Only games that fit the number of players are on the wheel. Games that were played or skipped come off. When nothing is left the skipped ones come back, and after those everything. من أول ثانية is never on it, because its songs have to be chosen first.
+
+The ranking of the evening counts every game the same: 3 points for the first, 2 for the second, 1 for the third, nothing for the last. Everyone in a team gets the team's points. In من المندسّ؟ each innocent gets 1 when the imposter is caught, and an imposter who escapes gets 2. When everyone plays together there are no points, and none for a game that was stopped. Points belong to a phone, so they survive a lost connection. They are kept in the big screen's browser until the leader ends the evening, or 6 hours pass without a game.
+
 ## The leader's phone
 
 On a computer or TV the site opens a room at once, with the QR code and the games. On a phone the same address is the join form. (The first page is still at `index.html#menu`.)
@@ -113,6 +121,8 @@ export default {
   viewFor(playerId),             // what this phone may see right now (plain JSON)
   hostView(state, api),          // draw into api.root; runs after every change
   onJoin(player),                // optional: lets people in while the game runs
+  result(),                      // null until the game is over, then {id: of this round, sides: [{ids, score}]}, see below
+  fit(count),                    // optional: before the wheel starts it, make the settings fit this many players
   save(), restore(data, api),    // optional: plain JSON, so the game survives a refresh of the big screen
 }
 ```
@@ -128,6 +138,8 @@ export default {
 `api.now()` on the phone is the big screen's clock, for timers. If `onMessage` returns `false`, nothing is drawn or sent again.
 
 On the host, `api` has `root`, `players()`, `refresh()` (call it after changing the state), `start()` (new round), `toLobby()`, `error(text)` and `joinInfo()` (the address, code and QR code).
+
+`result()` is for the wheel and the ranking of the evening. A side is one player or a team, and the highest `score` is the best. Without `sides` nobody gets points; `give: {player id: points}` instead gives them directly. `stay` is how many seconds the result is shown. A game without `result()` never leads to the wheel by itself. To put a game on the wheel, add `wheel` in `games/index.js`.
 
 Two rules:
 
@@ -156,6 +168,8 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | `engine/lobby.js` | the big screen's lobby, players and messages |
 | `engine/remote.js` | the big screen's half of the leader's controls |
 | `engine/lead.js` | the leader's phone's half |
+| `engine/evening.js` | points across the games, and what is on the wheel; only counting |
+| `engine/wheel.js` | how the wheel, the ranking and the winners look |
 | `engine/full.js` | full screen, and a phone as the big screen |
 | `engine/phone.js` | the phone's join form and reconnecting |
 | `engine/home.js` | the menu |
@@ -216,5 +230,6 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | 2026-12-21 | Chromium, Windows | 2, 3 and 10 simulated phones, and 2 real phones over PeerJS, الساحة | Works: full games on the board and in duels, land changes hands, predictions scored, forged judge taps and picks refused, only the judge's phone got the answer; big-screen refresh resumes the duel paused with the clocks kept; fits 1280×720 and phones at 360×640 |
 | 2026-12-22 | Chromium, Linux | 2 to 5 simulated phones in test mode, مولّد الحارة | Works: full games on all levels, won, overheated and red wire cut, a player leaving, a lost connection skipped, forged messages refused, no phone received a wire it may not know; fits 1280×720 and phones at 360×640. Refreshing the big screen was not tested in a browser |
 | 2026-12-22 | Chromium, Windows | 3 simulated phones in all ten games, 8 in Shut the Box, shared fonts and sizes, plum menu, olive game with evening pictures | Works: nothing cut off and no errors on the screens reached; the olive game played through to its results, a frame takes about 10 ms. Not tried on a real TV or phone |
+| 2026-12-26 | Chromium, Linux | 6 and 12 simulated phones, the wheel and the ranking | Works: a game's end leading to the wheel, spinning, skipping, a turn passing on, the wheel turning and the next game starting by themselves, the end of the evening, points from every game's end; not yet on real phones |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

@@ -2,10 +2,12 @@
 // messages between the phones and the running game. No game rules in here.
 import S from "../strings.js";
 import games from "../games/index.js";
+import * as evenings from "./evening.js";
 import { createRoom } from "./net.js";
 import { firstPress, fullButton, phoneFrame } from "./full.js";
 import { qrCode } from "./qr.js";
 import * as remote from "./remote.js";
+import { boardView, createWheel, finaleView, triedView } from "./wheel.js";
 import { art, cardFace, findGame, setTheme } from "./theme.js";
 import { ask, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
@@ -14,6 +16,10 @@ const AUTO_SECONDS = 5; // between the last player joining and the start
 const MAX_RECORDS = 60; // including people who left in the middle of a round
 const SAVED = "party-host";   // in this tab only, for when the page is refreshed
 const LEAD_WAIT = 20000;      // a leader who is offline (noticed after some 10 seconds) has this long to come back
+const EVENING = "party-evening"; // the points of the evening, also for when the computer was closed in between
+// Between two games, in seconds: the result, someone's turn to spin, the rules of the next game.
+const RESULT = 10, SPIN = 10, RULES = 15;
+const TURNING = 4000; // ms
 const KEY_RE = /^[a-z0-9]{16,40}$/;
 
 export async function runHost(app) {
@@ -36,6 +42,11 @@ export async function runHost(app) {
   let lastLead = "";      // JSON of the controls we sent to the leader
   let leadSoon = 0;
   let looking = null;     // the game the leader is looking at in the menu
+  let evening = evenings.openEvening(testNet ? null : store.get(EVENING), Date.now());
+  let wheel = null;       // the wheel is on the screen, see openWheel()
+  let finale = false;     // or the winners of the evening
+  let after = null;       // the countdown from a finished game to the wheel
+  let counted = false;    // the game on the screen has given its points
 
   const present = () => [...players.values()].filter((p) => !p.left);
   const online = () => present().filter((p) => p.online);
@@ -127,6 +138,7 @@ export async function runHost(app) {
     p.online = isOnline;
     if (isOnline) lastView.delete(id); // a new connection needs its view again
     checkLeader(id);
+    if (!isOnline && wheel && wheel.phase === "spin" && wheel.who === id) passOn();
     if (isOnline && round && !round.has(id) && game.onJoin) { // some games let people in halfway
       game.onJoin({ id, name: p.name });
       round.add(id);
@@ -144,12 +156,14 @@ export async function runHost(app) {
     lastView.delete(id);
     room.drop(id, msg);
     checkLeader();
+    if (wheel && wheel.who === id) { if (wheel.phase === "spin") passOn(); else wheel.who = null; }
     refresh();
   }
 
   function onMessage(id, msg) {
     if (msg.t === "leave") { remove(id); return; }
     if (msg.t === "l") { if (id === leader) onLead(msg); return; }
+    if (msg.t === "w") { onWheel(id, msg); return; }
     if (msg.t !== "g" || !round || !round.has(id)) return;
     if (!msg.m || typeof msg.m !== "object" || Array.isArray(msg.m)) return;
     if (game.onMessage(id, msg.m) !== false) refresh(); // false: nothing changed
@@ -190,10 +204,10 @@ export async function runHost(app) {
     leadSoon = 0;
     if (!room || !leader || leaving) return;
     remote.clear();
-    const stage = round ? "game" : entry ? "setup" : "menu";
+    const stage = round ? "game" : finale ? "finale" : wheel ? "wheel" : entry ? "setup" : "menu";
     const msg = {
       t: "lead", on: true, stage, game: entry && entry.id,
-      games: stage === "menu" ? games.map((g) => g.id) : [],
+      games: stage === "menu" ? games.map((g) => g.id) : [], wheel: canSpin(), end: evening.games > 0,
       items: stage === "menu" ? [] : remote.list([body], stage === "setup"),
       box: remote.openBox(),
       err: errorLine.textContent,
@@ -207,8 +221,10 @@ export async function runHost(app) {
   function onLead(msg) {
     const other = players.get(msg.id);
     if (msg.a === "do") { touched(); remote.use(msg.id, msg.v); lastLead = ""; leadChanged(); } // always answer: the phone may show something else
-    if (msg.a === "at" && !entry && games.includes(findGame(msg.id))) { looking = findGame(msg.id); drawLooking(); }
-    if (msg.a === "pick" && !entry && !round && games.includes(findGame(msg.id))) choose(findGame(msg.id));
+    if (msg.a === "wheel" && !entry && !round && !wheel && !finale) openWheel();
+    if (msg.a === "end" && !entry && !round && !wheel && !finale) openFinale();
+    if (msg.a === "at" && !entry && !wheel && !finale && games.includes(findGame(msg.id))) { looking = findGame(msg.id); drawLooking(); }
+    if (msg.a === "pick" && !entry && !round && !wheel && !finale && games.includes(findGame(msg.id))) choose(findGame(msg.id));
     if (msg.a === "kick" && other && other.id !== leader) remove(other.id, { t: "kick" });
     if (msg.a === "pass" && other && other.online && !other.left) { setLeader(other); refresh(); }
     if (msg.a === "close") closeRoom();
@@ -229,6 +245,7 @@ export async function runHost(app) {
 
   function start() {
     expect(null);
+    stopAfter();
     showError("");
     const list = online().map(({ id, name }) => ({ id, name }));
     if (list.length < game.minPlayers) { showError(S.host.needPlayers(game.minPlayers)); refresh(); return; }
@@ -236,7 +253,9 @@ export async function runHost(app) {
     if (problem) { showError(problem); refresh(); return; }
     round = new Set(list.map((p) => p.id));
     forgetLeavers();
-    body.replaceChildren(gameRoot);
+    evenings.markPlayed(tonight(), entry.id, Date.now());
+    keepEvening();
+    body.replaceChildren(gameRoot, afterBar);
     badge.hidden = false;
     refresh();
     scrollTo(0, 0);
@@ -248,6 +267,7 @@ export async function runHost(app) {
 
   function toLobby() {
     round = null;
+    stopAfter();
     expect(null);
     forgetLeavers();
     badge.hidden = true;
@@ -260,14 +280,14 @@ export async function runHost(app) {
   // What one phone may see right now. Nothing else is ever sent to it.
   function viewFor(id) {
     const pick = entry ? entry.id : null; // so that phones wear the same theme
-    if (!round) return { t: "view", g: null, pick, ...(expected && { here: online().length, need: expected }) };
+    if (!round) return { t: "view", g: null, pick, ...(expected && { here: online().length, need: expected }), ...(wheel && { w: wheelFor(id) }), ...(finale && { over: true }), me: placeOf(id) };
     if (!round.has(id)) return { t: "view", g: null, pick, wait: true };
     return { t: "view", g: entry.id, v: game.viewFor(id) };
   }
 
   function refresh() {
     if (!room) return;
-    if (round) game.hostView(game.state, api);
+    if (round) { game.hostView(game.state, api); checkResult(); }
     else drawPlayers();
     leadChanged();
     for (const p of online()) {
@@ -276,6 +296,206 @@ export async function runHost(app) {
       if (lastView.get(p.id) !== json && room.send(p.id, view)) lastView.set(p.id, json);
     }
     save();
+  }
+
+  // ---------- the evening: points across the games ----------
+
+  /** The evening that is going on. After hours without a game it is a new one. */
+  function tonight() {
+    return (evening = evenings.openEvening(evening, Date.now()));
+  }
+  const keepEvening = () => { if (!testNet) store.set(EVENING, evening); };
+  const ranking = () => evenings.board(evening, present());
+
+  /** What someone's own phone shows of it. The keys in the ranking stay here. */
+  function placeOf(id) {
+    const mine = evening.games ? ranking().find((x) => x.key === players.get(id).key) : null;
+    return mine && { place: mine.place, p: mine.p, gain: mine.gain, game: evening.last && evening.last.game };
+  }
+
+  /** A game that has just finished gives points, and then the wheel comes by itself. */
+  function checkResult() {
+    const result = game.result ? game.result() : null;
+    if (!result) {
+      if (counted) { // the end was undone
+        counted = false;
+        evenings.uncount(evening);
+        keepEvening();
+        stopAfter();
+      }
+      return;
+    }
+    const give = {}, names = {};
+    for (const [id, n] of Object.entries(evenings.pointsOf(result))) {
+      const p = players.get(id);
+      if (p) { give[p.key] = n; names[p.key] = p.name; }
+    }
+    const { last } = tonight();
+    if (!last || last.id !== result.id || JSON.stringify(last.give) !== JSON.stringify(give)) {
+      evenings.count(evening, { id: result.id, game: entry.id, give, names }, Date.now());
+      keepEvening();
+    }
+    if (!counted) { counted = true; startAfter(result.stay || RESULT); }
+  }
+
+  const afterLine = el("b", { role: "status" });
+  const afterStop = el("button.go", { onclick: () => { after.stop(); afterStop.hidden = afterLine.hidden = true; } }, S.wheel.wait);
+  const afterBar = el("aside.afterBar", { hidden: true }, afterLine,
+    el("button.go", { onclick: () => openWheel() }, S.wheel.now), afterStop);
+
+  function startAfter(seconds) {
+    if (!canSpin()) return;
+    afterBar.hidden = afterStop.hidden = afterLine.hidden = false;
+    after = countdown(seconds, (left) => { afterLine.textContent = S.wheel.nextIn(left); }, () => openWheel());
+  }
+  function stopAfter() {
+    if (after) after.stop();
+    after = null;
+    counted = false;
+    afterBar.hidden = true;
+  }
+
+  // ---------- the wheel ----------
+  // wheel = {n: goes up with every step, so that a late tap does nothing, phase: "spin" (someone's turn) > "turn" > "rules",
+  //   who: the player whose turn it is, passed: someone let their turn go by, games: [on the wheel], game: the one it chose,
+  //   view: see wheel.js, clock: the countdown of this step, held: the leader wants to wait}
+
+  const fitting = () => games.filter((g) => g.wheel && online().length >= g.wheel.from && online().length <= g.wheel.to);
+  const canSpin = () => fitting().length > 0;
+
+  /** Closes the wheel or the winners, whichever is there. */
+  function closeWheel() {
+    if (wheel) { wheel.clock.stop(); clearTimeout(wheel.timer); }
+    wheel = null;
+    finale = false;
+  }
+
+  function openWheel() {
+    closeWheel();
+    round = entry = game = null;
+    stopAfter();
+    if (!canSpin()) { toLobby(); return; }
+    expect(null);
+    forgetLeavers();
+    badge.hidden = true;
+    showError("");
+    setTheme(null);
+    title.textContent = S.host.title;
+    const ids = evenings.onWheel(tonight(), fitting().map((g) => g.id));
+    const chosen = games.filter((g) => ids.includes(g.id));
+    wheel = { n: Date.now(), phase: "spin", who: spinner(), passed: false, games: chosen, game: null, view: createWheel(chosen), clock: { stop() {} }, held: false };
+    keepEvening();
+    wheel.view.rest();
+    drawWheel();
+    clock();
+    refresh();
+    scrollTo(0, 0);
+  }
+
+  const spinner = () => { const p = evenings.nextSpinner(evening, online(), present()); return p && p.id; };
+
+  /** The countdown of this step. When it is over, things go on by themselves. */
+  function clock() {
+    const [seconds, text, next] = wheel.phase === "spin" ? [SPIN, S.wheel.spinsIn, wheel.passed ? spin : passOn] : [RULES, S.wheel.startsIn, launch];
+    wheel.clock.stop();
+    wheel.clock = countdown(seconds, (left) => { wheelLine.textContent = text(left); }, next);
+  }
+
+  function hold() {
+    wheel.held = !wheel.held;
+    if (wheel.held) { wheel.clock.stop(); wheelLine.textContent = S.wheel.waiting; } else clock();
+    drawWheel();
+    refresh();
+  }
+
+  /** Whose turn it was did not spin: the next one may. After that the wheel turns by itself. */
+  function passOn() {
+    wheel.passed = true;
+    wheel.who = spinner();
+    wheel.n++;
+    drawWheel();
+    if (!wheel.held) clock();
+    refresh();
+  }
+
+  function spin() {
+    if (wheel.phase !== "spin") return;
+    const here = wheel, index = Math.floor(Math.random() * wheel.games.length);
+    wheel.clock.stop();
+    Object.assign(wheel, { phase: "turn", n: wheel.n + 1, game: wheel.games[index], held: false });
+    wheel.view.spin(index, TURNING);
+    drawWheel();
+    refresh();
+    wheel.timer = setTimeout(() => {
+      if (wheel !== here) return;
+      Object.assign(wheel, { phase: "rules", n: wheel.n + 1 });
+      drawWheel();
+      clock();
+      refresh();
+    }, TURNING + 300);
+  }
+
+  function skip() {
+    if (wheel.phase !== "rules") return;
+    evenings.markSkipped(evening, wheel.game.id);
+    openWheel();
+  }
+
+  async function launch() {
+    const { game: next } = wheel;
+    if (!fitting().includes(next)) { openWheel(); return; } // someone came or left in the meantime
+    await choose(next);
+    if (entry !== next || round) return;
+    if (game.fit) game.fit(online().length);
+    start();
+  }
+
+  /** A tap on the phone of the one whose turn it is. */
+  function onWheel(id, msg) {
+    if (!wheel || msg.n !== wheel.n || id !== wheel.who) return;
+    if (msg.a === "spin") spin();
+    if (msg.a === "skip") skip();
+    if (msg.a === "go" && wheel.phase === "rules") launch();
+  }
+
+  function wheelFor(id) {
+    const { n, phase, who, game: chosen } = wheel;
+    return { n, phase, mine: who === id, name: who ? players.get(who).name : "", game: phase === "rules" ? chosen.id : null };
+  }
+
+  const wheelLine = el("p.wheelLine", { role: "status" });
+  const side = el("section"); // beside the wheel: how to get in, and the ranking
+
+  function drawWheel() {
+    const { phase, who, game: chosen, held, view } = wheel;
+    const name = who && players.get(who).name, all = games.filter((g) => g.wheel);
+    wheelLine.hidden = phase === "turn";
+    side.replaceChildren(joinInfo(), leadLine, playersTitle, chips);
+    body.replaceChildren(el("div.lobby.spinning", side, el("section",
+      el("h2.center", phase === "turn" ? S.wheel.turning : phase === "rules" ? [S.wheel.landed, " ", chosen.name] : [S.wheel.turnOf, " ", el("bdi", name || "…")]),
+      el("div.wheelRow", view.node, el("div.wheelSide",
+        wheelLine,
+        phase === "rules" ? el("p.wheelRules", chosen.rules) : triedView(all.filter((g) => evening.tried.includes(g.id)), all.length))),
+      el("div.row.actions",
+        phase === "spin" && el("button", { onclick: spin }, S.wheel.spinNow),
+        phase === "rules" && el("button", { onclick: launch }, S.wheel.start),
+        phase === "rules" && el("button", { onclick: skip }, S.wheel.skip),
+        phase !== "turn" && el("button", { onclick: hold }, held ? S.wheel.goOn : S.wheel.wait),
+        phase === "rules" && el("button", { onclick: () => choose(chosen) }, S.wheel.settings),
+        phase !== "turn" && el("button", { onclick: () => choose(null) }, S.wheel.list),
+        phase !== "turn" && evening.games > 0 && el("button", { onclick: openFinale }, S.evening.end)))));
+    if (phase === "rules") view.node.classList.add("landed");
+  }
+
+  // ---------- the end of the evening ----------
+  function openFinale() {
+    closeWheel();
+    finale = true;
+    body.replaceChildren(finaleView(ranking(), evening.games), el("div.row.actions.center",
+      el("button.go", { onclick: () => { evening = evenings.newEvening(Date.now()); keepEvening(); choose(null); } }, S.evening.fresh),
+      el("button", { onclick: () => choose(null) }, S.evening.goOn)));
+    refresh();
+    scrollTo(0, 0);
   }
 
   // ---------- lobby screen ----------
@@ -291,6 +511,7 @@ export async function runHost(app) {
   let cards = null; // the menu
   const leave = framed ? { target: "_top" } : {}; // links go out of the frame
   const chooseTitle = el("h2", S.host.chooseGame);
+  const wheelButton = el("button.go", { onclick: () => openWheel() }, S.wheel.menu); // the leader has it on their phone
 
   function expect(number) {
     expected = number;
@@ -338,8 +559,11 @@ export async function runHost(app) {
 
   function drawPlayers() {
     const list = present();
-    playersTitle.textContent = S.host.players(list.length);
-    chips.replaceChildren(...(list.length
+    const ranked = !entry && evening.games > 0;
+    playersTitle.textContent = ranked ? S.evening.title : S.host.players(list.length);
+    chips.classList.toggle("chips", !ranked);
+    if (ranked) chips.replaceChildren(boardView(ranking()));
+    else chips.replaceChildren(...(list.length
       ? list.map((p) => el(p.online ? "button.chip" : "button.chip.off", {
         title: S.host.kick(p.name),
         "aria-label": S.host.kick(p.name),
@@ -350,6 +574,7 @@ export async function runHost(app) {
     leadLine.replaceChildren(...(boss ? ["👑 ", S.host.leader, " ", el("bdi", boss.name)] : [S.host.firstLeads]));
     const missing = !game || online().length < game.minPlayers;
     startButton.disabled = missing;
+    wheelButton.disabled = !canSpin();
     startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : "";
     drawAuto();
   }
@@ -376,7 +601,7 @@ export async function runHost(app) {
           el("button.huge", { onclick: () => choose(null) }, S.host.otherGame), startNote),
         playersTitle, chips),
       entry ? setup() : el("section",
-        chooseTitle, peek,
+        el("div.chooseTop", chooseTitle, wheelButton), peek,
         cards = el("div.games.actions", { "data-tv": true }, games.map((g) =>
           el("button.gameCard", { "data-theme": g.id, onclick: () => choose(g) }, cardFace(g)))),
         el("p.note.elsewhere", el("a", { href: "index.html#menu", ...leave }, S.host.toMenu), " · ", el("a", { href: "test.html", ...leave }, S.host.toTest)))));
@@ -406,6 +631,7 @@ export async function runHost(app) {
   async function choose(next) {
     const loaded = next && (await next.host()).default;
     if (round) return; // started in the meantime
+    closeWheel();
     entry = next;
     game = loaded;
     looking = null;
@@ -443,7 +669,7 @@ export async function runHost(app) {
   await choose(findGame(before ? before.game : location.hash.slice(1)) || null); // host.html#shutbox opens that game
   if (before && before.round && game && game.restore && !round && game.restore(before.state, api)) {
     round = new Set(before.round);
-    body.replaceChildren(gameRoot);
+    body.replaceChildren(gameRoot, afterBar);
     badge.hidden = false;
     refresh();
   }
