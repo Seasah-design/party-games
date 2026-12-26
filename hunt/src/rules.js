@@ -1,0 +1,171 @@
+// The rules of the hunt. No network and no storage in here: see index.js.
+// Everybody alive always has one living target. When someone is caught, the
+// hunter takes over that person's target and challenge.
+import { CHALLENGES } from "./challenges.js";
+
+export const MIN = 4;          // the first secrets go out when this many are here
+export const MAX = 40;
+export const SWAPS = 2;
+
+export const newHunt = (now, used = []) => ({ start: now, last: now, dealt: false, ended: false, next: 1, players: [], log: [], used });
+
+const alive = (h) => h.players.filter((p) => p.in);
+const byId = (h, id) => h.players.find((p) => p.id === id);
+const any = (list) => list[Math.floor(Math.random() * list.length)];
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** A challenge that this house has not had for as long as possible. */
+function draw(h) {
+  let free = CHALLENGES.filter((c) => !h.used.includes(c));
+  if (!free.length) {
+    const held = alive(h).map((p) => p.challenge);
+    h.used = held.filter(Boolean);
+    free = CHALLENGES.filter((c) => !held.includes(c));
+  }
+  const challenge = any(free);
+  h.used.push(challenge);
+  return challenge;
+}
+
+/** After every change: whoever has no living target gets one, first of all somebody nobody is hunting. */
+function repair(h) {
+  const list = alive(h);
+  if (!h.dealt) {
+    if (list.length < MIN) return;
+    h.dealt = true;
+    const ring = shuffle(list);
+    ring.forEach((p, i) => { p.target = ring[(i + 1) % ring.length].id; p.challenge = draw(h); });
+    return;
+  }
+  if (list.length < 2) { h.ended = true; return; }
+  for (const p of shuffle(list)) {
+    const target = byId(h, p.target);
+    if (target && target.in && target !== p) continue;
+    const others = list.filter((o) => o !== p);
+    const hunters = (o) => list.filter((x) => x !== p && x.target === o.id).length;
+    const least = Math.min(...others.map(hunters));
+    p.target = any(others.filter((o) => hunters(o) === least)).id;
+    p.claim = 0;
+    p.challenge = p.challenge || draw(h);
+  }
+}
+
+function uniqueName(h, name) {
+  const taken = new Set(h.players.map((p) => p.name));
+  let result = name;
+  for (let n = 2; taken.has(result); n++) result = `${name} ${n}`;
+  return result;
+}
+
+/** Someone scanned the code. The key is the phone's own secret. */
+export function join(h, key, name, now) {
+  let p = h.players.find((x) => x.key === key);
+  if (h.ended || (p && !p.left)) return p || null;
+  if (!p) {
+    if (h.players.length >= MAX) return null;
+    p = { id: h.next++, key, name: uniqueName(h, name), in: true, left: false, target: 0, challenge: "", swaps: SWAPS, claim: 0, caught: 0, said: "", by: 0 };
+    h.players.push(p);
+  } else { // went home and came back
+    p.left = false;
+    p.in = !p.by;
+  }
+  h.last = now;
+  repair(h);
+  return p;
+}
+
+/** `heir` takes over the target and challenge of someone who is out. */
+function takeOver(heir, gone) {
+  heir.target = gone.target;
+  heir.challenge = gone.challenge;
+  heir.claim = 0;
+  heir.said = "";
+}
+
+/** A catch counts when the hunter and the victim have both pressed. */
+function settle(h, now) {
+  for (const victim of alive(h)) {
+    if (!victim.caught) continue;
+    const hunter = alive(h).filter((p) => p.target === victim.id && p.claim).sort((a, b) => a.claim - b.claim)[0];
+    if (!hunter) continue;
+    h.log.push({ hunter: hunter.id, victim: victim.id, challenge: hunter.challenge, at: now });
+    victim.in = false;
+    victim.by = hunter.id;
+    takeOver(hunter, victim);
+    Object.assign(victim, { target: 0, challenge: "", claim: 0, caught: 0 });
+    repair(h);
+    return;
+  }
+}
+
+/** What a phone pressed. Returns whether anything changed. */
+export function act(h, key, what, now) {
+  const p = h.players.find((x) => x.key === key);
+  if (!p || h.ended) return false;
+  const claimed = () => alive(h).filter((x) => x.target === p.id && x.claim);
+  if (what === "leave") {
+    if (p.left) return false;
+    if (p.in) {
+      p.in = false;
+      const heirs = alive(h).filter((x) => x.target === p.id);
+      if (h.dealt && heirs.length) takeOver(heirs[0], p);
+    }
+    Object.assign(p, { left: true, target: 0, challenge: "", claim: 0, caught: 0 });
+    if (h.dealt) repair(h);
+  } else if (!p.in || !h.dealt) return false;
+  else if (what === "got" && !p.claim) { p.claim = now; p.said = ""; settle(h, now); }
+  else if (what === "ungot" && p.claim) p.claim = 0;
+  else if (what === "caught" && !p.caught) { p.caught = now; settle(h, now); }
+  else if (what === "uncaught" && p.caught) p.caught = 0;
+  else if (what === "deny" && claimed().length) claimed().forEach((x) => { x.claim = 0; x.said = "no"; });
+  else if (what === "swap" && p.swaps && !p.claim) { p.swaps--; p.challenge = draw(h); p.said = ""; }
+  else return false;
+  h.last = now;
+  return true;
+}
+
+export const count = (h, id) => h.log.filter((l) => l.hunter === id).length;
+
+function results(h) {
+  const name = (id) => byId(h, id).name;
+  const most = Math.max(0, ...h.players.map((p) => count(h, p.id)));
+  return {
+    winners: most ? h.players.filter((p) => count(h, p.id) === most).map((p) => p.name) : [],
+    most,
+    log: h.log.map((l) => ({ hunter: name(l.hunter), victim: name(l.victim), challenge: l.challenge })),
+  };
+}
+
+/** Everything one phone may know. Nothing else is ever sent to it. */
+export function phoneView(h, key) {
+  const p = h && h.players.find((x) => x.key === key);
+  if (!p || p.left) return { s: "new" };
+  if (h.ended) return { s: "end", name: p.name, ...results(h) };
+  const me = { name: p.name, count: count(h, p.id) };
+  if (!p.in) return { s: "out", ...me };
+  if (!h.dealt) return { s: "wait", ...me, need: MIN - alive(h).length };
+  const target = byId(h, p.target);
+  const claim = alive(h).filter((x) => x.target === p.id && x.claim).sort((a, b) => a.claim - b.claim)[0];
+  return {
+    s: "hunt", ...me, target: target.name, challenge: p.challenge, swaps: p.swaps,
+    claim: !!p.claim, caught: !!p.caught, no: p.said === "no",
+    asked: claim ? claim.challenge : null, // a hunter says that this phone's owner did this
+    admits: !!target.caught,               // the target pressed "I was caught"
+  };
+}
+
+/** The big screen: no secrets, and no names of hunters and victims, until the end. */
+export function screenView(h) {
+  if (!h) return { s: "empty", players: [] };
+  const players = h.players.filter((p) => !p.left).map((p) => ({ id: p.id, name: p.name }));
+  if (h.ended) return { s: "end", players, ...results(h) };
+  return { s: h.dealt ? "hunt" : "wait", players, need: Math.max(0, MIN - alive(h).length), caught: h.log.length };
+}

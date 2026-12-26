@@ -1,0 +1,84 @@
+// Shared by the phone page and the big screen page of the hunt.
+import S from "./words.js";
+
+/** el("button.go", {onclick}, "text"): the same helper as in engine/ui.js. Text never becomes HTML. */
+export function el(spec, props, ...kids) {
+  if (props != null && (typeof props !== "object" || props instanceof Node || Array.isArray(props))) { kids.unshift(props); props = null; }
+  const [tag, ...classes] = spec.split(".");
+  const node = document.createElement(tag);
+  if (classes.length) node.className = classes.join(" ");
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k in node) node[k] = v; else node.setAttribute(k, v === true ? "" : v);
+  }
+  node.append(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+  return node;
+}
+
+export const nameTag = (name) => el("b", el("bdi", name));
+
+export function randomKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const area = (kind) => { try { return window[kind]; } catch (e) { return null; } };
+const box = (kind) => ({
+  get(key) { try { return JSON.parse(area(kind).getItem(key)); } catch (e) { return null; } },
+  set(key, value) { try { area(kind).setItem(key, JSON.stringify(value)); } catch (e) { /* private window */ } },
+});
+export const store = box("localStorage");
+export const tab = box("sessionStorage");
+
+export function ask(text) {
+  return new Promise((resolve) => {
+    const answer = (yes) => { dialog.remove(); resolve(yes); };
+    const dialog = el("dialog", { onclose: () => answer(false) }, el("p", text), el("div.row",
+      el("button.go", { onclick: () => answer(true) }, S.yes), el("button", { onclick: () => answer(false) }, S.no)));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+/** The open line to the house. It comes back by itself, at once when the phone is unlocked. */
+export function openLine(house, hello, { onView, onNo, onStatus }) {
+  let ws = null, timer = 0, heard = 0, fails = 0;
+  function connect() {
+    clearTimeout(timer);
+    timer = 0;
+    if (ws) { ws.onclose = null; ws.close(); }
+    const mine = ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/api/${house}/line`);
+    heard = Date.now();
+    mine.onopen = () => mine.send(JSON.stringify(hello));
+    mine.onmessage = ({ data }) => {
+      heard = Date.now();
+      if (data === "hb") return;
+      const m = JSON.parse(data);
+      fails = 0;
+      onStatus(true);
+      if (m.t === "view") onView(m.v);
+      if (m.t === "no") onNo(m.r);
+    };
+    mine.onclose = () => { ws = null; onStatus(false); timer = setTimeout(connect, Math.min(1000 * 2 ** fails++, 15000)); };
+  }
+  const wake = () => {
+    if (document.visibilityState !== "visible") return;
+    if (!ws || Date.now() - heard > 25000) connect();
+    else if (ws.readyState === 1) ws.send("hb");
+  };
+  document.addEventListener("visibilitychange", wake);
+  window.addEventListener("online", wake);
+  setInterval(() => { if (document.visibilityState === "visible") wake(); }, 10000);
+  connect();
+  return (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); else wake(); };
+}
+
+/** Who caught whom, for both pages. */
+export function results(v) {
+  const R = S.result;
+  return el("section.panel.result",
+    v.winners.length
+      ? [el("p.lead", R.winner), el("p.winner", v.winners.map((n, i) => [i > 0 && "، ", nameTag(n)])), el("p.note", R.most(v.most))]
+      : el("p.winner", R.none),
+    v.log.length > 0 && el("table", el("thead", el("tr", el("th", R.hunter), el("th", R.victim), el("th", R.task))),
+      el("tbody", v.log.map((l) => el("tr", el("td", nameTag(l.hunter)), el("td", nameTag(l.victim)), el("td", l.challenge))))));
+}
