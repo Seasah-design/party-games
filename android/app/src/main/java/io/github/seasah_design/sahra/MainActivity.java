@@ -125,6 +125,10 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         gap.setMarginEnd(dp(8));
         bar.addView(invite, gap);
         bar.addView(toTv);
+        bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        TextView close = button(R.string.close, (v) -> askToClose());
+        close.setContentDescription(getString(R.string.close_question));
+        bar.addView(close);
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 
         stage = new FrameLayout(this);
@@ -190,7 +194,7 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         pages.phone.setVisibility(phone ? View.VISIBLE : View.INVISIBLE);
         pages.big.setVisibility(unseen ? View.INVISIBLE : View.VISIBLE);
         bar.setVisibility(phone ? View.VISIBLE : View.GONE);
-        toTv.setVisibility(tv == null ? View.VISIBLE : View.GONE);
+        toTv.setText(tv == null ? R.string.to_tv : R.string.stop_tv);
         opening.setVisibility(!onTv && !phone && !bigHere ? View.VISIBLE : View.GONE);
         show(offline, retry, pages.isStarted() && pages.isOffline());
         show(choice, first, !pages.isStarted());
@@ -287,11 +291,11 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
     @Override public void onDisplayRemoved(int id) { findTv(); }
     @Override public void onDisplayChanged(int id) { }
 
-    /** Opens the phone's own list of TVs. Not every phone has it at the same place. */
+    /** Opens the phone's own list of TVs, to connect and to disconnect: Android lets no app do that by itself. Not every phone has it at the same place. */
     private void openCast() {
         for (String action : new String[] { Settings.ACTION_CAST_SETTINGS, "com.samsung.wfd.LAUNCH_WFD_PICKER_DLG", "android.settings.WIFI_DISPLAY_SETTINGS" }) {
             try {
-                startActivity(new Intent(action));
+                startActivity(new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 return;
             } catch (ActivityNotFoundException | SecurityException e) { /* try the next */ }
         }
@@ -337,10 +341,15 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
     }
 
     @Override public void onBackPressed() {
+        askToClose();
+    }
+
+    private void askToClose() {
         if (!pages.isStarted()) { close(); return; }
-        new AlertDialog.Builder(this).setMessage(R.string.close_question)
-            .setPositiveButton(R.string.yes, (d, w) -> close())
-            .setNegativeButton(R.string.no, null).show();
+        AlertDialog.Builder question = new AlertDialog.Builder(this).setNegativeButton(R.string.no, null);
+        if (tv == null) question.setMessage(R.string.close_question).setPositiveButton(R.string.yes, (d, w) -> close());
+        else question.setMessage(R.string.close_with_tv).setPositiveButton(R.string.close_and_stop, (d, w) -> { openCast(); close(); });
+        question.show();
     }
 
     private void close() {

@@ -8,6 +8,10 @@
     <string name="games_only">الألعاب فقط</string>
     <string name="with_hunt">الألعاب مع لاطيلك صاحيلك</string>
     <string name="opening">نفتح الغرفة…</string>
+    <string name="stop_tv">📺 أوقف العرض</string>
+    <string name="close">✕</string>
+    <string name="close_with_tv">ستُغلق الغرفة ويتوقف العرض على التلفزيون. اقطع الاتصال بالتلفزيون في الشاشة التالية.</string>
+    <string name="close_and_stop">أغلق وأوقف العرض</string>
     <string name="no_cast">افتح مشاركة الشاشة من إعدادات هاتفك</string>
     <string name="room_open">الغرفة مفتوحة</string>
     <string name="room_open_text">اضغط للعودة إلى اللعبة</string>
