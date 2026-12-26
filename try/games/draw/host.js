@@ -98,6 +98,13 @@ const game = {
     return view;
   },
 
+  /** For the ranking of the evening: how far each piece came. Playing together has no winner. */
+  result() {
+    const st = rules.current();
+    if (!st || st.phase !== "won") return null;
+    return { id: st.id, sides: st.together ? [] : st.teams.map((t, i) => ({ ids: rules.members(i).map((p) => p.id), score: t.pos })) };
+  },
+
   settingsView,
 
   hostView(st, hostSide) {

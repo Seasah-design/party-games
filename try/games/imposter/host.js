@@ -66,6 +66,14 @@ const game = {
     return view;
   },
 
+  /** For the ranking of the evening. A caught imposter may still guess the word, so this result stays longer. */
+  result() {
+    const st = game.state;
+    if (st.phase !== "result") return null;
+    const { caught } = st.result;
+    return { id: st.round, stay: 20, give: Object.fromEntries([...st.names.keys()].map((id) => [id, st.imposters.has(id) ? (caught ? 0 : 2) : caught ? 1 : 0])) };
+  },
+
   // ---------- big screen ----------
 
   settingsView(settings, api) {

@@ -1,7 +1,7 @@
 // The leader's phone as the remote control of the big screen. This half runs on the phone:
 // it draws what remote.js listed, and sends back what the leader presses.
 import S from "../strings.js";
-import { cardFace, art, findGame } from "./theme.js";
+import { art, findGame } from "./theme.js";
 import { ask, el } from "./ui.js";
 
 /** Draws a list of items into `root`. Items that stayed the same keep their element, so no tap gets lost. */
@@ -71,7 +71,7 @@ function drawer(root, send) {
  *   close()    leaves nothing open
  */
 export function leadControls(send) {
-  let now = null, menuKey = "", watcher = null;
+  let now = null, menuKey = "";
 
   // ---------- choosing a game ----------
   const cards = el("div.leadGames");
@@ -79,24 +79,23 @@ export function leadControls(send) {
     const key = now.games.join();
     if (key === menuKey) return;
     menuKey = key;
-    if (watcher) watcher.disconnect();
-    cards.replaceChildren(...now.games.map(findGame).filter(Boolean).map((g) => el("article.gameCard", { "data-theme": g.id }, cardFace(g),
-      el("button.go", { onclick: () => send({ a: "pick", id: g.id }) }, S.lead.choose))));
-    // The card in the middle is the one that lights up on the big screen.
-    let last = "";
-    watcher = new IntersectionObserver((seen) => {
-      const entry = seen.find((e) => e.isIntersecting);
-      const id = entry && entry.target.dataset.theme;
-      if (id && id !== last) { last = id; send({ a: "at", id }); }
-    }, { root: cards, threshold: 0.7 });
-    [...cards.children].forEach((c) => watcher.observe(c));
+    cards.replaceChildren(...now.games.map(findGame).filter(Boolean).map((g) => el("button.gameCard", { "data-theme": g.id, onclick: () => send({ a: "pick", id: g.id }) },
+      art(g), el("span.cardTitle", g.name), el("span.note", g.players))));
   }
-  const menu = el("div", el("p.lead", S.lead.menu), cards);
+  const wheel = el("button.go.leadWheel", { onclick: () => send({ a: "wheel" }) }, S.wheel.menu);
+  const end = el("button.wide", { onclick: () => send({ a: "end" }) }, S.evening.end);
+  const menu = el("div", wheel, el("p.lead", S.lead.menu), cards, end);
+
+  // ---------- the end of the evening ----------
+  const choices = el("div.leadChoices"), drawChoices = drawer(choices, send);
+  const finale = el("div.panel", el("h3", S.evening.over), choices);
 
   // ---------- settings and start ----------
   const top = el("div.leadTop"), items = el("div.leadItems"), start = el("div.leadStart");
   const drawItems = drawer(items, send), drawStart = drawer(start, send);
-  const setup = el("div", top, items, start);
+  const settings = el("div.leadItems"), drawSettings = drawer(settings, send);
+  const more = el("details.leadMore", el("summary", S.wheel.settings), settings); // closed: a game is ready to start as it is
+  const setup = el("div", top, items, more, start);
   const lobby = el("div.lead");
 
   // ---------- during a game ----------
@@ -134,7 +133,6 @@ export function leadControls(send) {
   function close() {
     now = null;
     menuKey = "";
-    if (watcher) watcher.disconnect();
     bar.hidden = button.hidden = true;
     for (const d of [box, sheet]) { shut(d); d.remove(); }
   }
@@ -146,15 +144,23 @@ export function leadControls(send) {
     button.hidden = false;
     if (before !== now.stage) { shut(sheet); scrollTo(0, 0); }
     const main = now.items.filter((x) => x.main), others = now.items.filter((x) => !x.main);
-    const playing = now.stage === "game";
+    const playing = now.stage === "game" || now.stage === "wheel"; // the phone shows the game, or whose turn it is to spin
+    if (now.stage === "finale") {
+      drawChoices(now.items.map((x) => ({ ...x, g: 0 })));
+      if (finale.parentNode !== lobby) lobby.replaceChildren(finale);
+    }
     if (now.stage === "menu") {
+      wheel.disabled = !now.wheel;
+      end.hidden = !now.end;
       drawMenu();
       if (menu.parentNode !== lobby) lobby.replaceChildren(menu);
     }
     if (now.stage === "setup") {
       const entry = findGame(now.game);
-      if (entry && top.dataset.game !== entry.id) { top.dataset.game = entry.id; top.replaceChildren(art(entry), el("h2", entry.name)); }
-      drawItems(others);
+      if (entry && top.dataset.game !== entry.id) { top.dataset.game = entry.id; more.open = false; top.replaceChildren(art(entry), el("h2", entry.name)); }
+      drawItems(others.filter((x) => !x.set));
+      drawSettings(others.filter((x) => x.set));
+      more.hidden = !others.some((x) => x.set && x.k !== "p");
       drawStart(main);
       if (setup.parentNode !== lobby) lobby.replaceChildren(setup);
     }

@@ -224,6 +224,60 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
   * { animation: none !important; transition: none !important; }
 }
 
+/* ---------- between two games: the wheel and the ranking (engine/wheel.js) ---------- */
+.center { text-align: center; justify-content: center; }
+.chooseTop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.lobby.spinning { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); }
+.host:has(.spinning) { max-width: 82rem; }
+.wheelRow { display: flex; align-items: center; justify-content: center; gap: 1.6rem; margin-top: .6rem; }
+.wheel { flex: none; width: min(23rem, 90%); }
+.wheel text { font-family: var(--display); }
+.wheel :is(path, circle):not(.wheelPin) { stroke: var(--ink); stroke-width: 4; }
+.wheel .wheelHub { fill: var(--accent); }
+.wheel .wheelPin { fill: var(--accent); stroke: #2a1400; stroke-width: 3; }
+.wheelSide { flex: 1; }
+.wheelLine { font: var(--display-weight) var(--t7)/1.2 var(--display); color: var(--accent); margin: 0 0 1rem; min-height: 1.2em; }
+.wheelRules { font-size: var(--t4); line-height: 1.6; margin: 0; }
+.triedGames { display: grid; grid-template-columns: repeat(3, 3rem); gap: 10px; }
+.triedGames .art { width: 100%; display: block; }
+.board { display: grid; gap: 6px; margin: .4rem 0; }
+.board.two { grid-template-columns: 1fr 1fr; }
+.board > div { display: flex; align-items: center; gap: 8px; padding: 1px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 800; }
+.board > .first { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.board > .off { opacity: .55; }
+.board bdi { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board i { font-style: normal; color: #8ff0c4; }
+.board .first i { color: #0a5638; }
+.board.many { gap: 4px; font-size: var(--t2); }
+.board.many > div { padding-block: 0; line-height: 1.25; }
+.host:has(.spinning):has(.board.many) .qr, .host:has(.choosing):has(.board.many) .qr { width: 5.8rem; }
+.host:has(.spinning):has(.board.many) .code, .host:has(.choosing):has(.board.many) .code { font-size: var(--t8); }
+.boardPlace { min-width: 1.1em; font-family: var(--display); font-weight: var(--display-weight); }
+.afterBar {
+  position: fixed; inset: 16px auto auto 50%; translate: -50%; z-index: 30; display: flex; align-items: center; gap: 12px;
+  padding: 8px 20px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--t4); white-space: nowrap;
+}
+.led .afterBar:has(b[hidden]) { display: none; } /* only its buttons are left, and those are on the leader's phone */
+.finale { text-align: center; }
+.finale h1 { font-size: 3.6rem; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin: 1.4rem auto 1rem; }
+.podium > div { display: flex; flex-direction: column; width: 13rem; padding: 10px; border: 4px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--card); font-size: var(--t4); font-weight: 800; }
+.podium strong { font: var(--display-weight) var(--t8)/1.2 var(--display); }
+.podium bdi { overflow-wrap: anywhere; }
+.podium .p1 { height: 14rem; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.podium .p2 { height: 11rem; }
+.podium .p3 { height: 9rem; }
+.spinPanel { text-align: center; }
+.spinButton { width: 13rem; height: 13rem; margin: 6px auto; border-radius: 50%; font: var(--display-weight) var(--t7)/1.2 var(--display); }
+.gameCard.chosen { padding-bottom: 14px; }
+.chosen .art { max-width: 6rem; }
+.leadChoices { display: grid; gap: 10px; margin-top: 12px; }
+.leadWheel { width: 100%; min-height: 60px; font-size: var(--t5); }
+.myPlace { margin-top: 14px; }
+.myPlace .lead { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 800; }
+.bigPlace { font: var(--display-weight) var(--t9)/1 var(--display); color: var(--accent); }
+@media (max-width: 899px) { .lobby.spinning { grid-template-columns: 1fr; } .wheelRow { flex-wrap: wrap; } }
+
 /* ---------- the leader's phone controls the big screen: engine/remote.js and lead.js ---------- */
 /* On the big screen what can be pressed disappears, except what shows something (names, cards, the chosen settings) or has to stay. */
 .led .host :is(button, a.button):not([data-tv], [data-tv] *, .chip, .gameCard, .swatch, [aria-pressed]),
@@ -255,13 +309,14 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
 }
 .phoneFrame { position: fixed; top: 0; left: 0; border: 0; transform-origin: 0 0; }
 /* On the phone. */
-.leadGames {
-  display: flex; gap: 12px; margin: 0 -16px; padding: 6px 10% 14px; overflow-x: auto;
-  scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-}
-.leadGames .gameCard { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
-.leadGames .art { max-width: 6.5rem; }
-.leadGames .go { width: 100%; margin-top: 10px; font-size: var(--t4); }
+.leadGames { display: grid; gap: 8px; margin-bottom: 14px; }
+.leadGames .gameCard { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 56px; padding: 6px 12px; background: var(--bg); text-align: start; border-width: 3px; border-radius: 14px; }
+.leadGames .art { width: 100%; }
+.leadGames .cardTitle { font-size: var(--t4); }
+.leadGames .note { margin: 0; font-size: var(--t1); }
+.leadMore { margin-top: 12px; }
+.leadMore summary { min-height: 48px; padding: 10px 14px; border: 3px solid var(--line); border-radius: 14px; font-weight: 800; cursor: pointer; }
+.leadMore .leadItems { margin-top: 10px; }
 .leadTop { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
 .leadTop .art { width: 4rem; }
 .leadItems { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -276,7 +331,8 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
   position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; margin-top: 12px;
   padding: 14px 0 max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 25%);
 }
-.leadBar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.leadBar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.leadBar > button { flex: 1 1 40%; font-size: var(--t4); }
 .leadBar .leadGap, .leadStart .leadGap { display: none; }
 .leadMain { font-size: var(--t5); }
 .leadSheet, .leadBox { width: min(26rem, calc(100vw - 24px)); font-size: var(--t3); }
