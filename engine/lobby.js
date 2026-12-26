@@ -6,9 +6,10 @@ import * as evenings from "./evening.js";
 import { createRoom } from "./net.js";
 import { firstPress, fullButton, phoneFrame } from "./full.js";
 import { qrCode } from "./qr.js";
+import { roomLink, shareButton } from "./share.js";
 import * as remote from "./remote.js";
 import { boardView, createWheel, finaleView, triedView } from "./wheel.js";
-import { art, cardFace, findGame, setTheme } from "./theme.js";
+import { art, cardFace, findGame, playersMark, setTheme } from "./theme.js";
 import { ask, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
@@ -581,11 +582,10 @@ export async function runHost(app) {
   /** How to get in: the address, the QR code and the letters. */
   function joinInfo() {
     const address = (location.host + location.pathname).replace(/\/host(\.html)?$/, "");
-    const link = new URL(`play.html#${room.code}`, location.href).href;
     return el("div.joinInfo",
       el("p.lead", S.host.howToJoin),
       el("p.address", el("bdi", { dir: "ltr" }, address)),
-      el("div.codes", el("div.code", { dir: "ltr" }, room.code), qrCode(link, S.host.qr)));
+      el("div.codes", el("div.codeSide", el("div.code", { dir: "ltr" }, room.code), shareButton(room.code)), qrCode(roomLink(room.code), S.host.qr)));
   }
 
   function drawLobby() {
@@ -614,7 +614,7 @@ export async function runHost(app) {
     for (const c of cards.children) c.classList.toggle("at", !!looking && c.dataset.theme === looking.id);
     peek.hidden = !looking;
     chooseTitle.hidden = !!looking;
-    if (looking) peek.replaceChildren(art(looking), el("div", el("h3", looking.name, " ", el("small", looking.players)), el("p", looking.rules)));
+    if (looking) peek.replaceChildren(art(looking), el("div", el("h3", looking.name, " ", playersMark(looking)), el("p", looking.rules)));
   }
 
   // A game that also has a version without a room (one phone, or no phones) offers it here, not on the home page.

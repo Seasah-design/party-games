@@ -175,6 +175,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | `engine/phone.js` | the phone's join form and reconnecting |
 | `engine/home.js` | the menu |
 | `engine/qr.js` | draws the QR code |
+| `engine/share.js` | the share button: the room's link and QR code for other devices |
 | `test.html`, `engine/test.js`, `engine/localnet.js` | test mode |
 | `sw.js` | keeps a copy of the site for when the internet fails; list new files here |
 | `engine/theme.js` | switching themes, game cards |
