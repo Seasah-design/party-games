@@ -22,33 +22,18 @@ const PEERJS_URLS = [
 // whose TURN (relay) servers no longer exist (checked December 2026).
 const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
 
-// A relay (TURN) server carries the messages when a network blocks devices from
-// reaching each other directly (some Wi-Fi routers, offices, hotels). Ours comes
-// from a free Metered account (metered.ca, Open Relay). This address holds its
-// front-end key, which is meant to be public: it can only fetch relay servers.
-// Leave it empty to use STUN only. If the relay can't be reached in time, the
-// page carries on with STUN only.
-const RELAY_URL = "";
-const RELAY_WAIT = 3000;
-// play.html?relay or host.html?relay sends everything through the relay: for testing it.
+// Some networks don't let two devices reach each other directly: some home Wi-Fi
+// (for some phones only), offices, hotels. Those phones send their messages through
+// our relay instead, a small Cloudflare service: hunt/src/relay.js. There is no key
+// in it. Phones that can connect directly never use it. Empty means no relay.
+const RELAY_URL = "wss://party-hunt.sahra-games-hunt.workers.dev/api/relay/";
+const RELAY_AFTER = 3000;     // a phone tries the relay after this long without a direct connection
+const RELAY_PING = 30000;     // keeps an idle line open
+// play.html?relay sends everything through the relay: for testing it.
 const RELAY_ONLY = new URLSearchParams(location.search).has("relay");
+const hasRelay = !!RELAY_URL && !testNet;
 
-let peerOptions = null;
-function getPeerOptions() {
-  if (peerOptions) return peerOptions;
-  if (testNet) return Promise.resolve({});
-  const relays = !RELAY_URL ? Promise.resolve([]) : Promise.race([
-    fetch(RELAY_URL, { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-    new Promise((resolve) => { setTimeout(() => resolve([]), RELAY_WAIT); }),
-  ]).then((list) => (Array.isArray(list) ? list.filter((s) => s && s.urls) : []), () => []);
-  peerOptions = relays.then((list) => {
-    if (!list.length) peerOptions = null; // try the relay again next time
-    const config = { iceServers: [...STUN, ...list] };
-    if (RELAY_ONLY && list.length) config.iceTransportPolicy = "relay";
-    return { debug: 0, config };
-  });
-  return peerOptions;
-}
+const peerOptions = testNet ? {} : { debug: 0, config: { iceServers: STUN } };
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I and no O
 const CODE_RE = /^[A-HJ-NP-Z]{4}$/;
@@ -125,6 +110,65 @@ function transmit(conn, message) {
 
 const closeSoon = (conn) => setTimeout(() => conn.close(), 400); // let the last message out
 
+// ---------- relay ----------
+
+/** The part of a PeerJS connection that this file uses, but through the relay. */
+class RelayLine {
+  constructor(write, hangUp) { this.open = false; this.handlers = {}; this.write = write; this.hangUp = hangUp; }
+  on(event, run) { (this.handlers[event] = this.handlers[event] || []).push(run); }
+  emit(event, value) { (this.handlers[event] || []).forEach((run) => run(value)); }
+  send(text) { this.write(text); }
+  opened() { this.open = true; this.emit("open"); }
+  ended() { if (this.closed) return; this.closed = true; this.open = false; this.emit("close"); }
+  close() { if (!this.closed) { this.hangUp(); this.ended(); } }
+}
+
+/** The host's line to the relay: one for all phones that need it. */
+function relayHost(code, onConnection) {
+  const key = randomKey();
+  const lines = new Map(); // the relay's id for a phone -> RelayLine
+  let ws = null, retry = null, tries = 0, stopped = false;
+
+  function connect() {
+    const mine = new WebSocket(`${RELAY_URL}${peerId(code)}?host=${key}`);
+    ws = mine;
+    mine.onopen = () => { tries = 0; };
+    mine.onmessage = ({ data }) => {
+      if (typeof data !== "string" || data === "hb") return;
+      const id = data.slice(1, 9), line = lines.get(id);
+      if (data[0] === "+") {
+        const added = new RelayLine((text) => mine.send(`>${id}${text}`), () => { lines.delete(id); if (mine.readyState === 1) mine.send(`-${id}`); });
+        lines.set(id, added);
+        onConnection(added);
+        added.opened();
+      } else if (line && data[0] === ">") line.emit("data", data.slice(9));
+      else if (line && data[0] === "-") { lines.delete(id); line.ended(); }
+    };
+    mine.onclose = () => {
+      const all = [...lines.values()];
+      lines.clear();
+      all.forEach((line) => line.ended());
+      if (!stopped) retry = setTimeout(connect, Math.min(1000 * 2 ** tries++, 30000));
+    };
+  }
+  connect();
+  const ping = setInterval(() => { if (ws.readyState === 1) ws.send("hb"); }, RELAY_PING);
+  return () => { stopped = true; clearInterval(ping); clearTimeout(retry); ws.close(); };
+}
+
+/** A phone's line to the relay. It ends without ever opening if the relay can't help. */
+function relayPhone(code) {
+  const ws = new WebSocket(RELAY_URL + peerId(code));
+  const line = new RelayLine((text) => ws.send(text), () => ws.close());
+  ws.onmessage = ({ data }) => {
+    if (line.closed) return;
+    if (line.open) line.emit("data", data);
+    else if (data === "ok") line.opened();
+  };
+  ws.onclose = () => line.ended();
+  return line;
+}
+
 // ---------- host ----------
 
 function openPeer(Peer, id, options) {
@@ -152,7 +196,7 @@ export async function createRoom({ onHello, onPresence, onMessage, onBroker }, w
     const again = wanted && tries < RECLAIM;
     code = again ? wanted : randomCode();
     try {
-      peer = await openPeer(Peer, peerId(code), await getPeerOptions());
+      peer = await openPeer(Peer, peerId(code), peerOptions);
     } catch (e) {
       if (e.type !== "unavailable-id" || tries >= (wanted ? RECLAIM : 0) + 7) throw e; // code taken: try another
       if (again) await new Promise((r) => { setTimeout(r, 1000); }); // the broker still remembers the old page
@@ -162,7 +206,7 @@ export async function createRoom({ onHello, onPresence, onMessage, onBroker }, w
   const links = new Map(); // player id -> {conn, last, up}
   const open = new Set();  // every connection, including ones that said nothing yet
 
-  peer.on("connection", (conn) => {
+  const onConnection = (conn) => {
     if (open.size >= MAX_CONNECTIONS) { conn.on("open", () => conn.close()); return; }
     open.add(conn);
     let link = null, id = null, windowStart = 0, count = 0;
@@ -201,7 +245,9 @@ export async function createRoom({ onHello, onPresence, onMessage, onBroker }, w
       if (link && links.get(id) === link) { links.delete(id); onPresence(id, false); }
     });
     conn.on("error", () => {});
-  });
+  };
+  peer.on("connection", onConnection);
+  const closeRelay = hasRelay ? relayHost(code, onConnection) : () => {};
 
   // PeerJS errors after opening are about the broker. Phones already connected
   // are not affected, but new or returning phones need it, so keep trying.
@@ -242,7 +288,7 @@ export async function createRoom({ onHello, onPresence, onMessage, onBroker }, w
     close() {
       clearInterval(heart);
       room.broadcast({ t: "bye" });
-      setTimeout(() => peer.destroy(), 400);
+      setTimeout(() => { peer.destroy(); closeRelay(); }, 400);
     },
   };
   return room;
@@ -261,7 +307,9 @@ export async function createRoom({ onHello, onPresence, onMessage, onBroker }, w
  */
 export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }) {
   let attemptNo = 0;       // events from older attempts are ignored
-  let peer = null, conn = null;
+  let peer = null, conn = null, relay = null;
+  let relayTimer = null;
+  let relayFirst = RELAY_ONLY; // it helped last time, so don't wait for it
   let joined = !!resume, online = false, done = false;
   let last = 0, fails = 0, lostAt = Date.now();
   let retryTimer = null, joinTimer = null;
@@ -269,9 +317,11 @@ export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }
   function teardown() {
     clearTimeout(joinTimer);
     clearTimeout(retryTimer);
+    clearTimeout(relayTimer);
     retryTimer = null;
     if (peer) peer.destroy();
-    peer = conn = null;
+    if (relay) relay.close();
+    peer = conn = relay = null;
   }
 
   function end(reason) {
@@ -292,7 +342,8 @@ export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }
     if (online) { online = false; lostAt = Date.now(); fails = 0; }
     teardown();
     if (!joined) {
-      end(why === "peer-unavailable" ? "notfound" : why === "timeout" || why === "webrtc" ? "blocked" : "network");
+      const blocked = why === "timeout" || why === "webrtc";
+      end(why === "peer-unavailable" ? "notfound" : blocked ? "blocked" : "network");
       return;
     }
     if (why === "peer-unavailable" && Date.now() - lostAt > GIVE_UP) { end("gone"); return; }
@@ -300,27 +351,68 @@ export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }
     retryTimer = setTimeout(attempt, Math.min(500 + 1000 * fails++, 5000));
   }
 
+  // The direct connection and, a little later, the relay: whichever opens first is
+  // used, and the other one is dropped before it has said anything to the host.
   async function attempt() {
     const no = ++attemptNo;
     teardown();
-    let Peer;
-    try { Peer = await loadPeerJS(); } catch (e) { fail(no, "network"); return; }
-    const options = await getPeerOptions();
-    if (done || no !== attemptNo) return;
-
     joinTimer = setTimeout(() => fail(no, "timeout"), JOIN_TIMEOUT);
-    const mine = new Peer(`${PREFIX}-phone-${randomKey()}`, options);
+    let problem = ""; // why the direct connection failed, while the relay is still trying
+
+    const use = (line) => {
+      conn = line;
+      clearTimeout(relayTimer);
+      line.on("data", (raw) => receive(no, raw));
+      transmit(line, { t: "hello", k: key, n: name });
+    };
+    const tryRelay = () => {
+      clearTimeout(relayTimer);
+      if (relay || conn || done || no !== attemptNo) return;
+      const line = relay = relayPhone(code);
+      line.on("open", () => {
+        if (no !== attemptNo || conn) return;
+        relayFirst = true;
+        if (peer) { const old = peer; peer = null; old.destroy(); }
+        use(line);
+      });
+      line.on("close", () => {
+        if (conn === line) fail(no, "closed");
+        else if (problem && !conn) fail(no, problem); // neither way works
+      });
+    };
+    const directFailed = (why) => {
+      if (done || no !== attemptNo || conn === relay && conn) return;
+      if (conn || why === "peer-unavailable" || !hasRelay || (relay && relay.closed)) { fail(no, why); return; }
+      problem = problem || why;
+      tryRelay();
+    };
+
+    if (hasRelay) {
+      if (relayFirst) tryRelay(); else relayTimer = setTimeout(tryRelay, RELAY_AFTER);
+      if (RELAY_ONLY) { problem = "webrtc"; return; }
+    }
+
+    let Peer;
+    try { Peer = await loadPeerJS(); } catch (e) { directFailed("network"); return; }
+    if (done || no !== attemptNo || conn) return;
+    const mine = new Peer(`${PREFIX}-phone-${randomKey()}`, peerOptions);
     peer = mine;
+    const direct = (run) => (value) => { if (peer === mine) run(value); }; // not after the relay took over
     // Once connected, the broker is no longer needed, so its errors don't matter.
-    mine.on("error", (e) => { if (!online) fail(no, e.type); });
-    mine.on("open", () => {
-      if (no !== attemptNo || conn) return;
-      conn = mine.connect(peerId(code), { reliable: true, serialization: "raw" });
-      conn.on("open", () => transmit(conn, { t: "hello", k: key, n: name }));
-      conn.on("data", (raw) => receive(no, raw));
-      conn.on("close", () => fail(no, "closed"));
-      conn.on("error", () => fail(no, "webrtc"));
-    });
+    mine.on("error", direct((e) => { if (!online) directFailed(e.type); }));
+    let line = null;
+    mine.on("open", direct(() => {
+      if (no !== attemptNo || line) return;
+      line = mine.connect(peerId(code), { reliable: true, serialization: "raw" });
+      line.on("open", direct(() => {
+        if (no !== attemptNo || conn) return;
+        relayFirst = RELAY_ONLY;
+        if (relay) { const old = relay; relay = null; old.close(); }
+        use(line);
+      }));
+      line.on("close", direct(() => directFailed("closed")));
+      line.on("error", direct(() => directFailed("webrtc")));
+    }));
   }
 
   function receive(no, raw) {
@@ -368,9 +460,9 @@ export function joinRoom(code, { key, name, resume, onStatus, onMessage, onEnd }
     leave() {
       if (done) return;
       transmit(conn, { t: "leave" });
-      const old = peer;
-      peer = null; // end() must not destroy it before the message is out
-      setTimeout(() => old && old.destroy(), 400);
+      const old = peer, oldRelay = relay;
+      peer = relay = null; // end() must not close them before the message is out
+      setTimeout(() => { if (old) old.destroy(); if (oldRelay) oldRelay.close(); }, 400);
       end("leave");
     },
   };

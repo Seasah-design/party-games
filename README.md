@@ -153,7 +153,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | File | What it does |
 |---|---|
 | `index.html`, `host.html`, `play.html` | menu, big screen, phone |
-| `engine/net.js` | connections (PeerJS / WebRTC) |
+| `engine/net.js` | connections (PeerJS / WebRTC, or the relay) |
 | `engine/lobby.js` | the big screen's lobby, players and messages |
 | `engine/remote.js` | the big screen's half of the leader's controls |
 | `engine/lead.js` | the leader's phone's half |
@@ -196,7 +196,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 
 - The big screen's browser is the server, so that computer knows the secret word. It only shows it while someone holds the button, and only sends it to the drawer's phone. The same goes for the key in فك الشيفرة: it stays in that browser's memory, is never shown there before the end, and is only sent to the leaders' phones.
 - If the host tab closes or the laptop sleeps, the game ends. After a refresh, the room and its players come back with the same code. التقط المايك, the letters game, عامل حالو فاهم, الساحة and مولّد الحارة also keep their game; the other games return to the lobby.
-- Some networks (work, school, hotels, some mobile operators) block direct connections between devices. The phone then says it could not reach the big screen; switching between Wi-Fi and mobile data often helps. A TURN relay server carries the messages in that case: set `RELAY_URL` in `engine/net.js` to the address from a free Metered account (Open Relay). Until it is set, there is no relay. Add `?relay` to the address of both pages to send everything through the relay, to test it.
+- Some networks (work, school, hotels, some mobile operators) block direct connections between devices. So does some home Wi-Fi, for some phones only. Such a phone sends its messages through a relay instead, a small Cloudflare Worker (`hunt/src/relay.js`, its address is `RELAY_URL` in `engine/net.js`). It needs no key and is used only when there is no direct connection after 3 seconds. If the relay is down or its free daily limit is used up, only those phones are affected: they say they could not reach the big screen. Add `?relay` to a phone's address (`play.html?relay`) to force it through the relay, to test it.
 - Rooms are found through the free public PeerJS server. If it is down, nobody can join, but a running game continues.
 - The modes without a room work without internet, but only on a device that has opened the site before. Rooms always need the internet.
 - Keeping the screen awake needs `https` or `localhost`, so it does not work over a plain `http://192.168…` address.
