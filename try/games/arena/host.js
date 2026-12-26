@@ -20,7 +20,7 @@
 // Nobody ever has to touch the big screen: every phase but the end has a time (st.ends). After an answer or a duel
 // people may want to talk, so there the game waits until everyone pressed "next" on their phone. A phase that waits for the players ends early when they are done. The clock runs here only; phones just show it.
 import strings from "../../strings.js";
-import { el, pick, shuffle, store } from "../../engine/ui.js";
+import { ask as confirmBox, el, pick, shuffle, store } from "../../engine/ui.js";
 import { imageUrl, loadBank } from "./questions.js";
 import { readLayout, touching } from "./layouts.js";
 import { sounds, wake } from "./sound.js";
@@ -33,8 +33,8 @@ const COLORS = ["#ffb703", "#2ec4b6", "#ff5d8f", "#5aa9ff", "#a77dff", "#ff8c42"
 const PACES = { calm: 25, slow: 45, quick: 15 }; // seconds for a question
 const SPEED = { each: 30000, extra: 10000, extras: 3, look: 1500 }; // ms: time of each player, extra time after a tie, how often, and how long a missed answer is shown
 const LEVELS = { mix: [2, 2, 3, 3], easy: [1, 1, 2, 2], hard: [2, 3, 3, 3] }; // of the 1st, 2nd, 3rd and deciding question
-const TURNS = ["auto", "1", "2", "3"]; // turns to attack for everyone before the final; auto: by the number of players
-/** Up to four people get three turns each, a big group one. Two without a final play until one of them owns everything, see onStart. */
+const TURNS = ["all", "1", "2", "3"]; // turns to attack for everyone; all: no limit, until one player owns everything
+/** With a final and no limit chosen, this many turns come before it. */
 const turnsFor = (n) => (n <= 4 ? 3 : n <= 6 ? 2 : 1);
 const PRACTICE = "why.csv"; // the category of the practice question
 const GRACE = 700;       // an answer tapped in the last moment may still be on its way
@@ -386,7 +386,7 @@ const game = {
       v: VERSION, id: now().toString(36), step: 0, order,
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
       colors: Object.fromEntries(order.map((id, i) => [id, COLORS[i % COLORS.length]])),
-      set: { pace: settings.pace, level: settings.level, tour: settings.tour, final: settings.final, duels: n === 2 && !settings.final && !Number(settings.turns) ? 0 : n * (Number(settings.turns) || turnsFor(n)) },
+      set: { pace: settings.pace, level: settings.level, tour: settings.tour, final: settings.final, duels: !settings.final && !Number(settings.turns) ? 0 : n * (Number(settings.turns) || turnsFor(n)) },
       picks: Object.fromEntries(order.map((id) => [id, []])), wish: {}, draft: Array.from({ length: PICKS }, (_, i) => (i % 2 ? [...order].reverse() : order)).flat(), rows: 0, cols: 0, tiles: [], used: {}, turn: -1, duels: 0, out: [], champ: null, speed: null,
       challenger: null, defender: null, tile: null, q: null, score: {}, right: {}, result: null,
     };
@@ -490,7 +490,7 @@ const game = {
         list.map((x) => el("option", { value: String(x) }, names[x]))));
     const cats = Object.values(bank.cats);
     return el("div",
-      el("div.arHow", S.how.map(([icon, text]) => el("div", el("b", icon), text))),
+      el("div.arHow", [...S.how.slice(0, -1), settings.final ? S.howFinal : Number(settings.turns) ? S.how[S.how.length - 1] : S.howAll].map(([icon, text]) => el("div", el("b", icon), text))),
       choice(S.paceLabel, "pace", Object.keys(PACES), S.paces),
       choice(S.levelLabel, "level", Object.keys(LEVELS), S.levels),
       choice(S.turnsLabel, "turns", TURNS, S.turns),
@@ -513,7 +513,7 @@ function loadSettings() {
   return {
     pace: Object.hasOwn(PACES, saved.pace || "") ? saved.pace : "calm",
     level: Object.hasOwn(LEVELS, saved.level || "") ? saved.level : "mix",
-    turns: TURNS.includes(saved.turns) ? saved.turns : "auto",
+    turns: TURNS.includes(saved.turns) ? saved.turns : "all",
     tour: saved.tour !== false,
     final: saved.final === true,
   };
@@ -709,11 +709,12 @@ function sayNow() {
 function draw() {
   if (!ui || ui.root !== api.root || !api.root.contains(ui.stage)) {
     ui = { root: api.root, stage: el("div.arStage"), info: el("span.arInfo"), clock: el("div.arTimer", el("b")), say: el("div.arSay"), shares: el("div.arShares") };
-    const end = el("button", { title: S.end, "aria-label": S.end, onclick: () => {
-      if (end.dataset.sure) { api.toLobby(); return; }
-      end.dataset.sure = "1";
-      end.title = S.endSure;
-      setTimeout(() => { delete end.dataset.sure; end.title = S.end; }, 2500);
+    const end = el("button", { title: S.end, "aria-label": S.end, onclick: async () => {
+      if (st.phase === "end" || !st.tiles.length) { api.toLobby(); return; }
+      if (!await confirmBox(S.confirmEnd)) return;
+      st.paused = 0;
+      finish(); // the points so far count
+      api.refresh();
     } }, "✕");
     ui.pauseButton = el("button", { onclick: togglePause });
     api.root.replaceChildren(el("div.arGame",
