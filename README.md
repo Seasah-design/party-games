@@ -65,7 +65,7 @@ Add lines to a category, or add a whole new category in the same form. It appear
 
 Draw and Guess has its words in `games/draw/words.js`, by category and level. They can also be changed on the big screen with the "الكلمات" button; those changes stay in that browser. The jokes, funny rules and awards are in `games/draw/fun.js`.
 
-Words and hints are in Levantine Arabic; all other text is in Modern Standard Arabic, in `strings.js`.
+Words and hints are in Levantine Arabic. All other text is in `strings.js`, in light Modern Standard Arabic: short sentences, the way people talk, never translated word for word. Use «أنتم» on the big screen and «أنت» on a phone.
 
 A word is not repeated until its category has run out. The browser remembers this between visits.
 
