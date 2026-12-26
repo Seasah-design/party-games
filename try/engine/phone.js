@@ -58,7 +58,7 @@ export function runPhone(app) {
     let ahead = 0; // how far the host's clock is ahead of this one
     let view = null;
     let leads = false; // this phone controls the big screen
-    const lead = leadControls((m) => net.send({ ...m, t: "l" }));
+    const lead = leadControls((m) => net.send({ ...m, t: "l" }), code);
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);

@@ -1,5 +1,6 @@
 // Each game has its own look. See the top of style.css for how a theme works.
 import games from "../games/index.js";
+import S from "../strings.js";
 import { el } from "./ui.js";
 
 export const findGame = (id) => games.find((g) => g.id === id);
@@ -14,10 +15,22 @@ export function setTheme(game) {
 
 export const art = (game) => el("img.art", { src: game.art, alt: "" });
 
+/** For how many players: a picture of people and the numbers, such as 2+ or 3–8. */
+export function playersMark({ players }) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  icon.setAttribute("viewBox", "0 0 24 20");
+  path.setAttribute("d", "M8 9a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-7 2.200-7 5.500V19h14v-2.500C15 13.200 12 11 8 11Zm8.500-2a3.500 3.500 0 1 0-2.600-5.800 6 6 0 0 1-.4 5C14.300 8.700 15.400 9 16.500 9Zm-.9 2.100c1.500 1.300 2.400 3.100 2.400 5.400V19h5v-2.500c0-3.200-3-5.500-7.400-5.400Z");
+  icon.append(path);
+  return el("span.note.players", { role: "img", "aria-label": S.common.players(players) }, icon, el("bdi", { dir: "ltr" }, players));
+}
+
+/** The name on a card in a list: all in one size and on one line, so a long name has a shorter one. */
+export const cardName = (game) => (game.wheel && game.wheel.name) || game.name;
+
 /** The inside of a game's card: picture, name, one line, number of players. */
 export const cardFace = (game) => [
   art(game),
-  el("span.cardTitle", game.name),
+  el("span.cardTitle", cardName(game)),
   el("span.cardText", game.tagline),
-  el("span.note", game.players),
+  playersMark(game),
 ];

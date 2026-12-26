@@ -1,7 +1,8 @@
 // The leader's phone as the remote control of the big screen. This half runs on the phone:
 // it draws what remote.js listed, and sends back what the leader presses.
 import S from "../strings.js";
-import { art, findGame } from "./theme.js";
+import { art, cardName, findGame, playersMark } from "./theme.js";
+import { shareButton } from "./share.js";
 import { ask, el } from "./ui.js";
 
 /** Draws a list of items into `root`. Items that stayed the same keep their element, so no tap gets lost. */
@@ -63,14 +64,14 @@ function drawer(root, send) {
 }
 
 /**
- * The controls of one phone. `send` takes a command for the big screen. Returns:
+ * The controls of one phone. `send` takes a command for the big screen, `code` is the room. Returns:
  *   bar        goes between the header and the game: the button to go on
  *   button     goes in the header: opens everything else
  *   lobby      what the leader sees instead of the waiting screen
  *   show(msg)  a new "lead" message from the big screen. Returns whether this phone leads.
  *   close()    leaves nothing open
  */
-export function leadControls(send) {
+export function leadControls(send, code) {
   let now = null, menuKey = "";
 
   // ---------- choosing a game ----------
@@ -80,11 +81,11 @@ export function leadControls(send) {
     if (key === menuKey) return;
     menuKey = key;
     cards.replaceChildren(...now.games.map(findGame).filter(Boolean).map((g) => el("button.gameCard", { "data-theme": g.id, onclick: () => send({ a: "pick", id: g.id }) },
-      art(g), el("span.cardTitle", g.name), el("span.note", g.players))));
+      art(g), el("span.cardTitle", cardName(g)), playersMark(g))));
   }
   const wheel = el("button.go.leadWheel", { onclick: () => send({ a: "wheel" }) }, S.wheel.menu);
   const end = el("button.wide", { onclick: () => send({ a: "end" }) }, S.evening.end);
-  const menu = el("div", wheel, el("p.lead", S.lead.menu), cards, end);
+  const menu = el("div", wheel, el("p.lead", S.lead.menu), cards, shareButton(code, "button.wide"), end);
 
   // ---------- the end of the evening ----------
   const choices = el("div.leadChoices"), drawChoices = drawer(choices, send);
@@ -105,7 +106,7 @@ export function leadControls(send) {
   const drawRest = drawer(rest, send);
   const sheet = el("dialog.leadSheet",
     el("header.top", el("h3", "👑 ", S.lead.title), el("button", { onclick: () => sheet.close() }, S.lead.done)),
-    message, rest, el("h3", S.lead.people), people,
+    message, rest, el("h3", S.lead.people), people, shareButton(code, "button.wide"),
     el("button.wide", { onclick: async () => { if (await ask(S.host.confirmExit)) { sheet.close(); send({ a: "close" }); } } }, S.lead.close));
   const button = el("button", { hidden: true, onclick: () => { if (!sheet.isConnected) document.body.append(sheet); open(sheet); } }, "👑 ", S.lead.button);
   let peopleKey = "";
