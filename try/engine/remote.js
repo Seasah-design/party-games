@@ -9,7 +9,8 @@ import S from "../strings.js";
 import { el } from "./ui.js";
 
 const CONTROLS = "button, a.button, select, input:not([type=file], [type=radio], [type=password])";
-const TEXTS = "legend, .auto h3, .note, [role=status], [role=alert]"; // explains the settings
+const NUMBERS = ".numbers"; // "how many are you": one list on the phone instead of up to 19 buttons
+const TEXTS = "legend, .note, [role=status], [role=alert]"; // explains the settings
 // Browsers only allow full screen after a press on this page itself, so that button stays here.
 const STAYS = new Set(Object.values(S).map((part) => part.fullscreen).filter(Boolean));
 const READABLE = /[\p{L}\p{N}]/u;
@@ -50,6 +51,10 @@ function labelOf(node) {
 }
 
 function describe(node) {
+  if (node.matches(NUMBERS)) {
+    const on = node.querySelector("[aria-pressed=true]");
+    return { id: idOf(node), k: "s", l: node.getAttribute("aria-label"), v: on ? on.textContent : "", o: [["", "–"], ...[...node.children].map((b) => [b.textContent, b.textContent])] };
+  }
   if (!node.matches(CONTROLS)) {
     const text = words(node);
     return text && { k: /^(LEGEND|H3)$/.test(node.tagName) ? "h" : node.matches("[role=alert]") ? "e" : "p", id: idOf(node), l: text };
@@ -72,14 +77,15 @@ export function list(roots, texts) {
   const items = [];
   let parent = null, group = 0;
   for (const root of roots) {
-    for (const node of root.querySelectorAll(texts ? `${CONTROLS}, ${TEXTS}` : CONTROLS)) {
+    for (const node of root.querySelectorAll(`${CONTROLS}, ${NUMBERS}${texts ? `, ${TEXTS}` : ""}`)) {
+      if (node.parentElement.closest(NUMBERS)) continue;
       if (node.closest("[data-tv], [hidden]")) continue;
-      if (!node.matches(CONTROLS) && node.parentElement.closest(TEXTS)) continue; // already in the text around it
+      if (!node.matches(`${CONTROLS}, ${NUMBERS}`) && node.parentElement.closest(TEXTS)) continue; // already in the text around it
       const item = describe(node);
       if (!item || STAYS.has(item.l)) continue;
       const place = node.parentElement.closest(":not(span, label)"); // what stands together there, stands together here
       if (place !== parent) { parent = place; group++; }
-      items.push({ ...item, g: group });
+      items.push({ ...item, g: group, ...(node.closest("section.panel") && { set: true }) }); // `set`: a setting of the game
     }
   }
   return items;
@@ -100,6 +106,11 @@ export const clear = () => nodes.clear();
 export function use(id, value) {
   const node = nodes.get(id);
   if (!node || !node.isConnected || node.disabled || node.closest("[data-tv], [hidden]")) return;
+  if (node.matches(NUMBERS)) {
+    const button = [...node.children].find((b) => (value ? b.textContent === value : b.getAttribute("aria-pressed") === "true"));
+    if (button && (!value || button.getAttribute("aria-pressed") !== "true")) button.click();
+    return;
+  }
   if (node.tagName === "SELECT") {
     if (![...node.options].some((o) => o.value === value)) return;
     node.value = value;

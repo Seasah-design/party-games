@@ -385,7 +385,6 @@ export async function runHost(app) {
     const chosen = games.filter((g) => ids.includes(g.id));
     wheel = { n: Date.now(), phase: "spin", who: spinner(), passed: false, games: chosen, game: null, view: createWheel(chosen), clock: { stop() {} }, held: false };
     keepEvening();
-    wheel.view.rest();
     drawWheel();
     clock();
     refresh();
@@ -423,8 +422,8 @@ export async function runHost(app) {
     const here = wheel, index = Math.floor(Math.random() * wheel.games.length);
     wheel.clock.stop();
     Object.assign(wheel, { phase: "turn", n: wheel.n + 1, game: wheel.games[index], held: false });
-    wheel.view.spin(index, TURNING);
     drawWheel();
+    wheel.view.spin(index, TURNING); // after drawing: putting the wheel on the page again would stop it
     refresh();
     wheel.timer = setTimeout(() => {
       if (wheel !== here) return;

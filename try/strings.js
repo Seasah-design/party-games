@@ -88,7 +88,6 @@ export default {
   wheel: {
     title: "العجلة",
     menu: "لفّوا العجلة",
-    menuNote: "العجلة تختار لكم لعبة لم تجرّبوها.",
     turnOf: "العجلة عند",
     turning: "العجلة تدور…",
     landed: "طلعت لكم:",
@@ -129,7 +128,7 @@ export default {
 
   lead: { // the leader's phone
     title: "أنت قائد السهرة",
-    menu: "قلّب الألعاب، والكل يراها على الشاشة الكبيرة.",
+    menu: "أو اختر لعبة:",
     choose: "نلعب هذه",
     button: "تحكّم",
     done: "تم",

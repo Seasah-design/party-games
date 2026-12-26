@@ -46,15 +46,17 @@ export function createWheel(games) {
   const node = svg("svg", { viewBox: "-196 -208 392 404", class: "wheel", role: "img", "aria-label": S.wheel.title },
     disc, svg("path", { d: "M-20 -206H20L0 -168Z", class: "wheelPin" }));
   const degrees = 360 / games.length;
-  const turn = (deg, ms) => { disc.style.transition = ms ? `transform ${ms}ms cubic-bezier(.12,.7,.15,1)` : "none"; disc.style.transform = `rotate(${deg}deg)`; };
+  let now = degrees * 0.3;
+  const turn = (deg) => { now = deg; disc.style.transform = `rotate(${deg}deg)`; };
+  turn(now);
   return {
     node,
-    rest: () => turn(degrees * 0.3, 0),
+    /** Only when the wheel is on the page. Not a CSS transition: "reduce motion", often on in Windows, switches those off. */
     spin(index, ms) {
-      disc.getBoundingClientRect(); // starts from where it is now
-      turn(360 * TURNS - degrees * (index + (Math.random() - 0.5) * 0.7), ms);
+      const from = now;
+      turn(360 * TURNS - degrees * (index + (Math.random() - 0.5) * 0.7));
+      disc.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${now}deg)` }], { duration: ms, easing: "cubic-bezier(.12,.7,.15,1)" });
     },
-    show: (index) => turn(-degrees * index, 0),
   };
 }
 
