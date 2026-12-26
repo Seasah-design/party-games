@@ -118,3 +118,18 @@ export function results(v) {
     v.open.length > 0 && el("table", el("thead", el("tr", el("th", R.open), el("th", R.openVictim), el("th", R.task))),
       el("tbody", v.open.map((l) => el("tr", el("td", nameTag(l.hunter)), el("td", nameTag(l.victim)), el("td", l.challenge))))));
 }
+
+/** How long a hunt runs when the host has not chosen: see src/time.js. */
+export const PLANS = { 1: { days: 1, end: "01:00" }, 2: { days: 2, end: "22:00", from: "02:00", to: "09:00" } };
+
+const CHARS = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 of them, so that every one is equally likely
+
+/** Makes the host's own code, once for this browser. */
+export async function makeHouse() {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => CHARS[b % 32]).join("");
+  const house = { id, owner: randomKey() };
+  const answer = await fetch(`/api/${id}/create`, { method: "POST", body: house.owner });
+  if (!answer.ok || !(await answer.json()).ok) throw new Error("create");
+  store.set("hunt-house", house);
+  return house;
+}

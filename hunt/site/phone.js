@@ -25,7 +25,7 @@ if (inside) document.documentElement.classList.add("inside");
 app.replaceChildren(el("div.phone", el("header.top", el("div.brand", logo(), el("h2", S.title)), inside && el("button", { onclick: () => tell({ hunt: "close" }) }, S.back)), clock.line, banner, body));
 
 if (!/^[a-z2-9]{20}$/.test(house)) body.append(el("p.lead", T.noHouse));
-else { store.set("hunt-here", house); start(); } // the other games find it there
+else start();
 
 function start() {
   const send = openLine(house, { t: "phone", k: key }, {
@@ -50,17 +50,17 @@ function start() {
     },
   });
   /** The button in the other games shows a red dot when there is something to press or to read. */
-  let warned = false;
+  let warned = false, opened = false;
   function report() {
     if (!inside || !view) return;
     const soon = clock.soon() && view.s === "hunt" && !warned;
-    tell({ hunt: "state", on: view.s !== "new", room: view.room, news: !!(view.news || view.asked || view.no || (view.admits && !view.claim) || soon) });
+    tell({ hunt: "state", news: !!(view.news || view.asked || view.no || (view.admits && !view.claim) || soon || (view.s === "new" && !opened)) });
   }
   if (inside) {
     setInterval(report, 10000);
     addEventListener("message", (e) => {
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
-      if (e.data.hunt === "open") { if (clock.soon()) warned = true; scrollTo(0, 0); report(); }
+      if (e.data.hunt === "open") { opened = true; if (clock.soon()) warned = true; scrollTo(0, 0); report(); }
       if (e.data.hunt === "close" && held) { held = false; draw(); }
     });
   }
@@ -80,7 +80,7 @@ function start() {
   };
 
   function form(error = "") {
-    const input = el("input", { id: "name", maxLength: 16, autocomplete: "off", enterKeyHint: "go", value: store.get("hunt-name") || "" });
+    const input = el("input", { id: "name", maxLength: 16, autocomplete: "off", enterKeyHint: "go", value: store.get("hunt-name") || store.get("party-name") || "" });
     const onsubmit = (e) => {
       e.preventDefault();
       const name = input.value.trim();

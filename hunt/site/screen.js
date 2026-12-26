@@ -1,15 +1,12 @@
 // The big screen: makes the host's code, prints it, and shows the result.
 // The owner's key stays in this browser. Without it nobody can end a hunt or remove someone.
 import S from "./words.js";
-import { ask, clockLine, el, logo, openLine, randomKey, results, store } from "./common.js";
+import { makeHouse, PLANS, ask, clockLine, el, logo, openLine, results, store } from "./common.js";
 import { qrCode } from "./qr.js";
 
 document.title = S.title;
 const T = S.screen;
 const app = document.getElementById("app");
-const CHARS = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 of them, so that every one is equally likely
-const PLANS = { 1: { days: 1, end: "01:00" }, 2: { days: 2, end: "22:00", from: "02:00", to: "09:00" } };
-const newHouse = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => CHARS[b % 32]).join("");
 
 const banner = el("p.banner", { role: "status", hidden: true }, S.retry);
 const body = el("main");
@@ -26,13 +23,7 @@ function welcome() {
   const button = el("button.go.huge", {
     onclick: async () => {
       button.disabled = true;
-      const house = { id: newHouse(), owner: randomKey() };
-      try {
-        const answer = await fetch(`/api/${house.id}/create`, { method: "POST", body: house.owner });
-        if (!answer.ok || !(await answer.json()).ok) throw new Error("create");
-        store.set("hunt-house", house);
-        run(house);
-      } catch (e) { error.textContent = T.failed; button.disabled = false; }
+      try { run(await makeHouse()); } catch (e) { error.textContent = T.failed; button.disabled = false; }
     },
   }, T.make);
   body.replaceChildren(el("div.hero", logo(), el("h1", S.title), el("p.lead", T.intro), el("div.row", button), el("div.row", gamesOnly()), el("p.note", T.guests), error));
