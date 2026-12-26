@@ -8,7 +8,7 @@
 // question is shown to all after the vote. Only viewFor() decides what a phone gets.
 import strings from "../../strings.js";
 import { el, shuffle, store } from "../../engine/ui.js";
-import { CAUGHT, COLORS, HANDS, MISSED, PROMPTS, SURVIVED, TYPES } from "./prompts.js";
+import { CAUGHT, COLORS, MISSED, PROMPTS, SURVIVED, TYPES } from "./prompts.js";
 import { beep, jingle, wake } from "./sound.js";
 
 const S = strings.fahem;
@@ -133,8 +133,8 @@ function togglePause() {
 
 /** Checks one answer; null if it doesn't fit this investigation. */
 function valid(id, v) {
-  if (st.type === "hands") return v === "up" || v === "down" ? v : null;
   if (st.type === "number") return Number.isInteger(v) && v >= 0 && v <= 10 ? v : null;
+  if (st.type === "range") return Number.isInteger(v) && v >= 0 && v <= 9999 ? v : null;
   if (st.type === "write" && typeof v === "string") {
     const text = Array.from(v.slice(0, 200).replace(JUNK, "").replace(/\s+/g, " ").trim()).slice(0, MAX_WORDS).join("").trim();
     return text || null;
@@ -172,7 +172,7 @@ const game = {
     }
     st = {
       id: Date.now().toString(36), round: 0, rounds: settings.rounds, ansTime: settings.ans, talkTime: settings.disc,
-      seq: seq.slice(0, settings.rounds), used: (st && st.used) || { hands: [], number: [], write: [] },
+      seq: seq.slice(0, settings.rounds), used: (st && st.used) || { number: [], range: [], write: [] },
       stats: {}, answers: {}, votes: {}, skips: {}, delta: {}, res: null, paused: 0,
       order: players.map((p) => p.id),
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
@@ -240,7 +240,9 @@ const game = {
   save: () => st,
   restore(data, hostSide) {
     if (!data || !Array.isArray(data.order) || !data.scores) return false;
-    if (!Array.isArray(data.prompts) || !data.prompts.every(Array.isArray)) return false; // saved before 2026-12-25: no hints, and other types
+    // Saved by an older version, with other types or without the faker's questions: start again.
+    if (!Array.isArray(data.prompts) || !data.prompts.every(Array.isArray) || !Array.isArray(data.seq) || !data.seq.every((type) => TYPES[type])) return false;
+    if (!data.used || !data.used.range) return false;
     st = data;
     api = hostSide;
     if (st.phase === "reveal") st.phase = "talk"; // saved by the version before 2026-12-21
@@ -281,7 +283,6 @@ let ui = null; // {root, top, stage, key, clock, info, pauseButton}
 const dot = (id) => el("i", { style: `background:${st.colors[id]}` });
 const chip = (id, cls = "") => el(`div.fhChip${cls}`, dot(id), el("bdi", nameOf(id)));
 const typeLine = () => el("span.fhType", TYPES[st.type], " ", S.types[st.type].name);
-const full = (q) => (st.type === "hands" ? HANDS : "") + q;
 
 /** Every answer; in the verdict also the votes each player got, and who the faker was. */
 function answers() {
@@ -289,20 +290,13 @@ function answers() {
   const votes = Object.fromEntries(r.tally);
   const fake = (id) => id === st.faker && over;
   const extra = (id) => [votes[id] ? el("em.fhVotes", `🗳️ ${votes[id]}`) : null, fake(id) ? el("em.fhFake", "🤫") : null];
-  if (st.type === "hands") {
-    const up = ids.filter((id) => st.answers[id] === "up"), down = ids.filter((id) => st.answers[id] !== "up");
-    const hand = (id) => el(`div.fhChip${fake(id) ? ".fake" : ""}${id in st.answers ? "" : ".off"}`, dot(id), el("bdi", nameOf(id)), ...extra(id));
-    return el("div.fhCols",
-      el("div", el("h4", S.up), el("div.fhChips", up.length ? up.map(hand) : "—")),
-      el("div", el("h4", S.down), el("div.fhChips", down.length ? down.map(hand) : "—")));
-  }
   const card = (id, i, value) => el(`div.fhCard${fake(id) ? ".fake" : ""}`, { style: `--c:${st.colors[id]};animation-delay:${i * 0.12}s` },
     el("small", el("bdi", nameOf(id)), ...extra(id)), el("b", value));
   const shown = (id) => {
     if (!(id in st.answers)) return "⏳";
     return el("bdi", String(st.answers[id]));
   };
-  const list = st.type === "number" ? [...ids].sort((a, b) => (st.answers[a] ?? -1) - (st.answers[b] ?? -1)) : ids;
+  const list = st.type !== "write" ? [...ids].sort((a, b) => (st.answers[a] ?? -1) - (st.answers[b] ?? -1)) : ids;
   return el("div.fhAnswers", list.map((id, i) => card(id, i, shown(id))));
 }
 
@@ -320,7 +314,7 @@ const STAGES = {
   intro: () => [el("h3", S.roundOf(st.round, st.rounds)), el("div.fhBig", TYPES[st.type]), el("h2", S.types[st.type].name), el("h3", S.lookAtPhones)],
   answer: () => [typeLine(), el("h2", S.answerNow), el("h3", S.secret),
     el("div.fhChips", st.order.map((id) => chip(id, (id in st.answers ? ".done" : "") + (online().some((p) => p.id === id) ? "" : ".off"))))],
-  talk: () => [typeLine(), el("h3", S.questionWas), el("div.fhPrompt", full(question())), answers(), el("h2", S.defendAll),
+  talk: () => [typeLine(), el("h3", S.questionWas), el("div.fhPrompt", question()), answers(), el("h2", S.defendAll),
     el("h3.fhGold", Object.keys(st.skips).length ? S.readyToVote(Object.keys(st.skips).length) : "")],
   vote: () => [el("div.fhBig", "🗳️"), el("h2", S.voteNow),
     el("div.fhChips", st.order.map((id) => chip(id, (id in st.votes ? ".done" : "") + (online().some((p) => p.id === id) ? "" : ".off"))))],
@@ -330,7 +324,7 @@ const STAGES = {
     const r = st.res;
     const text = r.caught ? S.caught(nameOf(st.faker))
       : (r.top ? S.innocent(nameOf(r.top)) : S.noAgreement) + S.escaped(nameOf(st.faker));
-    return [el("h2", text), typeLine(), el("div.fhPrompt", full(question())), el("h3.fhGold", S.oddWas(full(odd()))), answers(),
+    return [el("h2", text), typeLine(), el("div.fhPrompt", question()), el("h3.fhGold", S.oddWas(odd())), answers(),
       !r.tally.length && el("h3", S.noVotes), !r.last && el("h3", S.nextTask(r.k + 2))];
   },
   roundEnd: () => {

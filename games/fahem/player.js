@@ -1,7 +1,7 @@
 // عامل حالو فاهم - the phone. No rules here.
 import strings from "../../strings.js";
 import { el } from "../../engine/ui.js";
-import { HANDS, TYPES } from "./prompts.js";
+import { TYPES } from "./prompts.js";
 
 const S = strings.fahem;
 let clock = null;
@@ -10,13 +10,11 @@ let drawn = "";
 const typeName = (v) => `${TYPES[v.type]} ${S.types[v.type].name}`;
 const big = (icon) => el("div.fhEmoji", icon);
 const plus = (n) => el("div.fhDelta", `+${n}`);
-const full = (v, q) => (v.type === "hands" ? HANDS : "") + q;
-const asked = (v) => el("div.fhQ", full(v, v.q));
+const asked = (v) => el("div.fhQ", v.q);
 /** This player's own answer, so they can say it out loud. */
 function mine(v) {
   if (v.mine == null) return el("div.fhMine", el("small", S.yourAnswer), el("b", S.noAnswer));
-  const text = v.type === "hands" ? (v.mine === "up" ? S.raise : S.dontRaise) : String(v.mine);
-  return el("div.fhMine", el("small", S.yourAnswer), el("b", el("bdi", text)));
+  return el("div.fhMine", el("small", S.yourAnswer), el("b", el("bdi", String(v.mine))));
 }
 
 const game = {
@@ -59,19 +57,21 @@ const SCREENS = {
     const box = el("div.fhAnswer");
     const head = [el("p", S.taskOf(v.k + 1), " · ", typeName(v)), asked(v)];
     if (v.done) { box.append(el("div.fhOk", "✓"), mine(v), el("p", S.answered)); return [...head, box]; }
-    if (v.type === "hands") {
-      box.className = "fhAnswer fhHands";
-      box.append(once(el("button.go", { "data-main": "" }, S.raise), () => ({ t: "ans", v: "up" }), send, box),
-        once(el("button", S.dontRaise), () => ({ t: "ans", v: "down" }), send, box));
-    } else if (v.type === "number") {
+    if (v.type === "number") {
       box.className = "fhAnswer fhNumbers";
       for (let n = 0; n <= 10; n++) box.append(once(el("button", String(n)), () => ({ t: "ans", v: n }), send, box));
     } else {
-      const input = el("input", { maxLength: 24, autocomplete: "off", placeholder: S.types.write.hint, enterKeyHint: "send" });
+      const digits = v.type === "range";
+      const input = el("input", { maxLength: digits ? 4 : 24, inputMode: digits ? "numeric" : "text", autocomplete: "off", placeholder: S.types[v.type].hint, enterKeyHint: "send" });
       const go = el("button.go", S.send);
       const submit = () => {
-        const text = input.value.trim();
-        if (!text || go.disabled || !send({ t: "ans", v: text })) return;
+        let text = input.value.trim();
+        if (digits) { // Arabic digits are fine too
+          text = text.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660);
+          if (!/^\d+$/.test(text)) { input.value = ""; return; }
+          text = Number(text);
+        }
+        if (text === "" || go.disabled || !send({ t: "ans", v: text })) return;
         go.disabled = input.disabled = true;
       };
       go.addEventListener("click", submit);
@@ -85,7 +85,7 @@ const SCREENS = {
   talk: (v, send) => {
     const ready = el(v.skip ? "button.go" : "button", { "data-main": "" }, v.skip ? S.ready : S.readyQ);
     ready.addEventListener("click", () => send({ t: "skip" }));
-    return [v.fk && el("div.fhQ.fake", S.youFake, el("small", S.yourQuestion, " ", full(v, v.odd))),
+    return [v.fk && el("div.fhQ.fake", S.youFake, el("small", S.yourQuestion, " ", v.odd)),
       asked(v), mine(v), el("h2", v.fk ? S.defend : S.sayAloud), ready];
   },
   suspense: () => [big("🥁"), el("h2", S.lookUp)],
@@ -99,7 +99,7 @@ const SCREENS = {
     const r = v.res;
     const [icon, text] = v.fk ? (r.caught ? ["🙈", S.gotCaught] : ["😏", S.notCaught])
       : r.caught ? ["🎯", S.foundIt] : ["🤔", r.top ? S.isInnocent(r.top) : S.noOne];
-    return [big(icon), el("h2", el("bdi", text)), r.pts ? plus(r.pts) : null, asked(v), !r.last && el("p", S.newTask)];
+    return [big(icon), el("h2", el("bdi", String(v.mine))), r.pts ? plus(r.pts) : null, asked(v), !r.last && el("p", S.newTask)];
   },
   roundEnd: (v) => [
     ...(v.delta ? [plus(v.delta), el("p", S.thisRound)] : [el("p", S.nothing)])],
