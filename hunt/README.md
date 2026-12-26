@@ -12,7 +12,7 @@ It doesn't need the laptop: a small Cloudflare Worker keeps the hunt, and one pr
 - A phone only ever receives its own secret (`phoneView`), the big screen only counts (`screenView`).
 - `src/time.js`: the host chooses this evening or two days, by the host's clock. Two days have a truce at night, and in the morning everybody caught is back.
 - A hunt is deleted 12 hours after the last press, but never before its end. No keys belong in this folder.
-- The other games: before every deploy, `party.js` copies `../try` into `site/party` (not in git) and adds `eyes.js`, the button that opens the secret game over any other game. It stops with an error when a line it changes in `../try` is not there any more. The secret game is optional: the host starts the games alone or together with it. Only together do phones show that button, and phones that scan the printed code are led into the room.
+- The other games: before every deploy, `party.js` copies `../try` into `site/party` (not in git) and adds `eyes.js`, the button that opens the secret game over any other game. It stops with an error when a line it changes in `../try` is not there any more. The secret game is optional: the host turns it on or off at any time with a switch, on the big screen or the leader's phone. While it is on, every phone in the room has the button and can join, and phones that scan the printed code are led into the room.
 
 `npm install`, then `npm run dev` to try it on this computer and `npm test` for the rules. Cloudflare deploys the folder by itself when the connected branch changes.
 
