@@ -7,6 +7,8 @@ const from = new URL("../try/", import.meta.url), to = new URL("site/party/", im
 rmSync(to, { recursive: true, force: true });
 cpSync(from, to, { recursive: true });
 cpSync(new URL("eyes.js", import.meta.url), new URL("engine/eyes.js", to));
+cpSync(new URL("site/words.js", import.meta.url), new URL("engine/hunt-words.js", to));
+for (const file of ["style.css", "engine/qr.js"]) cpSync(new URL(file, from), new URL(`site/${file.replace("engine/", "")}`, import.meta.url)); // one look for both
 
 function change(file, ...pairs) {
   const path = new URL(file, to);
@@ -26,11 +28,11 @@ change("engine/phone.js",
   ["        lead.close();\n", "        lead.close();\n        huntIs(\"\");\n"]);
 // The leader's phone has one more button there, so its label shrinks to the crown.
 change("engine/lead.js", ['el("button", { hidden: true, onclick', 'el("button", { hidden: true, "aria-label": S.lead.button, onclick'], ['"👑 ", S.lead.button)', '"👑", el("span.crownWord", " ", S.lead.button))'],
-  ['import { shareButton }', 'import { huntSwitch } from "./eyes.js";\nimport { shareButton }'],
-  ['  const end = el(', '  const turn = (v) => send({ a: "hunt", v });\n  const switches = [huntSwitch(turn), huntSwitch(turn)];\n  const end = el('],
-  ['el("div", wheel, ', 'el("div", wheel, switches[0], '],
-  ['people, shareButton(', 'people, switches[1], shareButton('],
-  ['    button.hidden = false;\n', '    button.hidden = false;\n    for (const s of switches) s.set(now.hunt);\n']);
+  ['import { shareButton }', 'import { huntPanel } from "./eyes.js";\nimport { shareButton }'],
+  ['  const end = el(', '  const useHunt = (m) => send({ a: "hunt", m });\n  const hunts = [huntPanel(useHunt), huntPanel(useHunt)];\n  const end = el('],
+  ['el("div", wheel, ', 'el("div", wheel, hunts[0], '],
+  ['people, shareButton(', 'people, hunts[1], shareButton('],
+  ['    button.hidden = false;\n', '    button.hidden = false;\n    for (const h of hunts) h.set(now.hunt);\n']);
 change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-width: 56px; padding-inline: 0; }
 .eyes svg { width: 38px; height: 22px; }
 .eyes.news::after { content: ""; position: absolute; top: -7px; inset-inline-start: -7px; width: 16px; height: 16px; border: 2px solid #1c1020; border-radius: 50%; background: #ff4d5e; }
@@ -39,7 +41,13 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
 .eyesSheet { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); }
 .eyesSheet iframe { position: absolute; bottom: 0; width: 100%; height: 88%; border: 0; border-top: 3px solid #c08fb4; border-radius: 24px 24px 0 0; background: #43254f; }
 .eyesSheet:not(.open) { visibility: hidden; pointer-events: none; }
-.huntSwitch { display: flex; align-items: center; gap: 10px; width: 100%; margin: 14px 0; text-align: start; }
+.huntPanel { margin: 14px 0; }
+.huntSwitch { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; }
+.huntPanel summary { cursor: pointer; padding: 10px 4px; font-weight: 800; }
+.huntPanel .wide { margin-top: 10px; }
+.huntMore { display: grid; gap: 10px; padding-bottom: 6px; }
+.huntMore .note { margin: 0; }
+.huntMore select { width: auto; }
 .huntSwitch svg { width: 38px; height: 22px; flex: none; }
 .huntSwitch b { flex: 1; }
 .huntSwitch i { flex: none; box-sizing: border-box; width: 48px; height: 28px; padding: 3px; border-radius: 14px; background: #0006; }
@@ -52,8 +60,8 @@ change("engine/lobby.js",
   ['import S from "../strings.js";', 'import S from "../strings.js";\nimport { tellRoom } from "./eyes.js";'],
   ["  let looking = null; ", "  let hunt = null;        // the switch of the secret game\n  let looking = null; "],
   ["    if (isOnline) lastView.delete(id);", "    if (isOnline && hunt) room.send(id, { t: \"hunt\", id: hunt.id() });\n    if (isOnline) lastView.delete(id);"],
-  ["      box: remote.openBox(),\n", "      box: remote.openBox(),\n      hunt: hunt ? hunt.on() : null,\n"],
-  ["    if (msg.a === \"close\") closeRoom();", "    if (msg.a === \"hunt\" && hunt) hunt.turn(!!msg.v);\n    if (msg.a === \"close\") closeRoom();"],
-  ["        playersTitle, chips),", "        !entry && hunt && hunt.button, playersTitle, chips),"],
+  ["      box: remote.openBox(),\n", "      box: remote.openBox(),\n      hunt: hunt ? hunt.state() : null,\n"],
+  ["    if (msg.a === \"close\") closeRoom();", "    if (msg.a === \"hunt\" && hunt) msg.m && hunt.use(msg.m);\n    if (msg.a === \"close\") closeRoom();"],
+  ["        playersTitle, chips),", "        !entry && hunt && hunt.panel, playersTitle, chips),"],
   ["  // Anything that changes on this screen may change what the leader can press.\n", "  if (!testNet) hunt = tellRoom(room.code, (id) => { room.broadcast({ t: \"hunt\", id }); leadChanged(); }, showError);\n  // Anything that changes on this screen may change what the leader can press.\n"]);
-change("sw.js", ['"engine/phone.js"', '"engine/eyes.js", "engine/phone.js"']);
+change("sw.js", ['"engine/phone.js"', '"engine/eyes.js", "engine/hunt-words.js", "engine/phone.js"']);

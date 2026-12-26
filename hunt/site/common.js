@@ -119,9 +119,6 @@ export function results(v) {
       el("tbody", v.open.map((l) => el("tr", el("td", nameTag(l.hunter)), el("td", nameTag(l.victim)), el("td", l.challenge))))));
 }
 
-/** How long a hunt runs when the host has not chosen: see src/time.js. */
-export const PLANS = { 1: { days: 1, end: "01:00" }, 2: { days: 2, end: "22:00", from: "02:00", to: "09:00" } };
-
 const CHARS = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 of them, so that every one is equally likely
 
 /** Makes the host's own code, once for this browser. */

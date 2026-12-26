@@ -40,6 +40,9 @@
 .inside .brand .logo { width: 3rem; }
 .inside .secret { min-height: 10rem; padding: 12px; }
 .inside .phone main { gap: 10px; }
+.codePage { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.codePage .logo { width: 7rem; }
+.codePage .qr { width: min(70vw, 20rem); height: auto; }
 .pick { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
 .side { margin: 6px 0 0; font-weight: 800; }
 .alert { border-color: var(--accent); margin: 0; }

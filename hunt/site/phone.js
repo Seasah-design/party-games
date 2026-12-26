@@ -34,6 +34,7 @@ function start() {
     onView(v) {
       const before = view;
       view = v;
+      if (v.s !== "end") sawEnd = false;
       clock.update(v);
       report();
       if (v.s === "new") {
@@ -50,17 +51,17 @@ function start() {
     },
   });
   /** The button in the other games shows a red dot when there is something to press or to read. */
-  let warned = false, opened = false;
+  let warned = false, opened = false, sawEnd = false;
   function report() {
     if (!inside || !view) return;
     const soon = clock.soon() && view.s === "hunt" && !warned;
-    tell({ hunt: "state", news: !!(view.news || view.asked || view.no || (view.admits && !view.claim) || soon || (view.s === "new" && !opened)) });
+    tell({ hunt: "state", news: !!(view.news || view.asked || view.no || (view.admits && !view.claim) || soon || (view.s === "new" && !opened) || (view.s === "end" && !sawEnd)) });
   }
   if (inside) {
     setInterval(report, 10000);
     addEventListener("message", (e) => {
       if (e.source !== parent || e.origin !== location.origin || !e.data) return;
-      if (e.data.hunt === "open") { opened = true; if (clock.soon()) warned = true; scrollTo(0, 0); report(); }
+      if (e.data.hunt === "open") { opened = true; sawEnd = view && view.s === "end"; if (clock.soon()) warned = true; scrollTo(0, 0); report(); }
       if (e.data.hunt === "close" && held) { held = false; draw(); }
     });
   }
