@@ -18,12 +18,28 @@
 .secret .big { font-size: var(--t7); }
 .secret .mid { font-size: var(--t5); }
 .secret .small { font-size: var(--t2); color: var(--mute); }
-.pair { display: grid; gap: 10px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pair > div { display: grid; gap: 10px; align-content: start; }
+.pair .huge { padding-inline: 6px; }
 .count { margin: 0; text-align: center; font-size: var(--t4); }
 .dots { display: flex; justify-content: center; gap: 12px; }
 .dot { width: 1.8rem; height: 1.8rem; border: 3px solid var(--line); border-radius: 50%; }
 .dot.on { background: var(--accent); border-color: var(--accent); }
 .counter .quiet { margin-top: 10px; }
+.clock { margin: 0 0 12px; font-weight: 800; color: var(--mute); }
+.host .clock { margin: 0; font-size: var(--t4); }
+.clock.soon { color: var(--accent); }
+.plan { margin-top: 1.4rem; }
+.plan .row + .row { margin-top: 10px; }
+.plan .field { display: inline-flex; align-items: center; gap: 8px; }
+.plan select { width: auto; }
+/* Over another game: see eyes.js. */
+.inside .wrap { padding-top: 14px; padding-bottom: 20px; }
+.inside[data-theme] { background: radial-gradient(110% 46rem at 50% 0, #7c4166, transparent) no-repeat, var(--bg); }
+.inside .top { margin-bottom: 8px; }
+.inside .brand .logo { width: 3rem; }
+.inside .secret { min-height: 10rem; padding: 12px; }
+.inside .phone main { gap: 10px; }
 .pick { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
 .side { margin: 6px 0 0; font-weight: 800; }
 .alert { border-color: var(--accent); margin: 0; }
@@ -49,3 +65,4 @@ details ul { margin: 0; padding-inline-start: 1.2rem; }
   .sheet h1 { font-size: 64pt; }
   .sheet .qr { width: 100mm; }
 }
+.host .lobby .panel + h3 { margin-top: 1.2rem; }

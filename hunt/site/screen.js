@@ -1,19 +1,21 @@
 // The big screen: makes the host's code, prints it, and shows the result.
 // The owner's key stays in this browser. Without it nobody can end a hunt or remove someone.
 import S from "./words.js";
-import { ask, el, logo, openLine, randomKey, results, store } from "./common.js";
+import { ask, clockLine, el, logo, openLine, randomKey, results, store } from "./common.js";
 import { qrCode } from "./qr.js";
 
 document.title = S.title;
 const T = S.screen;
 const app = document.getElementById("app");
 const CHARS = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 of them, so that every one is equally likely
+const PLANS = { 1: { days: 1, end: "01:00" }, 2: { days: 2, end: "22:00", from: "02:00", to: "09:00" } };
 const newHouse = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => CHARS[b % 32]).join("");
 
 const banner = el("p.banner", { role: "status", hidden: true }, S.retry);
 const body = el("main");
 app.classList.add("host");
-app.replaceChildren(el("header.top", el("div.brand", logo(), el("h2", S.title))), banner, body);
+const clock = clockLine();
+app.replaceChildren(el("header.top", el("div.brand", logo(), el("h2", S.title)), clock.line), banner, body);
 
 const mine = store.get("hunt-house");
 if (mine) run(mine); else welcome();
@@ -41,9 +43,23 @@ function run({ id, owner }) {
   const send = openLine(id, { t: "screen", o: owner }, { onStatus: (ok) => { banner.hidden = ok; }, onNo: welcome, onView: draw });
   const sure = (text, m) => async () => { if (await ask(text)) send(m); };
 
+  /** How long it runs. It counts for the hunt that is running and for the next ones. */
+  function planPanel(v) {
+    const P = S.plan, now = v.plan;
+    const save = (p) => send({ t: "plan", p: { ...p, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+    const field = (k, label) => el("label.field", label, " ", el("select", { onchange: (e) => save({ ...now, [k]: e.target.value }) },
+      v.choices[now.days][k].map((o) => el("option", { value: o, selected: o === now[k] }, el("bdi", o)))));
+    return el("div.panel.plan", el("h3", P.title),
+      el("div.row", [1, 2].map((d) => el(now.days === d ? "button.go" : "button", { "aria-pressed": String(now.days === d), onclick: () => { if (now.days !== d) save(PLANS[d]); } }, P.days[d]))),
+      el("div.row", field("end", P.end[now.days]), now.days === 2 && [field("from", P.from), field("to", P.to)]),
+      P.text[now.days] && el("p.note", P.text[now.days]));
+  }
+
   function draw(v) {
+    clock.update(v);
+    if (!v.plan) { send({ t: "plan", p: { ...PLANS[1], tz: Intl.DateTimeFormat().resolvedOptions().timeZone } }); return; } // the first time
     body.replaceChildren(el("div.lobby",
-      el("section.center", el("p.lead", T.scan), code(), el("div.row.middle", el("button", { onclick: () => print() }, T.print))),
+      el("section.center", el("p.lead", T.scan), code(), el("div.row.middle", el("button", { onclick: () => print() }, T.print), el("a.button", { href: "party/host" }, T.games))),
       el("section",
         v.s === "end" && results(v),
         v.s === "hunt" && el("div.panel.center", el("p.lead", T.caught), el("p.number", String(v.caught))),
@@ -52,6 +68,7 @@ function run({ id, owner }) {
         el("div.chips", v.players.length ? v.players.map((p) => (v.s === "end" ? el("span.chip", el("bdi", p.name))
           : el("button.chip", { "aria-label": T.kick(p.name), title: T.kick(p.name), onclick: sure(T.kickAsk(p.name), { t: "kick", id: p.id }) }, el("bdi", p.name), " ×")))
           : el("span.note", T.nobody)),
+        planPanel(v),
         el("div.row.actions",
           v.s === "hunt" && el("button", { onclick: sure(T.endAsk, { t: "end" }) }, T.end),
           v.s === "end" && el("button.go", { onclick: sure(T.againAsk, { t: "new" }) }, T.again)))));

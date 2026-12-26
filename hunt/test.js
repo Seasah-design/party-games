@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CHALLENGES, timesOf } from "./src/challenges.js";
-import { MAX, act, count, join, newHunt, phoneView, screenView } from "./src/rules.js";
+import { MAX, act, count, deleteAt, isNight, join, newHunt, nextEvent, phoneView, screenView, setPlan, tick } from "./src/rules.js";
+import { cleanPlan, schedule } from "./src/time.js";
 
 const party = (n) => { const h = newHunt(0); for (let i = 0; i < n; i++) join(h, `k${i}`, `P${i}`, i); return h; };
 /** Counts until the catch may be claimed. */
@@ -209,5 +210,103 @@ test("2000 messy evenings: late guests, people leaving and returning", () => {
       if (h.dealt) sound(h);
       for (const x of h.players) phoneView(h, x.key);
     }
+  }
+});
+
+const HOUR = 3600 * 1000;
+const at = (text) => Date.parse(text); // the tests' host lives in Berlin
+const EVENING = cleanPlan({ days: 1, end: "01:00", tz: "Europe/Berlin" });
+const TWO = cleanPlan({ days: 2, end: "22:00", from: "02:00", to: "09:00", tz: "Europe/Berlin" });
+
+test("when it ends, by the host's clock", () => {
+  assert.equal(schedule(EVENING, at("2026-12-26T19:00+01:00")).end, at("2026-12-27T01:00+01:00"));
+  assert.equal(schedule(EVENING, at("2026-12-27T00:40+01:00")).end, at("2026-12-27T02:40+01:00")); // too late for one o'clock
+  assert.equal(schedule({ ...EVENING, end: "23:00" }, at("2026-07-01T19:00+02:00")).end, at("2026-07-01T23:00+02:00"));
+  for (const start of ["2026-12-26T10:00+01:00", "2026-12-26T19:00+01:00", "2026-12-27T00:30+01:00"]) {
+    assert.deepEqual(schedule(TWO, at(start)), { end: at("2026-12-27T22:00+01:00"), night: { from: at("2026-12-27T02:00+01:00"), to: at("2026-12-27T09:00+01:00") } });
+  }
+  assert.equal(schedule({ ...TWO, end: "01:00" }, at("2026-12-26T19:00+01:00")).end, at("2026-12-28T01:00+01:00"));
+  assert.equal(schedule(TWO, at("2026-12-27T03:30+01:00")).night.from, at("2026-12-27T04:30+01:00")); // an hour to play first
+  assert.equal(schedule(TWO, at("2027-03-27T19:00+01:00")).night.to, at("2027-03-28T09:00+02:00")); // the clocks change that night
+  assert.equal(cleanPlan({ days: 1, end: "12:34", tz: "Europe/Berlin" }), null);
+  assert.equal(cleanPlan({ days: 1, end: "01:00", tz: "Nowhere/None" }), null);
+});
+
+const twoDays = (n) => {
+  const h = newHunt(at("2026-12-26T19:00+01:00"));
+  setPlan(h, TWO, h.start);
+  for (let i = 0; i < n; i++) join(h, `k${i}`, `P${i}`, h.start);
+  return h;
+};
+const catchOne = (h, now) => { const a = h.players.find((p) => p.in && p.target); act(h, byId(h, a.target).key, "caught", now); return act(h, a.key, "got", now); };
+
+test("two days: nothing counts at night, and in the morning everybody caught is back with their points", () => {
+  const h = twoDays(6), late = h.start + 2 * HOUR;
+  for (let i = 0; i < 3; i++) catchOne(h, late);
+  const points = h.players.map((p) => count(h, p.id));
+  assert.equal(phoneView(h, h.players.find((p) => !p.in).key, late).back, true);
+  const night = h.night.from + HOUR;
+  assert.equal(nextEvent(h, late), h.night.from);
+  assert.ok(isNight(h, night));
+  assert.equal(catchOne(h, night), false);
+  assert.equal(tick(h, night), false);
+  assert.equal(nextEvent(h, night), h.night.to);
+  assert.ok(deleteAt(h) > h.end); // it survives the night
+  assert.equal(tick(h, h.night.to), true);
+  assert.equal(h.players.filter((p) => p.in).length, 6);
+  sound(h);
+  assert.deepEqual(h.players.map((p) => count(h, p.id)), points);
+  assert.equal(h.players.filter((p) => p.news && p.news.k === "morning").length, 3);
+  assert.equal(new Set(h.given).size, h.given.length);
+  assert.equal(tick(h, h.night.to + 1), false);
+  assert.equal(tick(h, h.end), true);
+  const v = screenView(h);
+  assert.deepEqual([v.s, v.open.length], ["end", 6]);
+});
+
+test("two days: the last one left on the first evening waits for the morning", () => {
+  const h = twoDays(4), now = h.start + HOUR;
+  for (let i = 0; i < 3; i++) catchOne(h, now);
+  assert.equal(h.ended, false);
+  const last = h.players.find((p) => p.in);
+  assert.equal(phoneView(h, last.key, now).s, "alone");
+  for (const what of ["got", "caught", "exposed", "swap", "spot", "plus"]) assert.equal(act(h, last.key, what, now, 1), false);
+  join(h, "late", "Late", now);
+  sound(h);
+  catchOne(h, now);
+  tick(h, h.night.to);
+  assert.equal(h.players.filter((p) => p.in).length, 5);
+  sound(h);
+  for (let i = 0; i < 4; i++) catchOne(h, h.night.to + HOUR);
+  assert.equal(h.ended, true);
+});
+
+test("an evening becomes two days while it runs, and a time that is over changes nothing", () => {
+  const h = newHunt(at("2026-12-26T19:00+01:00"));
+  setPlan(h, EVENING, h.start);
+  for (let i = 0; i < 5; i++) join(h, `k${i}`, `P${i}`, h.start);
+  const now = h.start + 5 * HOUR;
+  setPlan(h, TWO, now);
+  assert.equal(h.end, at("2026-12-27T22:00+01:00"));
+  tick(h, h.night.to);
+  setPlan(h, EVENING, h.night.to + 1);
+  assert.equal(h.end, at("2026-12-27T22:00+01:00"));
+});
+
+test("500 messy two-day hunts", () => {
+  for (let e = 0; e < 500; e++) {
+    const h = twoDays(4 + (e % 8));
+    for (let now = h.start, i = 0; !h.ended && i < 120; i++, now += 14 * 60000) {
+      tick(h, now);
+      const p = h.players[Math.floor(Math.random() * h.players.length)], r = Math.random();
+      if (r < .04) join(h, `n${i}`, "Late", now);
+      else if (r < .07) act(h, p.key, "leave", now);
+      else if (r < .15 && p.left) join(h, p.key, p.name, now);
+      else act(h, p.key, ["got", "caught", "exposed", "spot", "plus"][i % 5], now, 1 + Math.floor(Math.random() * h.players.length));
+      if (h.players.filter((x) => x.in).length > 1) sound(h);
+      for (const x of h.players) phoneView(h, x.key, now);
+      screenView(h, now);
+    }
+    assert.ok(h.ended);
   }
 });

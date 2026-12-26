@@ -54,6 +54,23 @@ export function pick(text, people) {
   });
 }
 
+/** One line that says when it ends. In the last half hour it counts the minutes. */
+export function clockLine() {
+  const line = el("p.clock", { hidden: true });
+  let v = null, ahead = 0;
+  const show = () => {
+    const now = Date.now() + ahead;
+    line.hidden = !v || !v.end || v.s === "end" || v.s === "new" || v.end <= now;
+    if (line.hidden) return;
+    const clock = (t) => new Date(t - ahead).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const left = Math.ceil((v.end - now) / 60000);
+    line.classList.toggle("soon", left <= 30);
+    line.textContent = v.night > now ? S.time.night(clock(v.night)) : left <= 30 ? S.time.soon(left) : S.time.end(clock(v.end), left > 14 * 60);
+  };
+  setInterval(show, 10000);
+  return { line, update(view) { v = view; if (view.now) ahead = view.now - Date.now(); show(); }, soon: () => !line.hidden && line.classList.contains("soon") };
+}
+
 /** The open line to the house. It comes back by itself, at once when the phone is unlocked. */
 export function openLine(house, hello, { onView, onNo, onStatus }) {
   let ws = null, timer = 0, heard = 0, fails = 0;
@@ -97,5 +114,7 @@ export function results(v) {
     v.log.length > 0 && el("table", el("thead", el("tr", el("th", R.hunter), el("th", R.victim), el("th", R.task))),
       el("tbody", v.log.map((l) => el("tr", el("td", nameTag(l.hunter)), el("td", nameTag(l.victim)), el("td", l.challenge))))),
     v.spots.length > 0 && el("table", el("thead", el("tr", el("th", R.awake), el("th", R.spotted), el("th", R.task))),
-      el("tbody", v.spots.map((l) => el("tr", el("td", nameTag(l.by)), el("td", nameTag(l.hunter)), el("td", l.challenge))))));
+      el("tbody", v.spots.map((l) => el("tr", el("td", nameTag(l.by)), el("td", nameTag(l.hunter)), el("td", l.challenge))))),
+    v.open.length > 0 && el("table", el("thead", el("tr", el("th", R.open), el("th", R.openVictim), el("th", R.task))),
+      el("tbody", v.open.map((l) => el("tr", el("td", nameTag(l.hunter)), el("td", nameTag(l.victim)), el("td", l.challenge))))));
 }
