@@ -239,7 +239,7 @@ export async function runHost(app) {
     players: () => [...players.values()].map(({ id, name, online: on, left }) => ({ id, name, online: !!on && !left, left: !!left })),
     refresh,
     start,
-    toLobby,
+    toLobby: () => { countStopped(); toLobby(); },
     error: showError,
     joinInfo,
   };
@@ -314,6 +314,26 @@ export async function runHost(app) {
     return mine && { place: mine.place, p: mine.p, gain: mine.gain, game: evening.last && evening.last.game };
   }
 
+  function addPoints(result) {
+    const give = {}, names = {};
+    for (const [id, n] of Object.entries(evenings.pointsOf(result))) {
+      const p = players.get(id);
+      if (p) { give[p.key] = n; names[p.key] = p.name; }
+    }
+    const { last } = tonight();
+    if (!last || last.id !== result.id || JSON.stringify(last.give) !== JSON.stringify(give)) {
+      evenings.count(evening, { id: result.id, game: entry.id, give, names }, Date.now());
+      keepEvening();
+    }
+  }
+
+  /** The leader stopped a game before its end: the points so far count, in games that have any. */
+  function countStopped() {
+    if (!round || counted || !game.result) return;
+    const result = game.result(true);
+    if (result && Object.values(evenings.pointsOf(result)).some((n) => n > 0)) addPoints(result);
+  }
+
   /** A game that has just finished gives points, and then the wheel comes by itself. */
   function checkResult() {
     const result = game.result ? game.result() : null;
@@ -326,16 +346,7 @@ export async function runHost(app) {
       }
       return;
     }
-    const give = {}, names = {};
-    for (const [id, n] of Object.entries(evenings.pointsOf(result))) {
-      const p = players.get(id);
-      if (p) { give[p.key] = n; names[p.key] = p.name; }
-    }
-    const { last } = tonight();
-    if (!last || last.id !== result.id || JSON.stringify(last.give) !== JSON.stringify(give)) {
-      evenings.count(evening, { id: result.id, game: entry.id, give, names }, Date.now());
-      keepEvening();
-    }
+    addPoints(result);
     if (!counted) { counted = true; startAfter(result.stay || RESULT); }
   }
 
