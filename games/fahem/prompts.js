@@ -107,7 +107,6 @@ export const PROMPTS = {
 };
 
 export const COLORS = ["#ffc53d", "#2ee6c5", "#ff4f8b", "#7cc4ff", "#b78bff", "#ff8f3d", "#9be15d", "#ff6b6b"];
-export const TASK_PTS = [1000, 750, 500]; // an innocent who votes for the faker when caught, by investigation
-export const MISSED = 250;               // voted for the faker, but the faker was not caught
-export const SURVIVED = 500;             // the faker, for each investigation survived
-export const ESCAPED = 2000;             // the faker, extra after surviving all three
+export const CAUGHT = 1000;  // voted for the faker, and the faker was caught
+export const MISSED = 250;   // voted for the faker, but the faker was not caught
+export const SURVIVED = 1000; // the faker, when not caught

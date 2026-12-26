@@ -101,7 +101,7 @@ const SCREENS = {
       : r.caught ? ["🎯", S.foundIt] : ["🤔", r.top ? S.isInnocent(r.top) : S.noOne];
     return [big(icon), el("h2", el("bdi", text)), r.pts ? plus(r.pts) : null, asked(v), !r.last && el("p", S.newTask)];
   },
-  roundEnd: (v) => [el("p", S.itWas), el("h1", v.fk ? S.itWasYou : el("bdi", v.faker)),
+  roundEnd: (v) => [
     ...(v.delta ? [plus(v.delta), el("p", S.thisRound)] : [el("p", S.nothing)])],
   final: (v) => [big(["🏆", "🥈", "🥉"][v.rank - 1] || "🎉"), el("h1", S.place(v.rank)), el("h2", S.points(v.score)), el("p", S.seeAwards)],
 };

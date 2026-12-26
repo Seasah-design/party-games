@@ -1,14 +1,14 @@
 // عامل حالو فاهم - the rules, and the big screen.
 //
-//   intro > answer > talk > vote > suspense > verdict > answer ... (3 investigations) > roundEnd > intro ... > final
+//   intro > answer > talk > vote > suspense > verdict > answer ... (3 questions, each with a new faker) > roundEnd > intro ... > final
 //
 // Everyone gets a question, but the faker's is a slightly different one. Until all have answered
 // nobody is told, not even the faker. Then the big screen shows the group's question and every
 // answer: now the faker knows, everyone defends their answer, and the vote starts. The faker's own
-// question is shown to all only when the round is over. Only viewFor() decides what a phone gets.
+// question is shown to all after the vote. Only viewFor() decides what a phone gets.
 import strings from "../../strings.js";
 import { el, shuffle, store } from "../../engine/ui.js";
-import { COLORS, ESCAPED, HANDS, MISSED, PROMPTS, SURVIVED, TASK_PTS, TYPES } from "./prompts.js";
+import { CAUGHT, COLORS, HANDS, MISSED, PROMPTS, SURVIVED, TYPES } from "./prompts.js";
 import { beep, jingle, wake } from "./sound.js";
 
 const S = strings.fahem;
@@ -22,7 +22,7 @@ const TIMED = ["intro", "answer", "talk", "vote", "suspense", "verdict", "roundE
 const JUNK = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
 // st = {id, phase, round, rounds, ansTime, talkTime, seq (type of each round), type, faker, prompts (3 of [question, the faker's question]), task,
-//   ends, total, paused (ms left while paused, else 0), used: {type: [questions]}, fk: {id: times faker},
+//   ends, total, paused (ms left while paused, else 0), used: {type: [questions]},
 //   order: [player ids], names, colors, scores, answers: {id: value}, votes: {id: id}, skips: {id: true},
 //   res (last verdict), delta: {id: points this round}, stats: {id: {hits, fkPts, wrong, caught}}}
 let st = null;
@@ -48,21 +48,19 @@ function enter(phase, ms) {
 function nextRound() {
   st.round++;
   if (st.round > st.rounds) { final(); return; }
-  const pool = online().length >= 3 ? online().map((p) => p.id) : st.order;
-  const least = Math.min(...pool.map((id) => st.fk[id] || 0));
-  const faker = shuffle(pool.filter((id) => (st.fk[id] || 0) === least))[0];
-  st.fk[faker] = (st.fk[faker] || 0) + 1;
   const type = st.seq[st.round - 1];
   let fresh = PROMPTS[type].filter(([q]) => !st.used[type].includes(q));
   if (fresh.length < 3) { st.used[type] = []; fresh = PROMPTS[type]; }
   const prompts = shuffle(fresh).slice(0, 3);
   st.used[type].push(...prompts.map(([q]) => q));
-  Object.assign(st, { faker, type, prompts, task: 0, delta: {}, res: null });
+  Object.assign(st, { type, prompts, task: 0, delta: {}, res: null });
   enter("intro", INTRO);
 }
 
+/** Every question has a new faker, picked at random: the same person can come up again. */
 function startTask() {
-  Object.assign(st, { answers: {}, votes: {}, skips: {} });
+  const pool = online().length >= 3 ? online().map((p) => p.id) : st.order;
+  Object.assign(st, { faker: shuffle(pool)[0], answers: {}, votes: {}, skips: {} });
   enter("answer", st.ansTime * 1000);
 }
 
@@ -88,10 +86,10 @@ function endVote() {
   const caught = top === st.faker, k = st.task, pts = {};
   const add = (id, n) => { pts[id] = (pts[id] || 0) + n; };
   for (const [voter, target] of Object.entries(st.votes)) {
-    if (voter !== st.faker && target === st.faker) add(voter, caught ? TASK_PTS[k] : MISSED);
+    if (voter !== st.faker && target === st.faker) add(voter, caught ? CAUGHT : MISSED);
   }
-  if (!caught) add(st.faker, SURVIVED + (k === 2 ? ESCAPED : 0));
-  st.res = { tally: sorted, top, caught, k, pts, last: caught || k === 2, shown: false };
+  if (!caught) add(st.faker, SURVIVED);
+  st.res = { tally: sorted, top, caught, k, pts, last: k === 2, shown: false };
   enter("suspense", SUSPENSE);
   beep(220, 0.5, "triangle", 0.12);
 }
@@ -175,7 +173,7 @@ const game = {
     st = {
       id: Date.now().toString(36), round: 0, rounds: settings.rounds, ansTime: settings.ans, talkTime: settings.disc,
       seq: seq.slice(0, settings.rounds), used: (st && st.used) || { hands: [], number: [], write: [] },
-      fk: {}, stats: {}, answers: {}, votes: {}, skips: {}, delta: {}, res: null, paused: 0,
+      stats: {}, answers: {}, votes: {}, skips: {}, delta: {}, res: null, paused: 0,
       order: players.map((p) => p.id),
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
       colors: Object.fromEntries(players.map((p, i) => [p.id, COLORS[i % COLORS.length]])),
@@ -285,11 +283,11 @@ const chip = (id, cls = "") => el(`div.fhChip${cls}`, dot(id), el("bdi", nameOf(
 const typeLine = () => el("span.fhType", TYPES[st.type], " ", S.types[st.type].name);
 const full = (q) => (st.type === "hands" ? HANDS : "") + q;
 
-/** Every answer; in the verdict also the votes each player got, and the faker once caught or escaped. */
+/** Every answer; in the verdict also the votes each player got, and who the faker was. */
 function answers() {
-  const ids = st.order, r = st.phase === "verdict" ? st.res : { tally: [], last: false };
+  const ids = st.order, over = st.phase === "verdict", r = over ? st.res : { tally: [] };
   const votes = Object.fromEntries(r.tally);
-  const fake = (id) => id === st.faker && r.last;
+  const fake = (id) => id === st.faker && over;
   const extra = (id) => [votes[id] ? el("em.fhVotes", `🗳️ ${votes[id]}`) : null, fake(id) ? el("em.fhFake", "🤫") : null];
   if (st.type === "hands") {
     const up = ids.filter((id) => st.answers[id] === "up"), down = ids.filter((id) => st.answers[id] !== "up");
@@ -331,15 +329,13 @@ const STAGES = {
   verdict: () => {
     const r = st.res;
     const text = r.caught ? S.caught(nameOf(st.faker))
-      : (r.top ? S.innocent(nameOf(r.top)) : S.noAgreement) + (r.last ? S.escaped : r.top ? S.stillHere : "");
-    return [el("h2", text), typeLine(), el("div.fhPrompt", full(question())), r.last && el("h3.fhGold", S.oddWas(full(odd()))), answers(),
+      : (r.top ? S.innocent(nameOf(r.top)) : S.noAgreement) + S.escaped(nameOf(st.faker));
+    return [el("h2", text), typeLine(), el("div.fhPrompt", full(question())), el("h3.fhGold", S.oddWas(full(odd()))), answers(),
       !r.tally.length && el("h3", S.noVotes), !r.last && el("h3", S.nextTask(r.k + 2))];
   },
   roundEnd: () => {
-    const r = st.res;
     const gained = st.order.filter((id) => st.delta[id]).sort((a, b) => st.delta[b] - st.delta[a]);
-    return [el("h3", S.fakerWas), el("div.fhName", { style: `--c:${st.colors[st.faker]}` }, el("bdi", nameOf(st.faker))),
-      el("h2", r.caught ? S.caughtAt(r.k + 1) : S.survived),
+    return [el("h3", S.roundOf(st.round, st.rounds)), el("h2", S.roundPoints),
       el("div.fhChips", gained.map((id) => el("div.fhChip", dot(id), el("bdi", nameOf(id)), " ", el("b.fhPlus", `+${st.delta[id]}`))))];
   },
   final: () => {
