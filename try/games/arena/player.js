@@ -185,7 +185,7 @@ const SCREENS = {
   speed: speedScreen,
   recap: recapScreen,
   end: (v) => [big({ 1: "👑", 2: "🥈", 3: "🥉" }[v.rank] || "🎉"),
-    el("h2", v.rank === 1 ? S.ownsAll : S.place(v.rank)), v.rank !== 1 && el("p", el("bdi", S.champion(v.champ))),
+    el("h2", v.won ? S.youWon : S.place(v.rank)), !v.won && el("p", el("bdi", S.champion(v.champ))), el("p", v.why),
     v.mind && el("p.arGold", S.mind), miniMap(v).map],
 };
 
