@@ -97,6 +97,15 @@ const games = [
     test: () => import("./wires/test.js"), // the first hints for test.html
   },
   {
+    id: "tayar",
+    ...S.tayar.card,
+    wheel: { from: 4, to: 20, color: "#0d7f8f" },
+    art: "games/tayar/art.svg",
+    host: () => import("./tayar/host.js"),
+    player: () => import("./tayar/player.js"),
+    test: () => import("./tayar/test.js"), // answers for test.html
+  },
+  {
     id: "songs",
     friends: true,
     ...S.songs.card,
