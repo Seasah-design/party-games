@@ -79,6 +79,21 @@ const game = {
 
   onJoin() { /* a viewer, until they choose a team or a free seat */ },
 
+  /** Before the wheel starts this game: a way to play that is only for a few people doesn't fit a bigger group. */
+  fit(count) {
+    if (count > (game.settings.mode === "duet" ? 2 : 5)) game.settings.mode = "normal";
+  },
+
+  /** For the ranking of the evening. Only two teams can win against each other. */
+  result() {
+    const st = game.state;
+    if (st.phase !== "over") return null;
+    return { id: st.id, sides: st.mode !== "normal" ? [] : [0, 1].map((side) => ({
+      ids: [...new Set([st.seats[side], ...Object.keys(st.teams).filter((id) => st.teams[id] === side && !st.seats.includes(id))])].filter(Boolean),
+      score: side === st.winner ? 1 : 0,
+    })) };
+  },
+
   /** A message from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(playerId, msg) {
     const st = game.state;

@@ -375,6 +375,9 @@ const game = {
     return undefined;
   },
 
+  /** For the ranking of the evening. */
+  result: () => (st.phase === "end" ? { id: st.id, sides: st.order.map((id) => ({ ids: [id], score: worth(id) })) } : null),
+
   /** A tap from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {
     if (msg.id !== st.id || !st.order.includes(id) || st.paused) return false;

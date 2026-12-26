@@ -258,6 +258,9 @@ const game = {
     if (st.teams) st.team[id] = smallest(st.phase === "teams" || !filled().length ? COLOURS.map((_, i) => i).slice(0, st.teams) : filled());
   },
 
+  /** For the ranking of the evening. */
+  result: () => (st.phase === "end" ? { id: st.id, sides: ranked().map((x) => ({ ids: st.teams ? members(x.id).map((p) => p.id) : [x.id], score: x.score })) } : null),
+
   /** A message from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {
     if (msg.id !== st.id || msg.r !== st.round || !(id in st.scores)) return false; // too late: another word

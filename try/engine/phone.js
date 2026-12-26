@@ -95,15 +95,39 @@ export function runPhone(app) {
       },
     });
 
+    /** The wheel between two games: one phone spins it, and may skip what it chose. */
+    function wheelView(w) {
+      const button = (spec, a, text) => el(spec, { "data-main": a !== "skip", onclick: () => net.send({ t: "w", a, n: w.n }) }, text);
+      const chosen = findGame(w.game);
+      if (chosen) {
+        return [el("article.gameCard.chosen", { "data-theme": chosen.id }, art(chosen), el("span.cardTitle", chosen.name), el("span.cardText", chosen.rules)),
+          w.mine && el("div.leadChoices", button("button.go.huge", "go", S.wheel.start), button("button", "skip", S.wheel.skip))].filter(Boolean);
+      }
+      const mine = w.mine && w.phase === "spin";
+      return [el("div.panel.spinPanel",
+        el("h2", w.phase === "turn" ? S.wheel.turning : mine ? S.wheel.yourTurn : [S.wheel.turnOf, " ", el("bdi", w.name)]),
+        el("p", mine ? S.wheel.yourText : S.wheel.look),
+        mine && button("button.go.spinButton", "spin", S.wheel.spin)), myPlace()].filter(Boolean);
+    }
+
+    /** This player's place in the ranking of the evening. */
+    function myPlace() {
+      const { me } = view, from = me && findGame(me.game);
+      return me && el("div.panel.myPlace", el("h3", S.evening.title),
+        el("p.lead", S.evening.place, " ", el("b.bigPlace", String(me.place)), " ", S.evening.with(S.evening.points(me.p))),
+        me.gain > 0 && from && el("p.note", S.evening.gained(S.evening.points(me.gain), from.name)));
+    }
+
     async function draw() {
       const turn = ++drawn;
       const entry = findGame(view.g || view.pick);
       setTheme(entry);
+      if (view.w) { body.replaceChildren(...wheelView(view.w)); return; }
       if (!view.g && leads && !view.wait) { if (lead.lobby.parentNode !== body) body.replaceChildren(lead.lobby); return; }
       if (!view.g) {
         const [heading, text] = view.wait ? [S.play.waitTitle, S.play.waitText]
           : [S.play.joinedTitle, entry ? (view.need ? S.play.joinedAuto(view.here, view.need) : S.play.joinedText) : S.play.choosing];
-        body.replaceChildren(entry ? waiting(entry, heading, text) : message(heading, text));
+        body.replaceChildren(...[view.over ? message(S.evening.over, S.wheel.look) : entry ? waiting(entry, heading, text) : message(heading, text), myPlace()].filter(Boolean));
         return;
       }
       if (!entry) { body.replaceChildren(message(S.play.oldPage, "")); return; }
