@@ -272,7 +272,8 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .podium .p2 { height: 11rem; }
 .podium .p3 { height: 9rem; }
 .spinPanel { text-align: center; }
-.spinButton { width: 13rem; height: 13rem; margin: 6px auto; border-radius: 50%; font: var(--display-weight) var(--t7)/1.2 var(--display); }
+.spinPanel .wheel { width: min(19rem, 100%); margin: 8px auto; display: block; }
+.spinButton { width: 100%; min-height: 4.2rem; font: var(--display-weight) var(--t7)/1.2 var(--display); }
 .gameCard.chosen { padding-bottom: 14px; }
 .chosen .art { max-width: 6rem; }
 .leadChoices { display: grid; gap: 10px; margin-top: 12px; }

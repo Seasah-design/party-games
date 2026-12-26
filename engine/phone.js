@@ -4,6 +4,7 @@ import { fullButton } from "./full.js";
 import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
 import { art, findGame, setTheme } from "./theme.js";
+import { createWheel } from "./wheel.js";
 import { cleanName, el, keepAwake, session, store, testNet } from "./ui.js";
 
 // A secret that identifies this phone, so it can come back as the same player.
@@ -95,6 +96,7 @@ export function runPhone(app) {
       },
     });
 
+    let disc = null; // {key, view, turned}: the same wheel as on the big screen, for whoever can't see that
     /** The wheel between two games: one phone spins it, and may skip what it chose. */
     function wheelView(w) {
       const button = (spec, a, text) => el(spec, { "data-main": a !== "skip", onclick: () => net.send({ t: "w", a, n: w.n }) }, text);
@@ -104,9 +106,10 @@ export function runPhone(app) {
           w.mine && el("div.leadChoices", button("button.go.huge", "go", S.wheel.start), button("button", "skip", S.wheel.skip))].filter(Boolean);
       }
       const mine = w.mine && w.phase === "spin";
+      if (!disc || disc.key !== w.k) disc = { key: w.k, turned: false, view: createWheel(w.ids.map(findGame)) };
       return [el("div.panel.spinPanel",
         el("h2", w.phase === "turn" ? S.wheel.turning : mine ? S.wheel.yourTurn : [S.wheel.turnOf, " ", el("bdi", w.name)]),
-        el("p", mine ? S.wheel.yourText : S.wheel.look),
+        disc.view.node,
         mine && button("button.go.spinButton", "spin", S.wheel.spin)), myPlace()].filter(Boolean);
     }
 
@@ -122,7 +125,13 @@ export function runPhone(app) {
       const turn = ++drawn;
       const entry = findGame(view.g || view.pick);
       setTheme(entry);
-      if (view.w) { body.replaceChildren(...wheelView(view.w)); return; }
+      if (view.w) {
+        const { w } = view, turning = w.phase === "turn";
+        if (turning && disc && disc.key === w.k && disc.turned && disc.view.node.isConnected) return; // drawing again would stop it
+        body.replaceChildren(...wheelView(w));
+        if (turning) { disc.turned = true; disc.view.spin(w.i, w.ms); }
+        return;
+      }
       if (!view.g && leads && !view.wait) { if (lead.lobby.parentNode !== body) body.replaceChildren(lead.lobby); return; }
       if (!view.g) {
         const [heading, text] = view.wait ? [S.play.waitTitle, S.play.waitText]

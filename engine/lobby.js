@@ -19,7 +19,7 @@ const SAVED = "party-host";   // in this tab only, for when the page is refreshe
 const LEAD_WAIT = 20000;      // a leader who is offline (noticed after some 10 seconds) has this long to come back
 const EVENING = "party-evening"; // the points of the evening, also for when the computer was closed in between
 // Between two games, in seconds: the result, someone's turn to spin, the rules of the next game.
-const RESULT = 10, SPIN = 10, RULES = 15;
+const RESULT = 10, SPIN = 15, RULES = 15;
 const TURNING = 4000; // ms
 const KEY_RE = /^[a-z0-9]{16,40}$/;
 
@@ -359,7 +359,7 @@ export async function runHost(app) {
   // ---------- the wheel ----------
   // wheel = {n: goes up with every step, so that a late tap does nothing, phase: "spin" (someone's turn) > "turn" > "rules",
   //   who: the player whose turn it is, passed: someone let their turn go by, games: [on the wheel], game: the one it chose,
-  //   view: see wheel.js, clock: the countdown of this step, held: the leader wants to wait}
+  //   key: stays the same as long as this wheel is there, view: see wheel.js, clock: the countdown of this step, held: the leader wants to wait}
 
   const fitting = () => games.filter((g) => g.wheel && online().length >= g.wheel.from && online().length <= g.wheel.to);
   const canSpin = () => fitting().length > 0;
@@ -384,7 +384,7 @@ export async function runHost(app) {
     title.textContent = S.host.title;
     const ids = evenings.onWheel(tonight(), fitting().map((g) => g.id));
     const chosen = games.filter((g) => ids.includes(g.id));
-    wheel = { n: Date.now(), phase: "spin", who: spinner(), passed: false, games: chosen, game: null, view: createWheel(chosen), clock: { stop() {} }, held: false };
+    wheel = { n: Date.now(), key: Date.now(), phase: "spin", who: spinner(), passed: false, games: chosen, game: null, view: createWheel(chosen), clock: { stop() {} }, held: false };
     keepEvening();
     drawWheel();
     clock();
@@ -460,7 +460,7 @@ export async function runHost(app) {
 
   function wheelFor(id) {
     const { n, phase, who, game: chosen } = wheel;
-    return { n, phase, mine: who === id, name: who ? players.get(who).name : "", game: phase === "rules" ? chosen.id : null };
+    return { n, phase, k: wheel.key, ids: wheel.games.map((g) => g.id), ...(phase === "turn" && { i: wheel.games.indexOf(chosen), ms: TURNING }), mine: who === id, name: who ? players.get(who).name : "", game: phase === "rules" ? chosen.id : null };
   }
 
   const wheelLine = el("p.wheelLine", { role: "status" });
@@ -477,7 +477,7 @@ export async function runHost(app) {
         wheelLine,
         phase === "rules" ? el("p.wheelRules", chosen.rules) : triedView(all.filter((g) => evening.tried.includes(g.id)), all.length))),
       el("div.row.actions",
-        phase === "spin" && el("button", { onclick: spin }, S.wheel.spinNow),
+        phase === "spin" && !who && el("button", { onclick: spin }, S.wheel.spinNow),
         phase === "rules" && el("button", { onclick: launch }, S.wheel.start),
         phase === "rules" && el("button", { onclick: skip }, S.wheel.skip),
         phase !== "turn" && el("button", { onclick: hold }, held ? S.wheel.goOn : S.wheel.wait),

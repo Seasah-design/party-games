@@ -200,7 +200,7 @@
 .arMine { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .arGrid .taken { border-color: var(--c); opacity: .4; text-decoration: line-through; }
 .arGrid .sel, .arAnswers .sel { border-color: var(--sand); background: var(--sand); color: var(--on-accent); }
-.arStick { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; padding-block: 8px; background: var(--bg); }
+.arStick { position: sticky; bottom: 0; display: grid; padding-block: 8px; background: var(--bg); }
 .arStick button { padding-inline: 8px; }
 .arPick { --side: min(calc((100vw - 56px) / var(--cols)), 84px); display: grid; justify-content: center; gap: 3px;
   grid-template-columns: repeat(var(--cols), var(--side)); grid-template-rows: repeat(var(--rows), var(--side)); }
