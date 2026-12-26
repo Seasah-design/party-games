@@ -101,7 +101,21 @@
 .arPanel button { width: 100%; }
 .arStage h1.arBigName { max-width: 100%; padding: .1em .5em; border-radius: .3em; background: var(--c); color: #0e1430; font-size: calc(var(--u) * 4.4); overflow-wrap: anywhere; }
 .arPlus { color: var(--sand); font: calc(var(--u) * 13) / 1 var(--display); direction: ltr; animation: arPop .5s; }
-.arCrown { font-size: calc(var(--u) * 9); line-height: 1; }
+.arTable { display: grid; gap: .25em; width: 100%; font-size: calc(var(--u) * 1.9); }
+.arTable > div { display: grid; grid-template-columns: minmax(0, 1fr) 3em 4.6em; align-items: center; padding: .1em .7em; border-radius: .5em; background: var(--card); font-weight: 800; }
+.arTable > .arHead { background: none; color: var(--mute); }
+.arHead b { font-size: .8em; }
+.arPanel:has(.arTable) .arBigName { line-height: 1.5; }
+/* Seven players or more: everything smaller, so that the list fits next to the board. */
+.arPanel:has(.arTable > :nth-child(8)) { gap: calc(var(--u) * .7); }
+.arPanel:has(.arTable > :nth-child(8)) .arBigName { font-size: calc(var(--u) * 3); }
+.arPanel:has(.arTable > :nth-child(8)) h2 { font-size: calc(var(--u) * 2.2); }
+.arPanel:has(.arTable > :nth-child(8)) .arTable { gap: .12em; font-size: calc(var(--u) * 1.4); line-height: 1.35; }
+.arPanel:has(.arTable > :nth-child(8)) button { font-size: calc(var(--u) * 1.4); }
+.arTable span { overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+.arEndButtons { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; width: 100%; }
+.arEndButtons button { padding: .5em .3em; font-size: calc(var(--u) * 1.9); line-height: 1.2; }
+.arPanel:has(.arTable) { gap: calc(var(--u) * 1); }
 
 /* choosing categories, the rules, who fights whom, and the end */
 .arCentre { display: flex; flex-direction: column; gap: calc(var(--u) * 2.2); align-items: center; justify-content: center; text-align: center; font-size: calc(var(--u) * 2.4); }
