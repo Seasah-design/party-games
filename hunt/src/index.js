@@ -5,8 +5,11 @@
 //                   {t: "screen", o: owner's key, r: room of the other games}  {t: "plan", p: how long} {t: "end"} {t: "new"} {t: "kick", id}   (a phone may send "new" too, after the end)
 //   house -> page   {t: "view", v: {...}}   {t: "no", r: reason}
 import { DurableObject } from "cloudflare:workers";
+import { ROOM_RE as RELAY_ROOM_RE } from "./relay.js";
 import { act, deleteAt, join, newHunt, nextEvent, phoneView, screenView, setPlan, tick } from "./rules.js";
 import { CHOICES, cleanPlan } from "./time.js";
+
+export { Relay } from "./relay.js";
 
 const HOUSE_RE = /^[a-z2-9]{20}$/;
 const KEY_RE = /^[a-f0-9]{24}$/;
@@ -143,6 +146,11 @@ export default {
     const [, api, id, what] = url.pathname.split("/");
     if (api !== "api") return env.ASSETS.fetch(request);
     if (id === "ok") return Response.json({ ok: true });
+    // Other sites may use this one: the live games are at another address.
+    if (id === "relay" && request.headers.get("Upgrade") === "websocket") {
+      if (!RELAY_ROOM_RE.test(what || "")) return new Response("bad room", { status: 400 });
+      return env.RELAY.get(env.RELAY.idFromName(what)).fetch(request);
+    }
     if (!HOUSE_RE.test(id || "")) return new Response("not found", { status: 404 });
     const house = env.HOUSE.get(env.HOUSE.idFromName(id));
     if (what === "create" && request.method === "POST") {

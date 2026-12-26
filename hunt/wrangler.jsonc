@@ -10,6 +10,6 @@
   "workers_dev": true, // the address guests use; without this line a build may switch it off
   "preview_urls": false,
   "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "HOUSE", "class_name": "House" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["House"] }]
+  "durable_objects": { "bindings": [{ "name": "HOUSE", "class_name": "House" }, { "name": "RELAY", "class_name": "Relay" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["House"] }, { "tag": "v2", "new_sqlite_classes": ["Relay"] }]
 }

@@ -7,6 +7,7 @@ A game that runs in the background of a whole evening. Everyone gets a secret ta
 It doesn't need the laptop: a small Cloudflare Worker keeps the hunt, and one printed QR code per host ("house" in the code) lets phones join, look and report at any time.
 
 - `src/rules.js`: the rules, without network. `src/challenges.js`: what can be asked. `src/index.js`: the service, one Durable Object per house.
+- `src/relay.js`: not part of the hunt. It carries the messages of the other games for phones that can't reach the big screen over Wi-Fi; `engine/net.js` uses it.
 - `site/`: the pages. `/` makes and prints the code and shows the result, `/h#<house>` is the phone. `site/style.css` and `site/qr.js` are copies of the site's own files.
 - A phone only ever receives its own secret (`phoneView`), the big screen only counts (`screenView`).
 - `src/time.js`: the host chooses this evening or two days, by the host's clock. Two days have a truce at night, and in the morning everybody caught is back.
