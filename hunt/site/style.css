@@ -101,15 +101,17 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 18px; }
 .gameCard {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
-  padding: 40px 18px 20px; text-align: center; font-weight: 600;
-  border: 4px solid var(--line); border-radius: 26px;
+  padding: 20px 18px; text-align: center; font-weight: 600;
+  border: 3px solid #ffffff40; border-radius: 22px;
+  background: linear-gradient(#1c102040, #1c102099), var(--game); color: #fff; /* the same for every game, only --game differs, see theme.js */
 }
 button.gameCard { transition: transform .15s; }
 button.gameCard:hover { transform: translateY(-4px); }
-.gameCard .art { width: 60%; max-width: 11rem; border-radius: 50%; box-shadow: 0 0 0 3px #fff; } /* the ring makes them all look one size */
+.gameCard .art { width: 60%; max-width: 11rem; }
 .players { display: inline-flex; align-items: center; justify-content: center; gap: .35em; font-weight: 800; }
 .players svg { width: 1.3em; fill: currentColor; }
 .cardTitle { font: var(--display-weight) 2rem/1.2 var(--display); }
+.gameCard .note { color: inherit; }
 .cardText { flex: 1; }
 .gameCard .row { justify-content: center; margin-top: 8px; }
 .hero { text-align: center; padding: 8px 0 32px; }
@@ -127,29 +129,36 @@ button.gameCard:hover { transform: translateY(-4px); }
 .lobby .gameCard .cardTitle { font-size: var(--t5); }
 .lobby .gameCard .cardText { font-size: var(--t2); line-height: 1.4; }
 .lobby .gameCard .note { margin: 0; font-size: var(--t2); }
-/* Many games: three cards in a row, so that all fit on a TV without scrolling. */
+/* Choosing a game on a big screen: everything fits without scrolling, also in a small window and with a full room. */
 @media (min-width: 900px) {
-  .lobby.choosing .games:has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .lobby.choosing .games:has(> :nth-child(6)) .gameCard { grid-template-columns: 2.6rem 1fr; gap: 0 8px; padding-inline: 10px; }
-  .lobby.choosing .games:has(> :nth-child(6)) .cardTitle { font-size: var(--t4); line-height: 1.3; }
-  .lobby.choosing .games:has(> :nth-child(6)) .cardText { font-size: var(--t1); }
-  /* Seven or more: four in a row, the picture beside the title and the text below both. */
-  .host:has(.lobby.choosing .games > :nth-child(7)) { max-width: 82rem; }
-  .lobby.choosing:has(.games > :nth-child(7)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 1.4rem; }
+  html:has(.lobby.choosing) { font-size: clamp(13px, min(1.55vw, 2.76vh), 40px); }
+  .host:has(.lobby.choosing) { display: flex; flex-direction: column; max-width: 90rem; min-height: 100vh; min-height: 100dvh; padding: calc(6px + var(--top)) 2vw 10px; }
+  .host:has(.lobby.choosing) > .top { margin-bottom: .5rem; }
+  .host > main:has(> .lobby.choosing) { flex: 1; display: grid; }
+  .lobby.choosing { grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); gap: 1.4rem; align-items: stretch; }
+  .lobby.choosing > section:last-child { display: flex; flex-direction: column; gap: .5rem; }
+  .lobby.choosing .games { flex: 1; margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 10px; }
   .lobby.choosing .games:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .lobby.choosing .games:has(> :nth-child(7)) .gameCard { grid-template: auto 1fr auto / 2.2rem 1fr; align-items: center; }
-  .lobby.choosing .games:has(> :nth-child(7)) .gameCard .art { grid-row: 1; }
-  .lobby.choosing .games:has(> :nth-child(7)) .gameCard > :not(.art):not(.cardTitle) { grid-column: 1 / -1; align-self: start; }
-  /* Nine or more: five in a row. */
-  .host:has(.lobby.choosing .games > :nth-child(9)) { max-width: 90rem; padding-inline: 2vw; }
-  .lobby.choosing:has(.games > :nth-child(9)) { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); }
-  .lobby.choosing:has(.games > :nth-child(9)) .qr { width: 7.4rem; }
-  .lobby.choosing:has(.games > :nth-child(9)) .code { font-size: var(--t8); }
-  .lobby.choosing .games:has(> :nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  /* The cards are narrow then: the title goes below the picture, so that long names stay short. */
-  .lobby.choosing .games:has(> :nth-child(9)) .gameCard { grid-template: auto auto 1fr auto / 1fr; justify-items: center; text-align: center; }
-  .lobby.choosing .games:has(> :nth-child(9)) .gameCard .art { width: 2.1rem; }
-  .lobby.choosing .games:has(> :nth-child(9)) .gameCard > .cardTitle { grid-row: 2; margin-top: 6px; font-size: calc(var(--t4) * .88); white-space: nowrap; }
+  .lobby.choosing .games:has(> :nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .lobby.choosing .gameCard { display: flex; gap: 0; padding: .6rem .5rem .4rem; text-align: center; }
+  .lobby.choosing .gameCard .art { flex: 1 1 4rem; min-height: 3rem; max-height: 9rem; width: 100%; max-width: none; object-fit: contain; }
+  .lobby.choosing .cardTitle { margin-top: .3rem; font-size: calc(var(--t4) * .95); line-height: 1.3; white-space: nowrap; }
+  .lobby.choosing .cardText { flex: none; height: 4.4em; font-size: var(--t1); line-height: 1.35; overflow: hidden; } /* three lines in every card, so that all logos are one size */
+  .choosing h3 { margin-bottom: .2rem; }
+  .choosing .elsewhere { margin: 0; font-size: var(--t1); }
+  .choosing .codes { margin-bottom: .5rem; }
+  .choosing .qr { width: 7.4rem; }
+  .choosing .codes .code { font-size: 3rem; }
+  .choosing .lead { margin: 0; font-size: var(--t3); }
+  .choosing .leadLine { margin: 0 0 .3rem; font-size: var(--t3); }
+  .choosing .leadLine.known { display: none; }
+  .choosing .huntPanel { margin: .3rem 0; }
+  .choosing .huntPanel summary { padding-block: .1rem; }
+  .choosing .huntSwitch { min-height: 2.3rem; padding-block: .2rem; }
+  .choosing .chips { gap: 6px; margin: .3rem 0 0; }
+  .choosing .chip { min-height: 0; padding: .1rem .7rem; border-width: 2px; font-size: var(--t3); }
+  .choosing .chips.crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .choosing .crowd .chip { display: block; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); line-height: 1.5; }
 }
 /* How many players will join. */
 .auto + .actions { margin: 0 0 1rem; }
@@ -159,7 +168,8 @@ button.gameCard:hover { transform: translateY(-4px); }
 .auto.soon .note { color: var(--ink); font-size: var(--t4); font-weight: 800; }
 @media (max-width: 899px) { .numbers { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); } }
 @media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
-.address { font-size: var(--t6); font-weight: 800; margin: 0 0 .6rem; overflow-wrap: anywhere; }
+.joinInfo { container-type: inline-size; }
+.address { font-size: min(var(--t6), calc(175cqi / var(--len))); font-weight: 800; margin: 0 0 .5rem; white-space: nowrap; }
 .code {
   display: inline-block; padding: .1em .25em 0 .37em; margin-bottom: 1.2rem;
   font: 400 clamp(64px, 7rem, 22vw)/1.1 var(--display); letter-spacing: .12em;
@@ -315,7 +325,7 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
 .phoneFrame { position: fixed; top: 0; left: 0; border: 0; transform-origin: 0 0; }
 /* On the phone. */
 .leadGames { display: grid; gap: 8px; margin-bottom: 14px; }
-.leadGames .gameCard { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 56px; padding: 6px 12px; background: var(--bg); text-align: start; border-width: 3px; border-radius: 14px; }
+.leadGames .gameCard { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 5px 12px; text-align: start; border-radius: 14px; }
 .leadGames .art { width: 100%; }
 .leadGames .cardTitle { font-size: var(--t4); }
 .leadGames .note { margin: 0; font-size: var(--t2); }

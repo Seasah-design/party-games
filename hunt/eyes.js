@@ -71,6 +71,9 @@ export function huntPanel(send, showResults) {
   const inner = el("div.huntMore"), more = el("details", el("summary", T.more), inner);
   const results = el("button.go.wide", { onclick: showResults }, T.results);
   const node = el("div.huntPanel", { "data-tv": true, hidden: true }, toggle, results, more);
+  document.addEventListener("click", (e) => { // a press anywhere else closes the options, but not one in a question they ask
+    if (more.open && !e.composedPath().some((x) => x === more || x.localName === "dialog")) more.open = false;
+  });
   const sure = (text, m) => async () => { if (await ask(text)) send(m); };
 
   function draw() {

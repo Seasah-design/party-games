@@ -48,6 +48,12 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
 .huntMore { display: grid; gap: 10px; padding-bottom: 6px; }
 .huntMore .note { margin: 0; }
 .huntMore select { width: auto; }
+/* On the big screen the options open as a card beside the switch, so that the window keeps its size. */
+@media (min-width: 900px) {
+  .lobby.choosing .gameCard .art { flex-basis: 3.3rem; } /* a few pixels less at least, for 1280 x 720 with everything on */
+  .choosing .huntMore { position: fixed; z-index: 5; bottom: 16px; right: calc(30vw + 2vw); box-sizing: border-box; width: 34rem; max-height: calc(100vh - 32px); overflow: auto; padding: 1rem; background: #2b1838; border: 3px solid var(--accent); border-radius: 18px; }
+  .choosing .huntMore .row { margin: 0; }
+}
 .huntSwitch svg { width: 38px; height: 22px; flex: none; }
 .huntSwitch b { flex: 1; }
 .huntSwitch i { flex: none; box-sizing: border-box; width: 48px; height: 28px; padding: 3px; border-radius: 14px; background: #0006; }
