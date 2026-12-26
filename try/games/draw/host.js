@@ -98,6 +98,14 @@ const game = {
     return view;
   },
 
+  /** For the ranking of the evening: how far each piece came. Playing together has no winner. */
+  result(stopped) {
+    if (stopped) return soFar;
+    const st = rules.current();
+    if (!st || st.phase !== "won") return null;
+    return places(st);
+  },
+
   settingsView,
 
   hostView(st, hostSide) {
@@ -127,7 +135,15 @@ const game = {
 const hostApi = { players: () => api.players(), refresh: () => api.refresh() }; // for the rules
 export const restore = (saved) => rules.restore(saved, hostApi);
 
-const leave = () => { rules.stop(); api.toLobby(); };
+const places = (st) => ({ id: st.id, sides: st.together ? [] : st.teams.map((t, i) => ({ ids: rules.members(i).map((p) => p.id), score: t.pos })) });
+let soFar = null; // the places when the game is stopped, for result(): after stop() the rules have none
+const leave = () => {
+  const st = rules.current();
+  soFar = st && places(st);
+  rules.stop();
+  api.toLobby();
+  soFar = null;
+};
 const press = (msg) => { if (rules.act(msg, null)) api.refresh(); };
 setInterval(rules.tick, 200);
 let lastSecond = 0;

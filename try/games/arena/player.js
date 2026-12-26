@@ -41,44 +41,30 @@ const game = {
 
 /** The game goes on when everyone has pressed this. */
 function nextButton(v, send) {
-  const b = el("button.go.huge", { "data-main": "", disabled: v.next === "sent" }, v.next === "sent" ? S.waitOthers : S.next);
+  const b = el("button.go.huge", { "data-main": "", disabled: v.next === "sent" }, v.next === "sent" ? (v.wait ? el("bdi", S.waitFor(v.wait)) : S.waitOthers) : S.next);
   b.addEventListener("click", () => { if (send({ t: "next", step: v.step })) b.disabled = true; });
   return b;
 }
 
 /**
- * One category at a time, when it is your turn. While others choose you can already mark yours.
- * In the final it is your strongest one.
+ * One tap marks a category. On your turn you take it at once, before that it is yours when your turn comes,
+ * if nobody took it. In the final it is your strongest one.
  */
 function chooseScreen(v, send) {
   const mine = v.mine.length > 0 && el("div.arMine", v.mine.map(catLine));
   if (!v.cats) {
-    return [big(v.final ? "🏆" : "🗺️"), el("h2", !v.final ? S.pickSent : v.mine.length ? S.champSent : S.finalTitle), mine, el("p", v.land || !v.final ? S.waitOthers : S.noLandText)];
+    return [big(v.final ? "🏆" : "🗺️"), el("h2", !v.final ? S.pickSent : v.mine.length ? S.champSent : S.finalTitle), mine, el("p", v.land || !v.final ? el("bdi", S.waitFor(v.ch)) : S.noLandText)];
   }
-  fresh(`${v.id}/${v.phase}/${v.mine.length}`);
-  if (!v.cats.some((c) => c.k === chosen.tile && c.open)) chosen.tile = null; // someone else took it
-  const go = el("button.go", { "data-main": "" });
+  const mark = (k, on) => send({ t: "cat", p: v.phase, k, on });
   const buttons = v.cats.map((c) => {
-    const b = el(`button${c.by.length ? ".taken" : ""}`, { disabled: !c.open, style: c.by.length ? `--c:${c.by[0]}` : "" }, el("b", c.icon), el("span", c.name));
-    b.addEventListener("click", () => { chosen.tile = c.k; show(); });
-    return b;
+    const on = v.marks.includes(c.k);
+    return el(`button${c.by.length ? ".taken" : ""}${on ? ".sel" : ""}`, { disabled: !c.open, "aria-pressed": String(on), style: c.by.length ? `--c:${c.by[0]}` : "", onclick: () => mark(c.k, !on) },
+      el("b", c.icon), el("span", c.name));
   });
-  const show = () => {
-    buttons.forEach((b, i) => {
-      const on = v.cats[i].k === chosen.tile;
-      b.classList.toggle("sel", on);
-      b.setAttribute("aria-pressed", String(on));
-    });
-    go.disabled = !v.go || !chosen.tile;
-    go.replaceChildren(!v.go ? el("bdi", S.otherPicks(v.ch)) : chosen.tile ? S.pickDone : S.pickOne);
-  };
-  const sendCat = (k) => { if (send({ t: "cat", k, step: v.step })) go.disabled = true; };
-  go.addEventListener("click", () => sendCat(chosen.tile));
-  const open = v.cats.filter((c) => c.open);
-  const auto = v.go && el("button", { "data-auto": "", onclick: () => sendCat(shuffle(v.final ? open.slice(0, 3) : open)[0].k) }, S.pickAuto);
-  show();
+  const free = v.cats.filter((c) => c.open && !v.marks.includes(c.k));
+  const auto = !v.full && free.length > 0 && el("button", { "data-auto": "", onclick: () => mark(shuffle(v.final ? free.slice(0, 3) : free)[0].k, true) }, S.pickAuto);
   return [el("h2", v.go ? (v.final ? S.pick1 : S.pickYours) : el("bdi", S.otherPicks(v.ch))), el("p", v.go ? (v.final ? S.pick1Text : S.pick3Text) : S.pickAhead), mine,
-    el("div.arGrid", buttons), el("div.arStick", auto, go)];
+    el("div.arGrid", buttons), auto && el("div.arStick", auto)];
 }
 
 /** The board in small: your own land is bright, the rest is dim. `tap` gets the index of a tile that may be attacked. */
@@ -172,7 +158,7 @@ function showScreen(v) {
 const SCREENS = {
   choose: chooseScreen,
   champ: chooseScreen,
-  how: () => [big("👀"), el("h2", S.howTitle), el("p", S.lookUp)],
+  how: () => [el("h2", S.howTitle), S.how.slice(1, 3).map(([icon, text]) => el("p", icon, " ", text))],
   try: askScreen,
   pick: pickScreen,
   ready: (v) => {
