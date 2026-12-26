@@ -1,5 +1,11 @@
 /* The hunt. Colours, letters and sizes come from style.css, a copy of the site's. */
 .qr { width: min(100%, 20rem); background: #fff; border-radius: 14px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 11rem; aspect-ratio: 1; }
+.brand .logo { flex: none; width: 4rem; }
+.host .brand .logo { width: 6rem; }
+.host .brand h2 { font-size: var(--t8); }
+.host:has(.hero) .brand { display: none; } /* the logo and the name are already big on the first page */
 .middle { justify-content: center; margin-top: 1rem; }
 .huge { min-height: 64px; font-size: var(--t4); }
 .phone { max-width: 30rem; margin: 0 auto; }
@@ -33,6 +39,7 @@ details ul { margin: 0; padding-inline-start: 1.2rem; }
   html, body { background: #fff !important; color: #000 !important; }
   #app { display: none; }
   .sheet { display: block; text-align: center; font-size: 20pt; font-weight: 800; }
+  .sheet .logo { width: 62mm; }
   .sheet h1 { font-size: 64pt; }
-  .sheet .qr { width: 120mm; }
+  .sheet .qr { width: 100mm; }
 }

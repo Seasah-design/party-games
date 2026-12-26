@@ -1,6 +1,6 @@
 // The phone. h.html#<house>, from the printed code.
 import S from "./words.js";
-import { ask, el, nameTag, openLine, randomKey, results, store, tab } from "./common.js";
+import { ask, el, logo, nameTag, openLine, randomKey, results, store, tab } from "./common.js";
 
 document.title = S.title;
 const T = S.phone;
@@ -18,7 +18,7 @@ tab.set("hunt-seen", true);
 let view = null, held = false;
 const banner = el("p.banner", { role: "status", hidden: true }, S.retry);
 const body = el("main");
-app.replaceChildren(el("div.phone", el("header.top", el("h2", S.title)), banner, body));
+app.replaceChildren(el("div.phone", el("header.top", el("div.brand", logo(), el("h2", S.title))), banner, body));
 
 if (!/^[a-z2-9]{20}$/.test(house)) body.append(el("p.lead", T.noHouse));
 else start();
@@ -91,7 +91,7 @@ function start() {
       v.swaps > 0 && !v.claim && el("button.quiet", { onclick: sure(T.swapAsk, "swap") }, T.swap(v.swaps)),
       leave(),
     ],
-    out: (v) => [el("div.panel.center", el("p.winner", T.out), el("p", T.outText)), count(v), leave()],
+    out: (v) => [el("div.panel.center", logo(), el("p.winner", T.out), el("p", T.outText)), count(v), leave()],
     end: (v) => [results(v), el("button.wide", { onclick: async () => { if (await ask(T.againAsk)) send({ t: "new" }); } }, T.again)],
   };
   function draw() { if (view && SCREENS[view.s]) body.replaceChildren(...SCREENS[view.s](view).filter(Boolean)); }

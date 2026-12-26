@@ -15,6 +15,9 @@ export function el(spec, props, ...kids) {
   return node;
 }
 
+/** The logo. The name is always written next to it, so it says nothing to a screen reader. */
+export const logo = () => el("img.logo", { src: "art.svg", alt: "" });
+
 export const nameTag = (name) => el("b", el("bdi", name));
 
 export function randomKey() {
