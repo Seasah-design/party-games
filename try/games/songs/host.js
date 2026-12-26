@@ -181,7 +181,7 @@ const game = {
   },
 
   /** For the ranking of the evening. */
-  result: () => (st.phase === "end" ? { id: st.id, sides: st.order.map((id) => ({ ids: [id], score: st.score[id] })) } : null),
+  result: (stopped) => (st.phase === "end" || stopped ? { id: st.id, sides: st.order.map((id) => ({ ids: [id], score: st.score[id] })) } : null),
 
   /** A tap from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {

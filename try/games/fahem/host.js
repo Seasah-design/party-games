@@ -7,7 +7,7 @@
 // answers before the verdict: while talking it shows only the scores, and the
 // players say their answers out loud. Only viewFor() decides what a phone gets.
 import strings from "../../strings.js";
-import { el, shuffle, store } from "../../engine/ui.js";
+import { ask, el, shuffle, store } from "../../engine/ui.js";
 import { COLORS, ESCAPED, HANDS, MISSED, PROMPTS, SURVIVED, TASK_PTS, TYPES } from "./prompts.js";
 import { beep, jingle, wake } from "./sound.js";
 
@@ -365,11 +365,12 @@ const STAGES = {
 function draw() {
   if (!ui || ui.root !== api.root || !api.root.contains(ui.stage)) {
     ui = { root: api.root, stage: el("div.fhStage"), info: el("span.fhInfo"), clock: el("div.fhClock") };
-    const end = el("button", { title: S.end, "aria-label": S.end, onclick: () => {
-      if (end.dataset.sure) { api.toLobby(); return; }
-      end.dataset.sure = "1";
-      end.title = S.endSure;
-      setTimeout(() => { delete end.dataset.sure; end.title = S.end; }, 2500);
+    const end = el("button", { title: S.end, "aria-label": S.end, onclick: async () => {
+      if (st.phase === "final") { api.toLobby(); return; }
+      if (!await ask(S.confirmEnd)) return;
+      st.paused = 0;
+      final(); // the points so far count
+      api.refresh();
     } }, "✕");
     ui.pauseButton = el("button", { onclick: togglePause });
     const controls = el("div.fhControls", ui.pauseButton,
