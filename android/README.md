@@ -3,7 +3,8 @@
 One app for both. It shows the site itself, so games and texts change with the site and not with the app; guests keep joining in their browser.
 
 - **On a TV or TV box** it opens on the big screen. The first phone to join controls it.
-- **On a phone** it is the big screen, held sideways. The button "هاتفي" goes to the host's own player page, so the host can play on the same phone. When a TV is connected as a second display (cable or wireless), the big screen moves to the TV and the phone keeps the player page. With plain mirroring the TV shows whatever the phone shows, so the host's own page would be visible to everyone.
+- **On a phone** it is upright and shows the host's own player page, with a button that shows the QR code and sends the link. The big screen runs unseen. When a TV is connected as a second display (cable or wireless), the big screen goes there. With plain mirroring the TV shows the host's own page, so use the app on the TV itself instead.
+- At the start the host chooses: only the games, or together with the secret game (`hunt/`).
 - The room stays open while the screen is off or another app is in front (`RoomService`), for at most 8 hours. Swiping the app away closes it.
 
 | File | What it does |
@@ -13,9 +14,9 @@ One app for both. It shows the site itself, so games and texts change with the s
 | `Page.java` | one page: sound without a first press, never told that it is hidden, the layout on a TV |
 | `RoomService.java` | keeps the phone awake for the room |
 
-It opens `/try/` (the version with the leader's phone). When that folder is gone it opens the site itself.
+It opens the address in `Pages.java`: the secret game's Worker, which also holds a copy of the other games in `/party/` (see `hunt/party.js`).
 
-The app relies on three things in the site: the big screen is `host.html`, a phone is `play.html#CODE`, and the big screen keeps its code in `sessionStorage` as `party-host`.
+The app relies on this in the site: `party/host` is the big screen, `party/play#CODE` a phone, `/` makes the secret game's code and `h#ID` joins it. The big screen keeps its code in `sessionStorage` as `party-host`; `hunt-with` and `hunt-house` say whether the secret game is on.
 
 ## Build
 

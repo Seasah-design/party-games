@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.drawable.GradientDrawable;
@@ -26,13 +27,19 @@ import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+
 /**
- * Shows the big screen, or the host's own phone. With a TV connected as a second display
- * (cable or wireless), the big screen goes there and this phone is free to play.
+ * A TV shows the big screen. A phone shows the host's own player page, upright, with a button to
+ * invite the others; the big screen runs unseen, and goes to a TV connected as a second display.
  */
 public class MainActivity extends Activity implements Pages.Watcher, DisplayManager.DisplayListener {
     private static final int FILES = 1;
@@ -41,15 +48,15 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
     private DisplayManager displays;
     private Presentation tv;
     private boolean onTv;     // this device is a TV or a TV box: it only ever shows the big screen
-    private boolean playing; // the host looks at their own phone
     private boolean closing;
     private ValueCallback<Uri[]> filesAnswer;
 
     private LinearLayout root;
     private LinearLayout bar;
     private FrameLayout stage;
-    private TextView toPhone, toBig, toTv, retry;
-    private LinearLayout offline;
+    private TextView toTv, retry, first;
+    private LinearLayout offline, choice;
+    private TextView opening;
 
     static boolean isTv(Context context) {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
@@ -99,6 +106,8 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         b.setMinHeight(dp(40));
         b.setPadding(dp(16), 0, dp(16), 0);
         b.setOnClickListener(onClick);
+        b.setFocusable(true);
+        b.setOnFocusChangeListener((v, on) -> { if (onTv) v.setScaleX(on ? 1.25f : 1); if (onTv) v.setScaleY(on ? 1.25f : 1); });
         return b;
     }
 
@@ -110,65 +119,120 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(12), dp(4), dp(12), dp(4));
-        toBig = button(R.string.big_screen, (v) -> { playing = false; draw(); });
+        TextView invite = button(R.string.invite, (v) -> invite());
         toTv = button(R.string.to_tv, (v) -> openCast());
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
         gap.setMarginEnd(dp(8));
-        bar.addView(toBig, gap);
+        bar.addView(invite, gap);
         bar.addView(toTv);
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 
         stage = new FrameLayout(this);
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        toPhone = button(R.string.my_phone, (v) -> { playing = true; draw(); });
-        toPhone.setAlpha(0.85f);
-        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.LEFT);
-        corner.setMargins(dp(10), 0, 0, dp(10));
-        stage.addView(toPhone, corner);
+        opening = label(R.string.opening);
+        opening.setBackgroundColor(getColor(R.color.night));
+        stage.addView(opening, new FrameLayout.LayoutParams(-1, -1));
 
-        offline = new LinearLayout(this);
-        offline.setOrientation(LinearLayout.VERTICAL);
-        offline.setGravity(Gravity.CENTER);
-        offline.setBackgroundColor(getColor(R.color.night));
-        TextView text = new TextView(this);
-        text.setText(R.string.offline);
-        text.setTextColor(Color.WHITE);
-        text.setTextSize(22);
-        text.setGravity(Gravity.CENTER);
-        text.setPadding(0, 0, 0, dp(16));
-        offline.addView(text);
         retry = button(R.string.retry, (v) -> pages.open());
-        retry.setFocusable(true);
-        offline.addView(retry, new LinearLayout.LayoutParams(-2, -2));
-        stage.addView(offline, new FrameLayout.LayoutParams(-1, -1));
+        offline = cover(label(R.string.offline), retry);
+
+        first = button(R.string.games_only, (v) -> pages.start(false));
+        choice = cover(label(R.string.app_name), first, button(R.string.with_hunt, (v) -> pages.start(true)));
 
         root.setOnApplyWindowInsetsListener((v, insets) -> { fit(insets); return insets; });
         setContentView(root);
     }
 
-    /** Whether this phone shows the host's own phone page. */
-    private boolean showsPhone() { return !onTv && pages.hasRoom() && (playing || tv != null); }
+    private TextView label(int text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(24);
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    /** A page of our own over the site's. */
+    private LinearLayout cover(View... parts) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(getColor(R.color.night));
+        box.setClickable(true);
+        for (View part : parts) {
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-2, -2);
+            size.setMargins(dp(16), dp(10), dp(16), dp(10));
+            box.addView(part, size);
+        }
+        stage.addView(box, new FrameLayout.LayoutParams(-1, -1));
+        return box;
+    }
+
+    private void show(View cover, View focus, boolean yes) {
+        boolean before = cover.getVisibility() == View.VISIBLE;
+        cover.setVisibility(yes ? View.VISIBLE : View.GONE);
+        if (yes && (!before || !cover.hasFocus())) focus.requestFocus(); // for the remote
+    }
 
     private void draw() {
         if (closing) return;
-        boolean phone = showsPhone();
-        boolean bigHere = !phone && tv == null;
-        if (tv != null) pages.big.moveTo(tv.findViewById(android.R.id.content));
-        else pages.big.moveTo(stage);
+        boolean phone = !onTv && pages.hasRoom();
+        // The page of the secret game, where the host makes its code, is for the host's own eyes too.
+        boolean bigHere = onTv || (!phone && !pages.isHosting());
         pages.phone.moveTo(stage);
+        if (tv != null && !bigHere) pages.big.moveTo(tv.findViewById(android.R.id.content));
+        else pages.big.moveTo(stage);
+        // Unseen, the big screen still needs the shape it is made for.
+        boolean unseen = tv == null && !bigHere;
+        pages.big.setLayoutParams(new FrameLayout.LayoutParams(unseen ? dp(870) : -1, unseen ? dp(412) : -1));
         // Only covered, never GONE: a page without a size would lay itself out again.
         pages.phone.setVisibility(phone ? View.VISIBLE : View.INVISIBLE);
-        pages.big.setVisibility(bigHere || tv != null ? View.VISIBLE : View.INVISIBLE);
-        bar.setVisibility(phone && tv == null ? View.VISIBLE : View.GONE);
-        toPhone.setVisibility(bigHere && !onTv && pages.hasRoom() ? View.VISIBLE : View.GONE);
-        boolean wasOffline = offline.getVisibility() == View.VISIBLE;
-        offline.setVisibility(pages.isOffline() ? View.VISIBLE : View.GONE);
-        if (pages.isOffline() && !wasOffline) retry.requestFocus(); // for the remote
-        setRequestedOrientation(phone ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
-            : bigHere && pages.isHosting() ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            : ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
-        fillScreen(bigHere);
+        pages.big.setVisibility(unseen ? View.INVISIBLE : View.VISIBLE);
+        bar.setVisibility(phone ? View.VISIBLE : View.GONE);
+        toTv.setVisibility(tv == null ? View.VISIBLE : View.GONE);
+        opening.setVisibility(!onTv && !phone && !bigHere ? View.VISIBLE : View.GONE);
+        show(offline, retry, pages.isStarted() && pages.isOffline());
+        show(choice, first, !pages.isStarted());
+        setRequestedOrientation(onTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        fillScreen(onTv);
+    }
+
+    /** The QR code to hold up, and the link to send. */
+    private void invite() {
+        String link = pages.invitation();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(20), dp(20), dp(20), 0);
+        ImageView picture = new ImageView(this);
+        picture.setImageBitmap(qr(link));
+        picture.setContentDescription(getString(R.string.invite));
+        box.addView(picture, new LinearLayout.LayoutParams(dp(250), dp(250)));
+        TextView code = label(R.string.app_name);
+        code.setText(pages.code());
+        code.setTextSize(34);
+        code.setLetterSpacing(0.2f);
+        code.setPadding(0, dp(12), 0, 0);
+        box.addView(code);
+        new AlertDialog.Builder(this).setView(box)
+            .setPositiveButton(R.string.send_link, (d, w) -> startActivity(Intent.createChooser(
+                new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null)))
+            .setNegativeButton(R.string.done, null).show();
+    }
+
+    private static Bitmap qr(String text) {
+        try {
+            BitMatrix dots = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0);
+            int size = dots.getWidth(), scale = Math.max(1, 700 / size);
+            Bitmap picture = Bitmap.createBitmap(size * scale, size * scale, Bitmap.Config.RGB_565);
+            for (int y = 0; y < size * scale; y++) for (int x = 0; x < size * scale; x++) {
+                picture.setPixel(x, y, dots.get(x / scale, y / scale) ? Color.BLACK : Color.WHITE);
+            }
+            return picture;
+        } catch (WriterException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void fillScreen(boolean fill) {
@@ -236,17 +300,13 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
 
     // ---------- from the pages ----------
 
-    @Override public void onChange() {
-        if (!pages.hasRoom()) playing = false;
-        draw();
-    }
+    @Override public void onChange() { draw(); }
 
     @Override public void onLost() {
         pages.detach(this);
         ((App) getApplication()).closePages();
         pages = ((App) getApplication()).pages();
         pages.attach(this, this);
-        playing = false;
         draw();
     }
 
@@ -277,8 +337,7 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
     }
 
     @Override public void onBackPressed() {
-        if (playing && tv == null) { playing = false; draw(); return; }
-        if (!pages.hasRoom()) { close(); return; }
+        if (!pages.isStarted()) { close(); return; }
         new AlertDialog.Builder(this).setMessage(R.string.close_question)
             .setPositiveButton(R.string.yes, (d, w) -> close())
             .setNegativeButton(R.string.no, null).show();
