@@ -2,6 +2,7 @@
 import S from "./words.js";
 import { ask, el, nameTag, openLine, randomKey, results, store, tab } from "./common.js";
 
+document.title = S.title;
 const T = S.phone;
 const app = document.getElementById("app");
 const house = location.hash.slice(1);

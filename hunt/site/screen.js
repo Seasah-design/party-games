@@ -1,9 +1,10 @@
-// The big screen: makes the code of the house, prints it, and shows the result.
+// The big screen: makes the host's code, prints it, and shows the result.
 // The owner's key stays in this browser. Without it nobody can end a hunt or remove someone.
 import S from "./words.js";
 import { ask, el, openLine, randomKey, results, store } from "./common.js";
 import { qrCode } from "./qr.js";
 
+document.title = S.title;
 const T = S.screen;
 const app = document.getElementById("app");
 const CHARS = "abcdefghijkmnpqrstuvwxyz23456789"; // 32 of them, so that every one is equally likely
@@ -31,7 +32,7 @@ function welcome() {
       } catch (e) { error.textContent = T.failed; button.disabled = false; }
     },
   }, T.make);
-  body.replaceChildren(el("div.hero", el("h1", S.title), el("p.lead", T.intro), el("div.row", button), error));
+  body.replaceChildren(el("div.hero", el("h1", S.title), el("p.lead", T.intro), el("div.row", button), el("p.note", T.guests), error));
 }
 
 function run({ id, owner }) {

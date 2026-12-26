@@ -1,4 +1,4 @@
-// The online service behind the secret game "وقعت!". Cloudflare builds and
+// The online service behind the secret game. Cloudflare builds and
 // deploys this folder whenever the branch it is connected to changes.
 // There are no keys in here, and none are needed.
 {

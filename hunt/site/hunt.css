@@ -26,7 +26,7 @@ details ul { margin: 0; padding-inline-start: 1.2rem; }
 .result th { font-size: var(--t2); color: var(--mute); }
 @media (max-width: 899px) { .lobby { grid-template-columns: 1fr; } }
 
-/* The sheet for the fridge: only on paper. */
+/* The sheet to print: only on paper. */
 .sheet { display: none; }
 @media print {
   @page { margin: 15mm; }
