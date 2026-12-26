@@ -3,7 +3,7 @@ import S from "../strings.js";
 import { fullButton } from "./full.js";
 import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
-import { art, findGame, setTheme } from "./theme.js";
+import { art, cardLook, findGame, setTheme } from "./theme.js";
 import { createWheel } from "./wheel.js";
 import { cleanName, el, keepAwake, session, store, testNet } from "./ui.js";
 
@@ -102,7 +102,7 @@ export function runPhone(app) {
       const button = (spec, a, text) => el(spec, { "data-main": a !== "skip", onclick: () => net.send({ t: "w", a, n: w.n }) }, text);
       const chosen = findGame(w.game);
       if (chosen) {
-        return [el("article.gameCard.chosen", { "data-theme": chosen.id }, art(chosen), el("span.cardTitle", chosen.name), el("span.cardText", chosen.rules)),
+        return [el("article.gameCard.chosen", cardLook(chosen), art(chosen), el("span.cardTitle", chosen.name), el("span.cardText", chosen.rules)),
           w.mine && el("div.leadChoices", button("button.go.huge", "go", S.wheel.start), button("button", "skip", S.wheel.skip))].filter(Boolean);
       }
       const mine = w.mine && w.phase === "spin";

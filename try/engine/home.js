@@ -1,7 +1,7 @@
 // The first page: join, open a room, or look at the games.
 import S from "../strings.js";
 import games from "../games/index.js";
-import { cardFace, findGame, setTheme } from "./theme.js";
+import { cardFace, cardLook, findGame, setTheme } from "./theme.js";
 import { el, isPhone, keepAwake, keepCopy } from "./ui.js";
 
 const LOCAL = "#local-"; // index.html#local-<game id>: the game without a room
@@ -18,7 +18,7 @@ export function runHome(app) {
         el("a.button.huge", { href: "host.html" }, S.home.host)),
       el("p.note", S.home.hostNote),
       el("p.note", el("a.testLink", { href: "test.html" }, S.home.test))),
-    el("div.games", games.map((g) => el("article.gameCard", { "data-theme": g.id },
+    el("div.games", games.map((g) => el("article.gameCard", cardLook(g),
       cardFace(g),
       // The version without a room (one phone, no phones) is offered inside, on the room's page.
       el("div.row", el("a.button.go", { href: `host.html#${g.id}` }, S.home.host))))));

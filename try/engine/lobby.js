@@ -9,7 +9,7 @@ import { qrCode } from "./qr.js";
 import { roomLink, shareButton } from "./share.js";
 import * as remote from "./remote.js";
 import { boardView, createWheel, finaleView, triedView } from "./wheel.js";
-import { art, cardFace, findGame, playersMark, setTheme } from "./theme.js";
+import { art, cardFace, cardLook, findGame, playersMark, setTheme } from "./theme.js";
 import { ask, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
@@ -582,6 +582,8 @@ export async function runHost(app) {
       }, p.id === leader && "👑 ", el("bdi", p.name), el("span.x", " ×")))
       : [el("span.note", S.host.nobody)]));
     const boss = players.get(leader);
+    chips.classList.toggle("crowd", list.length > 9);
+    leadLine.classList.toggle("known", !!boss); // the crown beside a name says it too
     leadLine.replaceChildren(...(boss ? ["👑 ", S.host.leader, " ", el("bdi", boss.name)] : [S.host.firstLeads]));
     const missing = !game || online().length < game.minPlayers;
     startButton.disabled = missing;
@@ -595,7 +597,7 @@ export async function runHost(app) {
     const address = (location.host + location.pathname).replace(/\/host(\.html)?$/, "");
     return el("div.joinInfo",
       el("p.lead", S.host.howToJoin),
-      el("p.address", el("bdi", { dir: "ltr" }, address)),
+      el("p.address", { style: `--len:${address.length}` }, el("bdi", { dir: "ltr" }, address)) /* always one line */,
       el("div.codes", el("div.codeSide", el("div.code", { dir: "ltr" }, room.code), shareButton(room.code)), qrCode(roomLink(room.code), S.host.qr)));
   }
 
@@ -613,7 +615,7 @@ export async function runHost(app) {
       entry ? setup() : el("section",
         el("div.chooseTop", chooseTitle, wheelButton), peek,
         cards = el("div.games.actions", { "data-tv": true }, games.map((g) =>
-          el("button.gameCard", { "data-theme": g.id, onclick: () => choose(g) }, cardFace(g)))),
+          el("button.gameCard", { ...cardLook(g), onclick: () => choose(g) }, cardFace(g)))),
         el("p.note.elsewhere", el("a", { href: "index.html#menu", ...leave }, S.host.toMenu), " · ", el("a", { href: "test.html", ...leave }, S.host.toTest)))));
     drawLooking();
     drawPlayers();

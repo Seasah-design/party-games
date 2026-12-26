@@ -3,7 +3,7 @@
 // for one phone, or for a big screen without phones (`wide`). Each game's look is in its style.css, listed in styles.css.
 // `test` is optional too: buttons that test.html shows while this game is on the big screen.
 // `wheel` puts a game on the wheel that picks the next one: for how many players, its colour there, and a shorter
-// name if it needs one. Without it (a game that needs preparing first) the wheel never picks it.
+// name if it needs one, `card`: a darker colour for its card, where the text is white. Without it (a game that needs preparing first) the wheel never picks it.
 import S from "../strings.js";
 
 // `friends: true` keeps a game out of the menus until this browser has opened the site once with ?friends at the
@@ -20,7 +20,7 @@ const games = [
   {
     id: "imposter", // also the name of its theme
     ...S.imposter.card, // name, tagline, players, rules
-    wheel: { from: 3, to: 20, color: "#ffd23f", ink: "#2a1400" },
+    wheel: { from: 3, to: 20, color: "#ffd23f", ink: "#2a1400", card: "#a87408" },
     art: "games/imposter/art.svg",
     host: () => import("./imposter/host.js"),
     player: () => import("./imposter/player.js"),

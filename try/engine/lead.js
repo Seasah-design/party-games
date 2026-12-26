@@ -1,7 +1,7 @@
 // The leader's phone as the remote control of the big screen. This half runs on the phone:
 // it draws what remote.js listed, and sends back what the leader presses.
 import S from "../strings.js";
-import { art, cardName, findGame, playersMark } from "./theme.js";
+import { art, cardLook, cardName, findGame, playersMark } from "./theme.js";
 import { shareButton } from "./share.js";
 import { ask, el } from "./ui.js";
 
@@ -80,7 +80,7 @@ export function leadControls(send, code) {
     const key = now.games.join();
     if (key === menuKey) return;
     menuKey = key;
-    cards.replaceChildren(...now.games.map(findGame).filter(Boolean).map((g) => el("button.gameCard", { "data-theme": g.id, onclick: () => send({ a: "pick", id: g.id }) },
+    cards.replaceChildren(...now.games.map(findGame).filter(Boolean).map((g) => el("button.gameCard", { ...cardLook(g), onclick: () => send({ a: "pick", id: g.id }) },
       art(g), el("span.cardTitle", cardName(g)), playersMark(g))));
   }
   const wheel = el("button.go.leadWheel", { onclick: () => send({ a: "wheel" }) }, S.wheel.menu);
