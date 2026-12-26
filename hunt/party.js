@@ -53,6 +53,7 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
   .lobby.choosing .gameCard .art { flex-basis: 3.3rem; } /* a few pixels less at least, for 1280 x 720 with everything on */
   .choosing .huntMore { position: fixed; z-index: 5; bottom: 16px; right: calc(30vw + 2vw); box-sizing: border-box; width: 34rem; max-height: calc(100vh - 32px); overflow: auto; padding: 1rem; background: #2b1838; border: 3px solid var(--accent); border-radius: 18px; }
   .choosing .huntMore .row { margin: 0; }
+  .choosing .codes .code { font-size: 2.6rem; letter-spacing: .04em; padding-inline: .2em .16em; } /* wide letters like WM fit too */
 }
 .huntSwitch svg { width: 38px; height: 22px; flex: none; }
 .huntSwitch b { flex: 1; }
