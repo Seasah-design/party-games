@@ -24,6 +24,9 @@ export function playersMark({ players }) {
   return el("span.note.players", { role: "img", "aria-label": S.common.players(players) }, icon, el("bdi", { dir: "ltr" }, players));
 }
 
+/** One design for every card, in the game's own colour: the one it has on the wheel. */
+export const cardLook = (game) => ({ "data-theme": game.id, style: `--game:${game.wheel ? game.wheel.card || game.wheel.color : "#1d6f78"}` });
+
 /** The name on a card in a list: all in one size and on one line, so a long name has a shorter one. */
 export const cardName = (game) => (game.wheel && game.wheel.name) || game.name;
 
