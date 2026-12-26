@@ -156,6 +156,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 
 - Give an icon button an `aria-label`: the phone shows that text.
 - Use `button.go` for the one that moves the game on. It is always visible on the leader's phone; the others are behind the 👑 button.
+- A button that is also something to read, such as a player's name in a team, gets the class `chip`: it stays visible on the big screen.
 - Put `data-tv` on what needs the computer (`el("button", { "data-tv": true, ... })`), or on a box around it. It then stays on the big screen only.
 - Never show a secret in a button's text on the big screen. The leader is a player too.
 

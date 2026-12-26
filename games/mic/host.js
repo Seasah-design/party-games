@@ -397,7 +397,7 @@ const soon = () => [bar(), el("p.micHint", st.paused ? S.isPaused : S.soon)];
 const STAGES = {
   teams: () => [el("p.micSing", S.pickTeams),
     el("div.micTeams", S.teamNames.slice(0, st.teams).map((name, i) => el("section", teamStyle(i), el("h3", name),
-      members(i).map((p) => el(p.online ? "button" : "button.off", { onclick: () => { st.team[p.id] = (i + 1) % st.teams; api.refresh(); } }, el("bdi", p.name)))))),
+      members(i).map((p) => el(p.online ? "button.chip" : "button.chip.off", { onclick: () => { st.team[p.id] = (i + 1) % st.teams; api.refresh(); } }, el("bdi", p.name)))))),
     el("p.micHint", filled().length < 2 ? S.twoTeams : S.tapNames),
     el("div.row", el("button.go.huge", { disabled: filled().length < 2, onclick: () => { nextWord(); api.refresh(); } }, strings.host.start),
       el("button.huge", { onclick: () => { deal(live()); api.refresh(); } }, S.mixTeams),
