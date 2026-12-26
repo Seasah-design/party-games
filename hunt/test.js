@@ -7,12 +7,15 @@ const party = (n) => { const h = newHunt(0); for (let i = 0; i < n; i++) join(h,
 /** Counts until the catch may be claimed. */
 const fill = (h, p) => { while (p.done < timesOf(p.challenge)) act(h, p.key, "plus", 0); };
 const byId = (h, id) => h.players.find((p) => p.id === id);
-const sound = (h) => { // everybody alive has a living target other than themselves
-  if (h.ended) return;
-  for (const p of h.players.filter((x) => x.in)) {
-    const t = byId(h, p.target);
-    assert.ok(t && t.in && t !== p && p.challenge, `${p.name} has no target`);
+const sound = (h) => { // one circle of everybody alive, and nobody hunts their own hunter
+  if (h.ended || !h.dealt) return;
+  const living = h.players.filter((x) => x.in), seen = new Set();
+  for (let p = living[0]; !seen.has(p); p = byId(h, p.target)) {
+    assert.ok(p && p.in && p.challenge, "someone has no living target or no challenge");
+    seen.add(p);
   }
+  assert.equal(seen.size, living.length);
+  if (living.length > 2) for (const p of living) assert.notEqual(byId(h, p.target).target, p.id);
 };
 
 test("no challenge is there twice", () => assert.equal(new Set(CHALLENGES).size, CHALLENGES.length));
@@ -111,12 +114,11 @@ const one = (h) => { const a = h.players[0]; return [a, byId(h, a.target)]; };
 
 test("spotting the hunter, by naming or by admitting: a point, and everybody is still hunted once", () => {
   for (const n of [4, 5, 9]) for (const how of ["spot", "exposed"]) for (let e = 0; e < 50; e++) {
-    const h = party(n), [a, b] = one(h), old = a.challenge, hunted = h.players.map((p) => p.target).sort();
+    const h = party(n), [a, b] = one(h), old = a.challenge;
     if (how === "spot") act(h, b.key, "spot", 1, a.id); else act(h, a.key, "exposed", 1);
     assert.deepEqual([count(h, b.id), count(h, a.id), a.in, b.in], [1, 0, true, true]);
     assert.ok(a.target !== b.id && a.challenge !== old);
     assert.deepEqual([a.swaps, b.guesses], [2, 2]);
-    assert.deepEqual(h.players.map((p) => p.target).sort(), hunted);
     assert.equal(phoneView(h, b.key).news.k, "won");
     sound(h);
   }
@@ -152,6 +154,23 @@ test("nobody is accused while a catch is being settled", () => {
   assert.equal(act(h, a.key, "exposed", 2), false);
 });
 
+test("a hunt saved with people hunting each other is put right", () => {
+  for (let e = 0; e < 200; e++) {
+    const h = party(6), id = h.players.map((p) => p.id);
+    [1, 0, 3, 2, 5, 4].forEach((t, i) => { h.players[i].target = id[t]; });
+    join(h, "late", "Late", 9);
+    sound(h);
+  }
+});
+
+test("a late guest is hunted too, and the furthest hunters keep their target", () => {
+  const h = party(5), [a, b] = [h.players[0], byId(h, h.players[0].target)];
+  a.challenge = CHALLENGES.find((c) => timesOf(c) === 3);
+  act(h, a.key, "plus", 1);
+  for (let i = 0; i < 10; i++) { join(h, `late${i}`, "Late", 9); sound(h); }
+  assert.deepEqual([a.target, a.done], [b.id, 1]);
+});
+
 test("the victim can say no", () => {
   const h = party(5), a = h.players[0], b = byId(h, a.target);
   fill(h, a);
@@ -177,9 +196,9 @@ test("the last one left ends it, and secrets never leak", () => {
   assert.equal(screenView(h).winners.length, 1);
 });
 
-test("1000 messy evenings: late guests, people leaving and returning", () => {
-  for (let e = 0; e < 1000; e++) {
-    const h = party(2 + (e % 6));
+test("2000 messy evenings: late guests, people leaving and returning", () => {
+  for (let e = 0; e < 2000; e++) {
+    const h = party(2 + (e % 11));
     for (let i = 0; i < 80 && !h.ended; i++) {
       const p = h.players[Math.floor(Math.random() * h.players.length)];
       const r = Math.random();

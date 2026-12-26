@@ -1,5 +1,5 @@
 // The rules of the hunt. No network and no storage in here: see index.js.
-// Everybody alive always has one living target. When someone is caught, the
+// Everybody alive is in one circle, each hunting the next. When someone is caught, the
 // hunter takes over that person's target, with a new challenge.
 // A target who spots the hunter gets a point too, and the hunter goes on with another target.
 import { CHALLENGES, timesOf } from "./challenges.js";
@@ -57,28 +57,47 @@ const swapsLeft = (h, p) => (fresh(h).length >= alive(h).length ? p.swaps : 0);
 /** Whatever was going on with the last target or challenge is over. */
 const startOver = (p) => Object.assign(p, { done: 0, claim: 0, said: "" });
 
-/** After every change: whoever has no living target gets one, first of all somebody nobody is hunting. */
+/** Is everybody alive in one circle, each hunting the next? */
+function inOneRing(h, list) {
+  const seen = new Set();
+  for (let p = list[0]; p && p.in && !seen.has(p); p = byId(h, p.target)) seen.add(p);
+  return seen.size === list.length && list.every((p) => list.some((x) => x.target === p.id));
+}
+
+/** Gives p another target. The challenge stays, but the count starts again. */
+function send(h, p, target) {
+  if (p.target === target.id) return;
+  p.news = p.target ? { k: "moved" } : p.news;
+  p.target = target.id;
+  startOver(p);
+  p.challenge = p.challenge || draw(h, p);
+}
+
+/** How much would be lost if p got another target now. */
+const busy = (h, p) => (p.done || 0) + (p.claim || (byId(h, p.target) || {}).caught ? 100 : 0);
+
+/**
+ * After every change: everybody alive is in one circle. So everybody is hunted by exactly one person,
+ * and nobody hunts their own hunter, except when only two are left.
+ * Whoever has got furthest keeps their target; the pieces of the circle are then joined up.
+ */
 function repair(h) {
-  const list = alive(h);
+  const list = shuffle(alive(h));
   if (!h.dealt) {
     if (list.length < MIN) return;
     h.dealt = true;
-    const ring = shuffle(list);
-    ring.forEach((p, i) => { p.target = ring[(i + 1) % ring.length].id; p.challenge = draw(h, p); });
-    return;
-  }
-  if (list.length < 2) { h.ended = true; return; }
-  for (const p of shuffle(list)) {
+  } else if (list.length < 2) { h.ended = true; return; }
+  if (inOneRing(h, list)) return;
+  const next = new Map(), hunted = new Set();
+  const endOf = (p) => { while (next.has(p)) p = next.get(p); return p; };
+  for (const p of [...list].sort((a, b) => busy(h, b) - busy(h, a))) {
     const target = byId(h, p.target);
-    if (target && target.in && target !== p) continue;
-    const others = list.filter((o) => o !== p);
-    const hunters = (o) => list.filter((x) => x !== p && x.target === o.id).length;
-    const least = Math.min(...others.map(hunters));
-    p.target = any(others.filter((o) => hunters(o) === least)).id;
-    startOver(p);
-    p.news = { k: "moved" };
-    p.challenge = p.challenge || draw(h, p);
+    if (!target || !target.in || hunted.has(target) || endOf(target) === p) continue;
+    next.set(p, target);
+    hunted.add(target);
   }
+  const starts = list.filter((p) => !hunted.has(p));
+  starts.forEach((p, i) => send(h, endOf(p), starts[(i + 1) % starts.length]));
 }
 
 function uniqueName(h, name) {
@@ -145,27 +164,28 @@ function suspects(h, p) {
 const mayAdmit = (h, p) => !p.claim && !byId(h, p.target).caught && !spotted(h, byId(h, p.target), p);
 
 /**
- * `target` has spotted `hunter`: a point, and the hunter goes on with a new challenge and,
- * by trading with somebody else, a new target. That way everybody is still hunted by someone.
- * The last three or two have nobody to trade with, so there the target stays.
+ * `target` has spotted `hunter`: a point, and the hunter goes on with a new challenge and a new target.
+ * For that the hunter moves to another place in the circle. Two others get a new target by that:
+ * whoever was hunting the hunter, and whoever is now in front of the hunter.
+ * With three or two people left, the target stays.
  */
 function spot(h, target, hunter, now) {
   spots(h).push({ by: target.id, hunter: hunter.id, challenge: hunter.challenge, at: now });
-  const again = (x, y) => (spotted(h, byId(h, y), x) ? 1 : 0); // x would hunt someone who has already spotted x
-  const cost = (o) => (o.done || 0) + 10 * (again(hunter, o.target) + again(o, target.id));
-  const others = shuffle(alive(h)).filter((o) => o !== hunter && o !== target && o.target !== hunter.id && o.target !== target.id
-    && !o.claim && !byId(h, o.target).caught).sort((a, b) => cost(a) - cost(b));
-  const other = others[0];
-  if (other) {
-    hunter.target = other.target;
-    other.target = target.id;
-    startOver(other);
-    other.news = { k: "moved" };
+  const behind = huntersOf(h, hunter)[0];
+  const again = (x, y) => (spotted(h, y, x) ? 1 : 0); // x would hunt someone who has already spotted x
+  const cost = (o) => busy(h, o) + 10 * (again(hunter, byId(h, o.target)) + again(o, hunter));
+  const before = behind && busy(h, behind) < 100 ? shuffle(alive(h))
+    .filter((o) => ![hunter, target, behind].includes(o) && busy(h, o) < 100).sort((a, b) => cost(a) - cost(b))[0] : null;
+  if (before) {
+    const after = byId(h, before.target);
+    send(h, behind, target);
+    send(h, before, hunter);
+    send(h, hunter, after);
   }
   hunter.challenge = draw(h, hunter);
   startOver(hunter);
-  hunter.news = { k: other ? "spotted" : "spottedSame" };
-  target.news = { k: other ? "won" : "wonSame", n: hunter.name };
+  hunter.news = { k: before ? "spotted" : "spottedSame" };
+  target.news = { k: before ? "won" : "wonSame", n: hunter.name };
 }
 
 const done = (p) => p.done || 0;
@@ -181,8 +201,8 @@ export function act(h, key, what, now, id = 0) {
     if (p.left) return false;
     if (p.in) {
       p.in = false;
-      const heirs = alive(h).filter((x) => x.target === p.id);
-      if (h.dealt && heirs.length) takeOver(heirs[0], p);
+      const heir = huntersOf(h, p)[0];
+      if (h.dealt && heir && p.target !== heir.id) send(h, heir, byId(h, p.target));
     }
     Object.assign(p, { left: true, target: 0, challenge: "", claim: 0, caught: 0 });
     if (h.dealt) repair(h);
