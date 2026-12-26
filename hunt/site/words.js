@@ -1,6 +1,6 @@
 // All text of the hunt. «أنت» on a phone and for the host, «أنتم» for the guests in front of the big screen.
 export default {
-  title: "قعدة الغشّاشين", // the name of the game: it is only written here
+  title: "حسّاسين أكيد", // the name of the game: it is only written here
   retry: "انقطع الاتصال. نحاول من جديد…",
   yes: "نعم",
   no: "لا",
