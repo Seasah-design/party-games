@@ -17,6 +17,7 @@ app.classList.add("host");
 const clock = clockLine();
 app.replaceChildren(el("header.top", el("div.brand", logo(), el("h2", S.title)), clock.line), banner, body);
 
+const gamesOnly = () => el("a.button", { href: "party/host?hunt=0" }, T.withoutHunt);
 const mine = store.get("hunt-house");
 if (mine) run(mine); else welcome();
 
@@ -34,7 +35,7 @@ function welcome() {
       } catch (e) { error.textContent = T.failed; button.disabled = false; }
     },
   }, T.make);
-  body.replaceChildren(el("div.hero", logo(), el("h1", S.title), el("p.lead", T.intro), el("div.row", button), el("p.note", T.guests), error));
+  body.replaceChildren(el("div.hero", logo(), el("h1", S.title), el("p.lead", T.intro), el("div.row", button), el("div.row", gamesOnly()), el("p.note", T.guests), error));
 }
 
 function run({ id, owner }) {
@@ -59,7 +60,8 @@ function run({ id, owner }) {
     clock.update(v);
     if (!v.plan) { send({ t: "plan", p: { ...PLANS[1], tz: Intl.DateTimeFormat().resolvedOptions().timeZone } }); return; } // the first time
     body.replaceChildren(el("div.lobby",
-      el("section.center", el("p.lead", T.scan), code(), el("div.row.middle", el("button", { onclick: () => print() }, T.print), el("a.button", { href: "party/host" }, T.games))),
+      el("section.center", el("p.lead", T.scan), code(), el("div.row.middle", el("button", { onclick: () => print() }, T.print)),
+        el("div.row.middle", el("a.button", { href: "party/host?hunt=1" }, T.withHunt), gamesOnly())),
       el("section",
         v.s === "end" && results(v),
         v.s === "hunt" && el("div.panel.center", el("p.lead", T.caught), el("p.number", String(v.caught))),

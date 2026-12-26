@@ -54,7 +54,7 @@ function start() {
   function report() {
     if (!inside || !view) return;
     const soon = clock.soon() && view.s === "hunt" && !warned;
-    tell({ hunt: "state", on: view.s !== "new", news: !!(view.news || view.asked || view.no || (view.admits && !view.claim) || soon) });
+    tell({ hunt: "state", on: view.s !== "new", room: view.room, news: !!(view.news || view.asked || view.no || (view.admits && !view.claim) || soon) });
   }
   if (inside) {
     setInterval(report, 10000);

@@ -4,25 +4,34 @@ import { el } from "./ui.js";
 
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
 
-let sheet = null, frame = null, state = { on: false, news: false };
+let sheet = null, frame = null, state = { on: false, news: false }, seen = -Infinity;
 const buttons = new Set();
 
+/** The secret game belongs to this evening only when the host started this very room with it. */
+function together() {
+  let here = null;
+  try { here = JSON.parse(sessionStorage.getItem("party-active")); } catch (e) { /* no storage */ }
+  if (state.on && here && here.code === state.room) seen = performance.now();
+  return performance.now() - seen < 6000; // the laptop's line may drop for a moment
+}
 function show() {
+  const on = together();
+  if (!on) open(false);
   for (const b of buttons) {
     if (!b.isConnected && b.used) { buttons.delete(b); continue; }
     b.used = b.used || b.isConnected;
-    b.hidden = !state.on;
+    b.hidden = !on;
     b.classList.toggle("news", state.news);
   }
 }
 function open(yes) {
-  if (!sheet) return;
+  if (!sheet || yes === sheet.classList.contains("open")) return;
   sheet.classList.toggle("open", yes);
   frame.contentWindow.postMessage({ hunt: yes ? "open" : "close" }, location.origin);
   if (yes) frame.focus();
 }
 
-/** For the top row of a phone. It stays hidden on a phone that is not in the secret game. */
+/** For the top row of a phone. It stays hidden when the games run without the secret game, and on a phone that is not in it. */
 export function eyesButton() {
   const house = read("hunt-here");
   const button = el("button.eyes", { hidden: true, "aria-label": "لاطيلك صاحيلك", onclick: () => open(true) });
@@ -35,17 +44,20 @@ export function eyesButton() {
     addEventListener("message", (e) => {
       if (e.source !== frame.contentWindow || e.origin !== location.origin || !e.data) return;
       if (e.data.hunt === "close") open(false);
-      if (e.data.hunt === "state") { state = e.data; if (!state.on) open(false); show(); }
+      if (e.data.hunt === "state") { state = e.data; show(); }
     });
+    setInterval(show, 1000);
   }
   show();
   return button;
 }
 
-/** On the host's computer: phones that scan the printed code are led into this room, for as long as this page is open. */
+/** On the host's computer, only when the games were started together with the secret game: phones that scan the printed code are led into this room, for as long as this page is open. */
 export function tellRoom(room) {
+  const choice = new URLSearchParams(location.search).get("hunt"); // from the two buttons on the secret game's page
+  if (choice) sessionStorage.setItem("hunt-with", choice);
   const mine = read("hunt-house");
-  if (!mine) return;
+  if (!mine || sessionStorage.getItem("hunt-with") !== "1") return;
   let fails = 0;
   (function connect() {
     const ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/api/${mine.id}/line`);
