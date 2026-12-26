@@ -108,6 +108,12 @@ export function keepCopy() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { /* no copy, fine */ });
 }
 
+/** The big screen in a frame on a phone: see phoneFrame() in full.js. */
+export const framed = window !== window.parent && !testNet;
+
+/** A phone, not a TV (some are 960 by 540), a computer or a tablet. */
+export const isPhone = () => Math.min(screen.width, screen.height) < 500;
+
 /** Keeps the screen on, where the browser supports it (needs https or localhost). */
 export function keepAwake() {
   if (!("wakeLock" in navigator)) return;

@@ -116,20 +116,3 @@ export function use(id, value) {
   node.dispatchEvent(new Event("input", { bubbles: true }));
   node.dispatchEvent(new Event("change", { bubbles: true }));
 }
-
-/** Browsers play no sound before someone pressed something on this page itself, so ask for that once. */
-export function soundHint(text) {
-  const active = navigator.userActivation;
-  if (!active || active.hasBeenActive) return;
-  const hint = el("p.soundHint", { role: "status" }, "🔊 ", text);
-  const done = (e) => {
-    if (!active.hasBeenActive) return; // Escape does not count
-    removeEventListener("keyup", done);
-    removeEventListener("pointerup", done);
-    hint.remove();
-    if (e.type === "keyup") document.body.click(); // the games wake their sound at a click
-  };
-  addEventListener("keyup", done);
-  addEventListener("pointerup", done);
-  document.body.append(hint);
-}
