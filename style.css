@@ -140,6 +140,9 @@ button.gameCard:hover { transform: translateY(-4px); }
   .lobby.choosing .games { flex: 1; margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 10px; }
   .lobby.choosing .games:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lobby.choosing .games:has(> :nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .lobby.choosing .games:has(> :nth-child(11)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .lobby.choosing .games:has(> :nth-child(11)) .cardTitle { font-size: calc(var(--t4) * .82); }
+  .lobby.choosing .games:has(> :nth-child(11)) .cardText { height: 5.4em; } /* four lines */
   .lobby.choosing .gameCard { display: flex; gap: 0; padding: .6rem .5rem .4rem; text-align: center; }
   .lobby.choosing .gameCard .art { flex: 1 1 4rem; min-height: 3rem; max-height: 9rem; width: 100%; max-width: none; object-fit: contain; }
   .lobby.choosing .cardTitle { margin-top: .3rem; font-size: calc(var(--t4) * .95); line-height: 1.3; white-space: nowrap; }

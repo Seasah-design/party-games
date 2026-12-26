@@ -17,6 +17,7 @@ const FILES = [
   "games/mic/art.svg", "games/mic/style.css", "games/mic/host.js", "games/mic/player.js", "games/mic/lists.js", "games/mic/words.js", "games/mic/sound.js",
   "games/letters/art.svg", "games/letters/style.css", "games/letters/host.js", "games/letters/player.js", "games/letters/content.js",
   "games/letters/sound.js", "games/letters/test.js",
+  "games/forehead/art.svg", "games/forehead/style.css", "games/forehead/host.js", "games/forehead/player.js", "games/forehead/parts.js", "games/forehead/local.js", "games/forehead/deck.js", "games/forehead/words.js", "games/forehead/tilt.js", "games/forehead/sound.js",
   "games/fahem/art.svg", "games/fahem/style.css", "games/fahem/host.js", "games/fahem/player.js", "games/fahem/prompts.js", "games/fahem/sound.js",
   "games/arena/art.svg", "games/arena/style.css", "games/arena/host.js", "games/arena/player.js", "games/arena/sound.js",
   "games/arena/questions.js", "games/arena/layouts.js", "games/arena/test.js",
