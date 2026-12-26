@@ -14,3 +14,5 @@ It doesn't need the laptop: a small Cloudflare Worker keeps the hunt, and one pr
 - The other games: before every deploy, `party.js` copies `../try` into `site/party` (not in git) and adds `eyes.js`, the button that opens the secret game over any other game. It stops with an error when a line it changes in `../try` is not there any more. While the host's games page is open, phones that scan the printed code are led into its room.
 
 `npm install`, then `npm run dev` to try it on this computer and `npm test` for the rules. Cloudflare deploys the folder by itself when the connected branch changes.
+
+The pages never contain their own address: the QR code is made from wherever the page is open. After changing the account's workers.dev name, deploy once more and make and print a new code, because browsers keep the host's key per address.
