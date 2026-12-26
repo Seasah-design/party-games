@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHALLENGES } from "./src/challenges.js";
+import { CHALLENGES, timesOf } from "./src/challenges.js";
 import { act, count, join, newHunt, phoneView, screenView } from "./src/rules.js";
 
 const party = (n) => { const h = newHunt(0); for (let i = 0; i < n; i++) join(h, `k${i}`, `P${i}`, i); return h; };
+/** Counts until the catch may be claimed. */
+const fill = (h, p) => { while (p.done < timesOf(p.challenge)) act(h, p.key, "plus", 0); };
 const byId = (h, id) => h.players.find((p) => p.id === id);
 const sound = (h) => { // everybody alive has a living target other than themselves
   if (h.ended) return;
@@ -28,6 +30,7 @@ test("a catch needs both, in any order, and hands over target and challenge", ()
     const h = party(6);
     const a = h.players[0], b = byId(h, a.target);
     const { target, challenge } = b;
+    fill(h, a);
     const press = { got: a.key, caught: b.key };
     act(h, press[first], first, 1);
     assert.equal(h.log.length, 0);
@@ -40,8 +43,30 @@ test("a catch needs both, in any order, and hands over target and challenge", ()
   }
 });
 
+test("a challenge that must happen three times is counted first", () => {
+  const h = party(5), a = h.players[0], b = byId(h, a.target);
+  a.challenge = CHALLENGES.find((c) => timesOf(c) === 3);
+  assert.equal(act(h, a.key, "got", 1), false);
+  act(h, a.key, "plus", 1); act(h, a.key, "plus", 1); act(h, a.key, "minus", 1);
+  assert.deepEqual([phoneView(h, a.key).done, phoneView(h, a.key).ready], [1, false]);
+  assert.ok(!("done" in phoneView(h, b.key)) || phoneView(h, b.key).done === 0); // the target can't see it
+  act(h, a.key, "plus", 1); act(h, a.key, "plus", 1);
+  assert.equal(act(h, a.key, "plus", 1), false);
+  act(h, a.key, "got", 2); act(h, b.key, "caught", 3);
+  assert.equal(count(h, a.id), 1);
+  assert.equal(a.done, 0);
+});
+
+test("a target who admits it early can be caught before the count is full", () => {
+  const h = party(5), a = h.players[0], b = byId(h, a.target);
+  a.challenge = CHALLENGES.find((c) => timesOf(c) === 3);
+  act(h, b.key, "caught", 1); act(h, a.key, "got", 2);
+  assert.equal(count(h, a.id), 1);
+});
+
 test("the victim can say no", () => {
   const h = party(5), a = h.players[0], b = byId(h, a.target);
+  fill(h, a);
   act(h, a.key, "got", 1);
   assert.equal(phoneView(h, b.key).asked, a.challenge);
   act(h, b.key, "deny", 2);
@@ -55,6 +80,7 @@ test("the last one left ends it, and secrets never leak", () => {
     const a = h.players.find((p) => p.in);
     const tv = JSON.stringify(screenView(h));
     for (const p of h.players.filter((x) => x.in)) assert.ok(!tv.includes(p.challenge));
+    fill(h, a);
     act(h, a.key, "got", 1);
     act(h, byId(h, a.target).key, "caught", 2);
     sound(h);
@@ -72,7 +98,7 @@ test("1000 messy evenings: late guests, people leaving and returning", () => {
       if (r < .08) join(h, `n${i}`, "Late", i);
       else if (r < .12) act(h, p.key, "leave", i);
       else if (r < .2 && p.left) join(h, p.key, p.name, i);
-      else act(h, p.key, ["got", "caught", "swap", "ungot", "uncaught", "deny"][i % 6], i);
+      else act(h, p.key, ["got", "caught", "swap", "ungot", "uncaught", "deny", "plus", "plus", "minus"][i % 9], i);
       if (h.dealt) sound(h);
       for (const x of h.players) phoneView(h, x.key);
     }

@@ -20,6 +20,10 @@
 .secret .small { font-size: var(--t2); color: var(--mute); }
 .pair { display: grid; gap: 10px; }
 .count { margin: 0; text-align: center; font-size: var(--t4); }
+.dots { display: flex; justify-content: center; gap: 12px; }
+.dot { width: 1.8rem; height: 1.8rem; border: 3px solid var(--line); border-radius: 50%; }
+.dot.on { background: var(--accent); border-color: var(--accent); }
+.counter .quiet { margin-top: 10px; }
 .alert { border-color: var(--accent); margin: 0; }
 .quiet { min-height: 44px; font-size: var(--t2); border-width: 2px; background: none; }
 summary { cursor: pointer; font-weight: 800; padding: 10px 0; }

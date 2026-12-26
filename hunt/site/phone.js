@@ -74,6 +74,12 @@ function start() {
     return button;
   }
 
+  /** For a challenge that must happen more than once: only this phone knows the count. */
+  const counter = (v) => el("div.panel.center.counter",
+    el("div.dots", { role: "img", "aria-label": T.counter(v.done, v.times) }, Array.from({ length: v.times }, (_, i) => el(i < v.done ? "span.dot.on" : "span.dot"))),
+    v.done < v.times && el("button.go.huge.wide", { onclick: act("plus") }, T.plus[v.done]),
+    v.done > 0 && el("button.quiet", { onclick: act("minus") }, T.minus));
+
   const SCREENS = {
     wait: (v) => [el("p.lead", nameTag(v.name)), el("div.panel", el("h3", T.wait(v.need)), el("p", T.waitText)), rules(), leave()],
     hunt: (v) => [
@@ -83,8 +89,9 @@ function start() {
       v.no && el("p.panel.alert", T.said),
       secret(v),
       count(v),
+      v.times > 1 && !v.claim && counter(v),
       el("div.pair",
-        v.claim ? el("div.panel", el("p", T.gotWait), el("button", { onclick: act("ungot") }, T.undo)) : el("button.go.huge", { onclick: act("got") }, T.got),
+        v.claim ? el("div.panel", el("p", T.gotWait), el("button", { onclick: act("ungot") }, T.undo)) : v.ready && el("button.go.huge", { onclick: act("got") }, T.got),
         v.caught ? el("div.panel", el("p", T.caughtWait), el("button", { onclick: act("uncaught") }, T.undo))
           : !v.asked && el("button.huge", { onclick: act("caught") }, T.caught)),
       rules(),

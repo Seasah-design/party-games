@@ -9,7 +9,7 @@ import { act, join, newHunt, phoneView, screenView } from "./rules.js";
 
 const HOUSE_RE = /^[a-z2-9]{20}$/;
 const KEY_RE = /^[a-f0-9]{24}$/;
-const ACTIONS = ["got", "ungot", "caught", "uncaught", "deny", "swap", "leave"];
+const ACTIONS = ["got", "ungot", "caught", "uncaught", "deny", "plus", "minus", "swap", "leave"];
 const QUIET = 12 * 3600 * 1000; // a gathering is deleted this long after the last press
 const MAX_LINES = 100;
 const JUNK = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;

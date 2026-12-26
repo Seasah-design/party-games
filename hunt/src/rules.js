@@ -1,7 +1,7 @@
 // The rules of the hunt. No network and no storage in here: see index.js.
 // Everybody alive always has one living target. When someone is caught, the
 // hunter takes over that person's target and challenge.
-import { CHALLENGES } from "./challenges.js";
+import { CHALLENGES, timesOf } from "./challenges.js";
 
 export const MIN = 4;          // the first secrets go out when this many are here
 export const MAX = 40;
@@ -54,6 +54,7 @@ function repair(h) {
     const least = Math.min(...others.map(hunters));
     p.target = any(others.filter((o) => hunters(o) === least)).id;
     p.claim = 0;
+    p.done = 0;
     p.challenge = p.challenge || draw(h);
   }
 }
@@ -71,7 +72,7 @@ export function join(h, key, name, now) {
   if (h.ended || (p && !p.left)) return p || null;
   if (!p) {
     if (h.players.length >= MAX) return null;
-    p = { id: h.next++, key, name: uniqueName(h, name), in: true, left: false, target: 0, challenge: "", swaps: SWAPS, claim: 0, caught: 0, said: "", by: 0 };
+    p = { id: h.next++, key, name: uniqueName(h, name), in: true, left: false, target: 0, challenge: "", swaps: SWAPS, done: 0, claim: 0, caught: 0, said: "", by: 0 };
     h.players.push(p);
   } else { // went home and came back
     p.left = false;
@@ -82,10 +83,11 @@ export function join(h, key, name, now) {
   return p;
 }
 
-/** `heir` takes over the target and challenge of someone who is out. */
+/** `heir` takes over the target and challenge of someone who is out, and counts from zero. */
 function takeOver(heir, gone) {
   heir.target = gone.target;
   heir.challenge = gone.challenge;
+  heir.done = 0;
   heir.claim = 0;
   heir.said = "";
 }
@@ -106,6 +108,10 @@ function settle(h, now) {
   }
 }
 
+const done = (p) => p.done || 0;
+/** The count is full, or the target has already pressed "I was caught". */
+const mayClaim = (h, p) => timesOf(p.challenge) === 1 || done(p) >= timesOf(p.challenge) || !!byId(h, p.target).caught;
+
 /** What a phone pressed. Returns whether anything changed. */
 export function act(h, key, what, now) {
   const p = h.players.find((x) => x.key === key);
@@ -121,12 +127,14 @@ export function act(h, key, what, now) {
     Object.assign(p, { left: true, target: 0, challenge: "", claim: 0, caught: 0 });
     if (h.dealt) repair(h);
   } else if (!p.in || !h.dealt) return false;
-  else if (what === "got" && !p.claim) { p.claim = now; p.said = ""; settle(h, now); }
+  else if (what === "got" && !p.claim && mayClaim(h, p)) { p.claim = now; p.said = ""; settle(h, now); }
+  else if (what === "plus" && !p.claim && done(p) < timesOf(p.challenge)) p.done = done(p) + 1;
+  else if (what === "minus" && !p.claim && done(p)) p.done--;
   else if (what === "ungot" && p.claim) p.claim = 0;
   else if (what === "caught" && !p.caught) { p.caught = now; settle(h, now); }
   else if (what === "uncaught" && p.caught) p.caught = 0;
   else if (what === "deny" && claimed().length) claimed().forEach((x) => { x.claim = 0; x.said = "no"; });
-  else if (what === "swap" && p.swaps && !p.claim) { p.swaps--; p.challenge = draw(h); p.said = ""; }
+  else if (what === "swap" && p.swaps && !p.claim) { p.swaps--; p.challenge = draw(h); p.done = 0; p.said = ""; }
   else return false;
   h.last = now;
   return true;
@@ -156,6 +164,7 @@ export function phoneView(h, key) {
   const claim = alive(h).filter((x) => x.target === p.id && x.claim).sort((a, b) => a.claim - b.claim)[0];
   return {
     s: "hunt", ...me, target: target.name, challenge: p.challenge, swaps: p.swaps,
+    times: timesOf(p.challenge), done: done(p), ready: mayClaim(h, p),
     claim: !!p.claim, caught: !!p.caught, no: p.said === "no",
     asked: claim ? claim.challenge : null, // a hunter says that this phone's owner did this
     admits: !!target.caught,               // the target pressed "I was caught"
