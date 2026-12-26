@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ألعاب السهرة</string>
+    <string name="my_phone">📱 هاتفي</string>
+    <string name="big_screen">الشاشة الكبيرة</string>
+    <string name="to_tv">📺 على التلفزيون</string>
+    <string name="no_cast">افتح مشاركة الشاشة من إعدادات هاتفك</string>
+    <string name="room_open">الغرفة مفتوحة</string>
+    <string name="room_open_text">اضغط للعودة إلى اللعبة</string>
+    <string name="close_question">تغلق الغرفة؟</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
+    <string name="offline">لا يوجد إنترنت</string>
+    <string name="retry">حاول مرة أخرى</string>
+</resources>
