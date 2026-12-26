@@ -42,6 +42,18 @@ export function ask(text) {
   });
 }
 
+/** A list of names to pick one from. Gives null when nothing was picked. */
+export function pick(text, people) {
+  return new Promise((resolve) => {
+    const answer = (x) => { dialog.remove(); resolve(x); };
+    const dialog = el("dialog", { onclose: () => answer(null) }, el("p", text),
+      el("div.pick", people.map((x) => el("button", { onclick: () => answer(x) }, el("bdi", x.name)))),
+      el("button.quiet.wide", { onclick: () => answer(null) }, S.back));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
 /** The open line to the house. It comes back by itself, at once when the phone is unlocked. */
 export function openLine(house, hello, { onView, onNo, onStatus }) {
   let ws = null, timer = 0, heard = 0, fails = 0;
@@ -83,5 +95,7 @@ export function results(v) {
       ? [el("p.lead", R.winner), el("p.winner", v.winners.map((n, i) => [i > 0 && "، ", nameTag(n)])), el("p.note", R.most(v.most))]
       : el("p.winner", R.none),
     v.log.length > 0 && el("table", el("thead", el("tr", el("th", R.hunter), el("th", R.victim), el("th", R.task))),
-      el("tbody", v.log.map((l) => el("tr", el("td", nameTag(l.hunter)), el("td", nameTag(l.victim)), el("td", l.challenge))))));
+      el("tbody", v.log.map((l) => el("tr", el("td", nameTag(l.hunter)), el("td", nameTag(l.victim)), el("td", l.challenge))))),
+    v.spots.length > 0 && el("table", el("thead", el("tr", el("th", R.awake), el("th", R.spotted), el("th", R.task))),
+      el("tbody", v.spots.map((l) => el("tr", el("td", nameTag(l.by)), el("td", nameTag(l.hunter)), el("td", l.challenge))))));
 }

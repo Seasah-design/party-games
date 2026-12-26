@@ -2,7 +2,7 @@
 
 Its Arabic name is `title` in `site/words.js`, and is only written there.
 
-A game that runs in the background of a whole evening. Everyone gets a secret target and something to get out of them. When it works, both press on their phones, and the hunter takes over the victim's target. The most catches win.
+A game that runs in the background of a whole evening. Everyone gets a secret target and something to get out of them. When it works, both press on their phones, and the hunter takes over the victim's target. A target who spots the hunter gets a point too, and the hunter goes on with another target. The most points win.
 
 It doesn't need the laptop: a small Cloudflare Worker keeps the hunt, and one printed QR code per host ("house" in the code) lets phones join, look and report at any time.
 

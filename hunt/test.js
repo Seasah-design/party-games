@@ -107,6 +107,51 @@ test("even with no new challenge left, a late guest gets one", () => {
   assert.equal(phoneView(h, "k0").swaps, 0);
 });
 
+const one = (h) => { const a = h.players[0]; return [a, byId(h, a.target)]; };
+
+test("spotting the hunter, by naming or by admitting: a point, and everybody is still hunted once", () => {
+  for (const n of [4, 5, 9]) for (const how of ["spot", "exposed"]) for (let e = 0; e < 50; e++) {
+    const h = party(n), [a, b] = one(h), old = a.challenge, hunted = h.players.map((p) => p.target).sort();
+    if (how === "spot") act(h, b.key, "spot", 1, a.id); else act(h, a.key, "exposed", 1);
+    assert.deepEqual([count(h, b.id), count(h, a.id), a.in, b.in], [1, 0, true, true]);
+    assert.ok(a.target !== b.id && a.challenge !== old);
+    assert.deepEqual([a.swaps, b.guesses], [2, 2]);
+    assert.deepEqual(h.players.map((p) => p.target).sort(), hunted);
+    assert.equal(phoneView(h, b.key).news.k, "won");
+    sound(h);
+  }
+});
+
+test("two wrong guesses and no more; the phone is never told who it is", () => {
+  const h = party(6), [a, b] = one(h);
+  const wrong = h.players.filter((p) => p !== a && p !== b);
+  assert.equal(phoneView(h, b.key).suspects.length, 5);
+  act(h, b.key, "spot", 1, wrong[0].id); act(h, b.key, "spot", 1, wrong[1].id);
+  assert.equal(phoneView(h, b.key).news.left, 0);
+  assert.equal(act(h, b.key, "spot", 1, a.id), false);
+  assert.equal(count(h, b.id), 0);
+  assert.equal(act(h, a.key, "exposed", 1), true); // the hunter can still admit it
+});
+
+test("the last three keep their target and can't collect points for ever", () => {
+  const h = party(4);
+  h.players[3].in = false; h.players[3].target = 0;
+  h.players.slice(0, 3).forEach((p, i, l) => { p.target = l[(i + 1) % 3].id; });
+  const [a, b] = one(h), old = a.challenge;
+  act(h, b.key, "spot", 1, a.id);
+  assert.ok(a.target === b.id && a.challenge !== old);
+  assert.equal(act(h, b.key, "spot", 2, a.id), false);
+  assert.equal(act(h, a.key, "exposed", 2), false);
+  assert.equal(count(h, b.id), 1);
+});
+
+test("nobody is accused while a catch is being settled", () => {
+  const h = party(5), [a, b] = one(h);
+  fill(h, a); act(h, a.key, "got", 1);
+  assert.equal(act(h, b.key, "spot", 2, a.id), false);
+  assert.equal(act(h, a.key, "exposed", 2), false);
+});
+
 test("the victim can say no", () => {
   const h = party(5), a = h.players[0], b = byId(h, a.target);
   fill(h, a);
@@ -141,7 +186,7 @@ test("1000 messy evenings: late guests, people leaving and returning", () => {
       if (r < .08) join(h, `n${i}`, "Late", i);
       else if (r < .12) act(h, p.key, "leave", i);
       else if (r < .2 && p.left) join(h, p.key, p.name, i);
-      else act(h, p.key, ["got", "caught", "swap", "ungot", "uncaught", "deny", "plus", "plus", "minus"][i % 9], i);
+      else act(h, p.key, ["got", "caught", "swap", "ungot", "uncaught", "deny", "plus", "plus", "minus", "exposed", "spot", "ok"][i % 12], i, 1 + Math.floor(Math.random() * h.players.length));
       if (h.dealt) sound(h);
       for (const x of h.players) phoneView(h, x.key);
     }

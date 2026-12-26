@@ -24,6 +24,8 @@
 .dot { width: 1.8rem; height: 1.8rem; border: 3px solid var(--line); border-radius: 50%; }
 .dot.on { background: var(--accent); border-color: var(--accent); }
 .counter .quiet { margin-top: 10px; }
+.pick { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.side { margin: 6px 0 0; font-weight: 800; }
 .alert { border-color: var(--accent); margin: 0; }
 .quiet { min-height: 44px; font-size: var(--t2); border-width: 2px; background: none; }
 summary { cursor: pointer; font-weight: 800; padding: 10px 0; }

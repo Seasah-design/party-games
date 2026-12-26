@@ -1,7 +1,7 @@
 // The online service. One House object per printed code keeps that house's hunt,
 // and holds an open line (WebSocket) to every phone and screen that is looking at it.
 //
-//   page -> house   {t: "phone", k: phone's key}   {t: "join", n: name}   {t: "do", a: what}
+//   page -> house   {t: "phone", k: phone's key}   {t: "join", n: name}   {t: "do", a: what, id: whom}
 //                   {t: "screen", o: owner's key}  {t: "end"} {t: "new"} {t: "kick", id}   (a phone may send "new" too, after the end)
 //   house -> page   {t: "view", v: {...}}   {t: "no", r: reason}
 import { DurableObject } from "cloudflare:workers";
@@ -9,7 +9,7 @@ import { act, join, newHunt, phoneView, screenView } from "./rules.js";
 
 const HOUSE_RE = /^[a-z2-9]{20}$/;
 const KEY_RE = /^[a-f0-9]{24}$/;
-const ACTIONS = ["got", "ungot", "caught", "uncaught", "deny", "plus", "minus", "swap", "leave"];
+const ACTIONS = ["got", "ungot", "caught", "uncaught", "deny", "plus", "minus", "swap", "spot", "exposed", "ok", "leave"];
 const QUIET = 12 * 3600 * 1000; // a gathering is deleted this long after the last press
 const MAX_LINES = 100;
 const JUNK = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
@@ -64,7 +64,7 @@ export class House extends DurableObject {
       changed = !!join(this.hunt, who.k, name, now);
       if (!changed) ws.send(JSON.stringify({ t: "no", r: this.hunt.ended ? "ended" : "full" }));
     } else if (who.k && m.t === "do" && ACTIONS.includes(m.a)) {
-      changed = !!this.hunt && act(this.hunt, who.k, m.a, now);
+      changed = !!this.hunt && act(this.hunt, who.k, m.a, now, m.id);
     } else if (who.k && m.t === "new" && this.hunt && this.hunt.ended && this.hunt.players.some((p) => p.key === who.k)) {
       this.hunt = null; // a phone may start the next hunt, but only once this one is over
       changed = true;

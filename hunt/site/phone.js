@@ -1,6 +1,6 @@
 // The phone. h.html#<house>, from the printed code.
 import S from "./words.js";
-import { ask, el, logo, nameTag, openLine, randomKey, results, store, tab } from "./common.js";
+import { ask, el, logo, nameTag, openLine, pick, randomKey, results, store, tab } from "./common.js";
 
 document.title = S.title;
 const T = S.phone;
@@ -39,11 +39,18 @@ function start() {
       auto = false;
       if (held && before && before.target === v.target && before.challenge === v.challenge) return; // keep it open while it is held
       draw();
-      if (before && before.target !== v.target) scrollTo(0, 0); // the new secret is at the top
+      const told = (x) => JSON.stringify([x.target, x.news || null]);
+      if (before && told(before) !== told(v)) scrollTo(0, 0); // the new secret and the news are at the top
     },
   });
   const act = (a) => () => send({ t: "do", a });
   const sure = (text, a) => async () => { if (await ask(text)) send({ t: "do", a }); };
+
+  /** Accuses someone of being the hunter. Asks again, because a wrong guess is gone. */
+  const accuse = (v) => async () => {
+    const x = await pick(T.spotAsk(v.guesses), v.suspects);
+    if (x && await ask(T.spotSure(x.name))) send({ t: "do", a: "spot", id: x.id });
+  };
 
   function form(error = "") {
     const input = el("input", { id: "name", maxLength: 16, autocomplete: "off", enterKeyHint: "go", value: store.get("hunt-name") || "" });
@@ -84,6 +91,7 @@ function start() {
   const SCREENS = {
     wait: (v) => [el("p.lead", nameTag(v.name)), el("div.panel", el("h3", T.wait(v.need)), el("p", T.waitText)), rules(), leave()],
     hunt: (v) => [
+      v.news && el("div.panel.alert", el("p", T.news[v.news.k](v.news)), el("button", { onclick: act("ok") }, S.ok)),
       v.asked && el("div.panel.alert", el("h3", T.asked), el("p", T.askedText, " ", el("b", v.asked)),
         el("div.row", el("button.go.grow", { onclick: act("caught") }, T.askedYes), el("button.grow", { onclick: act("deny") }, S.no))),
       v.admits && !v.claim && el("p.panel.alert", T.admits),
@@ -93,7 +101,11 @@ function start() {
       count(v),
       v.times > 1 && !v.claim && counter(v),
       el("div.pair",
+        el("p.side", T.asHunter),
         v.claim ? el("div.panel", el("p", T.gotWait), el("button", { onclick: act("ungot") }, T.undo)) : v.ready && el("button.go.huge", { onclick: act("got") }, T.got),
+        v.mayAdmit && el("button.huge", { onclick: sure(T.exposedAsk, "exposed") }, T.exposed),
+        el("p.side", T.asTarget),
+        v.suspects.length > 0 && el("button.huge", { onclick: accuse(v) }, T.spot),
         v.caught ? el("div.panel", el("p", T.caughtWait), el("button", { onclick: act("uncaught") }, T.undo))
           : !v.asked && el("button.huge", { onclick: act("caught") }, T.caught)),
       rules(),
