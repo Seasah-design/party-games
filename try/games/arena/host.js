@@ -2,15 +2,16 @@
 //
 //   choose (3 categories each, one at a time in turns, none twice) > how (the rules in three lines) > try (a practice question)
 //   then for every turn:  pick (a tile next to your land) > ready > ask > show > ask > show … > recap
-//   after everyone's turns the final:  champ (everyone picks their strongest category, again in turns), then the same turns again
+//   after everyone's turns, if the host wants it, the final:  champ (everyone picks their strongest category, again in turns), then the same turns again
 //   and at last end.
 //
 // One question at a time, the same for everybody, with four choices on the phones. In a duel only the
 // answers of the two duelists decide: 3 questions, then up to 3 more while they are equal. If the attacker wins, the
 // attacked tile is theirs; otherwise it stays with its owner. Someone without land can't attack any more but keeps
-// answering, for the title of most right answers.
+// answering, for the title of most right answers. After everyone's turns the biggest land wins (then the most right
+// answers), or at once whoever owns the whole board.
 //
-// In the final the smallest land attacks, any opponent they like, in that opponent's strongest category. The winner,
+// In the final, a setting that is off at first, the smallest land attacks, any opponent they like, in that opponent's strongest category. The winner,
 // attacker or defender, takes all the land of the other, so every duel puts one player out and the last one owns the
 // whole board. These duels are a speed round (phase "speed"): each of the two has their own 30 seconds, which run only
 // while it is their turn. A right answer passes the turn; after a wrong one or a pass the same player gets another
@@ -25,7 +26,7 @@ import { readLayout, touching } from "./layouts.js";
 import { sounds, wake } from "./sound.js";
 
 const S = strings.arena;
-const VERSION = 8; // of the saved state
+const VERSION = 9; // of the saved state
 const MAX = 10, PICKS = 3, QUESTIONS = 3, EXTRA = 3, CHOICES = 4;
 const SETTINGS = "arena-set", SEEN = "arena-seen";
 const COLORS = ["#ffb703", "#2ec4b6", "#ff5d8f", "#5aa9ff", "#a77dff", "#ff8c42", "#8ed34f", "#ff4d4d", "#4de1ff", "#f2e85c"];
@@ -42,7 +43,7 @@ const GONE = 10000;      // a challenger who left gets this long to come back
 // The questions load once, when this file is first used: the game is ready when they are, also after a refresh.
 const bank = await loadBank();
 
-// st = {v, id, phase, step, at, order, names, colors, set: {pace, level, tour, duels: how many before the final}, picks: {id: [keys]}, draft: [who still has to choose a category, in order], rows, cols,
+// st = {v, id, phase, step, at, order, names, colors, set: {pace, level, tour, final, duels: how many turns, before the final if there is one}, picks: {id: [keys]}, draft: [who still has to choose a category, in order], rows, cols,
 //   tiles: [{r, c, o, cat}], used: {key: [item indexes]}, turn, duels, challenger, defender, tile,
 //   q: null | {s, cat, i, n, c: [choices], ok, ans: {id: index}, trial}, score: {id: [was it right]}, right: {id: n},
 //   out: [who lost all their land, first to last], champ: null | {id: key}, in the final: everyone's strongest category,
@@ -185,7 +186,7 @@ function nextTurn() {
   const n = st.order.length, list = alive();
   st.q = null;
   if (list.length === 1) { finish(); return; } // one player owns the whole board
-  if (!st.champ && st.duels >= st.set.duels) { startFinal(); return; }
+  if (!st.champ && st.duels >= st.set.duels) { if (st.set.final) startFinal(); else finish(); return; }
   const can = list.some(isOn) ? list.filter(isOn) : list; // away: the turn passes
   if (st.champ) st.turn = st.order.indexOf(can.reduce((a, b) => (landOf(b).length < landOf(a).length ? b : a)));
   else do st.turn++; while (!can.includes(st.order[st.turn % n]));
@@ -365,7 +366,7 @@ const game = {
       v: VERSION, id: now().toString(36), step: 0, order,
       names: Object.fromEntries(players.map((p) => [p.id, p.name])),
       colors: Object.fromEntries(order.map((id, i) => [id, COLORS[i % COLORS.length]])),
-      set: { pace: settings.pace, level: settings.level, tour: settings.tour, duels: n * (Number(settings.turns) || turnsFor(n)) },
+      set: { pace: settings.pace, level: settings.level, tour: settings.tour, final: settings.final, duels: n * (Number(settings.turns) || turnsFor(n)) },
       picks: Object.fromEntries(order.map((id) => [id, []])), draft: Array.from({ length: PICKS }, (_, i) => (i % 2 ? [...order].reverse() : order)).flat(), rows: 0, cols: 0, tiles: [], used: {}, turn: -1, duels: 0, out: [], champ: null, speed: null,
       challenger: null, defender: null, tile: null, q: null, score: {}, right: {}, result: null,
     };
@@ -442,7 +443,7 @@ const game = {
       const { winner, loser, tiles } = st.result;
       v.res = { got: tiles.length > 0, won: id === winner, lost: id === loser, w: nameOf(winner || st.defender), l: nameOf(loser), me: id === st.challenger ? "attack" : id === st.defender ? "defend" : "", a: nameOf(st.challenger), d: nameOf(st.defender), cat: face(duelCat()).name };
     }
-    if (phase === "end") Object.assign(v, { rank: ranking().indexOf(id) + 1, champ: nameOf(ranking()[0]), mind: id === bestMind() });
+    if (phase === "end") Object.assign(v, { rank: ranking().indexOf(id) + 1, champ: champions().map(nameOf).join("، "), won: champions().includes(id), why: whyWon(), mind: id === bestMind() });
     return v;
   },
 
@@ -470,6 +471,7 @@ const game = {
       choice(S.levelLabel, "level", Object.keys(LEVELS), S.levels),
       choice(S.turnsLabel, "turns", TURNS, S.turns),
       el("label.arCheck", el("input", { type: "checkbox", checked: settings.tour, onchange: (e) => { settings.tour = e.target.checked; save(); } }), S.tour),
+      el("label.arCheck", el("input", { type: "checkbox", checked: settings.final, onchange: (e) => { settings.final = e.target.checked; save(); } }), S.finalLabel),
       el("p.note", S.bank(cats.length, cats.reduce((n, c) => n + c.items.length, 0))),
       el("div.arCats", cats.map((c) => el("span", c.icon, " ", c.name))),
       bank.problems.length > 0 && el("p.note", S.badLines, " ", el("bdi", bank.problems.join("، "))));
@@ -489,13 +491,25 @@ function loadSettings() {
     level: Object.hasOwn(LEVELS, saved.level || "") ? saved.level : "mix",
     turns: TURNS.includes(saved.turns) ? saved.turns : "auto",
     tour: saved.tour !== false,
+    final: saved.final === true,
   };
 }
 
 const face = (k) => ({ name: bank.cats[k].name, icon: bank.cats[k].icon });
-/** Best first: the owner of the board, then whoever lost their land last. */
-const worth = (id) => (landOf(id).length ? st.order.length : st.out.indexOf(id));
+/** Best first: the most land, then the most right answers; without land, whoever lost it last. */
+const worth = (id) => (landOf(id).length ? landOf(id).length * 1000 + (st.right[id] || 0) : st.out.indexOf(id));
 const ranking = () => [...st.order].sort((a, b) => worth(b) - worth(a));
+/** One winner, or more if both land and right answers are equal. */
+const champions = () => { const list = ranking(); return list.filter((id) => worth(id) === worth(list[0])); };
+
+/** One line on why they won. */
+function whyWon() {
+  const [a, b] = ranking(), land = landOf(a).length;
+  if (land === st.tiles.length) return st.champ ? S.whyFinal : S.whyAll;
+  if (champions().length > 1) return S.whyShared(land);
+  if (landOf(b).length === land) return S.whyRight(land, st.right[a] || 0, st.right[b] || 0);
+  return S.whyLand(land, st.tiles.length);
+}
 /** Whoever has the most right answers. */
 const bestMind = () => [...st.order].sort((a, b) => (st.right[b] || 0) - (st.right[a] || 0))[0];
 
@@ -621,7 +635,7 @@ function draftView() {
 const STAGES = {
   choose: draftView,
   champ: draftView,
-  how: () => el("div.arCentre", el("h1", S.howTitle), el("div.arHow", S.how.slice(1).map(([icon, text]) => el("div", el("b", icon), text)))),
+  how: () => el("div.arCentre", el("h1", S.howTitle), el("div.arHow", [...S.how.slice(1, -1), st.set.final ? S.howFinal : S.how[S.how.length - 1]].map(([icon, text]) => el("div", el("b", icon), text)))),
   try: questionView,
   pick: () => mapView(bigName(st.challenger), el("h2", S.picksText), el("p", stake())),
   ready: () => mapView(st.champ ? el("div.arVs", bigName(st.challenger), el("b", "⚔️"), bigName(st.defender)) : versus(), el("div.arBigCat", el("b", face(duelCat()).icon), el("h2", face(duelCat()).name)), el("p", stake()), st.champ && el("p", S.speedRule)),
@@ -636,10 +650,11 @@ const STAGES = {
       el("p", el("bdi", st.champ ? S.takesAll(nameOf(loser)) : landOf(loser).length ? S.takenFrom(nameOf(loser)) : S.lostAll(nameOf(loser)))));
   },
   end: () => {
-    const [champ] = ranking(), mind = bestMind();
-    return mapView(el("div.arCrown", "👑"), bigName(champ), el("h2", S.ownsAll),
-      st.right[mind] ? el("p.arGold", el("bdi", S.bestMind(nameOf(mind), st.right[mind]))) : null,
-      el("button.go.huge", { onclick: api.start }, S.newGame), el("button", { onclick: api.toLobby }, strings.common.toLobby));
+    const mind = bestMind();
+    return mapView(champions().map((id) => el("h1.arBigName", { style: `--c:${st.colors[id]}` }, "👑 ", el("bdi", nameOf(id)))), el("h2", whyWon()),
+      el("div.arTable", el("div.arHead", el("span"), el("b", S.landHead), el("b", S.rightHead)), ranking().map((id) => el("div", { style: `--c:${st.colors[id]}` },
+        el("span", el("i.arDot"), " ", el("bdi", nameOf(id)), id === mind && st.right[id] ? " 🧠" : ""), el("b", String(landOf(id).length)), el("b", String(st.right[id] || 0))))),
+      el("div.arEndButtons", el("button.go", { onclick: api.start }, S.newGame), el("button", { onclick: api.toLobby }, strings.common.toLobby)));
   },
 };
 
@@ -655,10 +670,10 @@ function sayNow() {
   switch (st.phase) {
     case "choose": case "champ": return [el("b", el("bdi", S.picks(nameOf(st.draft[0])))), S.chooseRest];
     case "how": return waiting();
-    case "pick": return [el("b", el("bdi", S.picks(nameOf(st.challenger)))), S.picksText];
+    case "pick": return [el("b", el("bdi", S.picks(nameOf(st.challenger)))), st.champ ? S.picksText : st.set.final ? S.goalFinal : S.goal];
     case "ready": return [el("b", st.champ ? S.speedTitle : S.allAnswer)];
     case "speed": return [el("b", el("bdi", S.picks(nameOf(st.speed.on)))), st.speed.extras ? S.extraTime : S.speedHint];
-    case "recap": return [el("b", el("bdi", S.scoreLine(...duelists().flatMap((x) => [nameOf(x), pointsOf(x)])))), !st.champ && st.duels === st.set.duels && alive().length > 1 ? S.last : "", ...waiting()];
+    case "recap": return [el("b", el("bdi", S.scoreLine(...duelists().flatMap((x) => [nameOf(x), pointsOf(x)])))), !st.champ && st.duels === st.set.duels && alive().length > 1 ? (st.set.final ? S.lastFinal : S.last) : "", ...waiting()];
     case "show": if (!st.q.trial && st.q.n >= QUESTIONS && st.q.n < QUESTIONS + EXTRA && pointsOf(st.challenger) === pointsOf(st.defender)) return [el("b", S.tieBreak), ...waiting()];
       return waiting();
     case "ask": case "try": return [el("b", S.allAnswer)];
