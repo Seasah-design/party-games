@@ -1,0 +1,135 @@
+/* فك الشيفرة - a secret agent's desk at night: word cards in the colours of the key. */
+[data-theme="cipher"] {
+  color-scheme: dark;
+  --bg: #1b2a3a;
+  --ink: #f3f1ec;
+  --card: #26394d;
+  --line: #6d8aa6;
+  --mute: #c9d4df;
+  --accent: #ffd54a;
+  --on-accent: #1d1d1d;
+  --top: 14px;
+  --pattern:
+    linear-gradient(90deg, #d8412f 25%, #efe9dd 0 50%, #2d6fd6 0 75%, #151515 0) top center / 96px 10px repeat-x,
+    radial-gradient(120% 70% at 50% 0, #2a4460, transparent) no-repeat;
+  --red: #d8412f;
+  --blue: #2d6fd6;
+  --green: #23814a;
+  --neutral: #c9b48a;
+  --black: #151515;
+  --bar: clamp(46px, 5.6vmin, 90px);
+}
+
+/* ---------- lobby and seats ---------- */
+.modes { display: flex; gap: 8px; margin-top: 1rem; }
+.modes button { flex: 1; flex-direction: column; padding: 6px 4px; line-height: 1.3; }
+.modes small { font-weight: 600; font-size: var(--t1); }
+.seatList { display: grid; gap: 12px; margin: 1rem 0; }
+.seat { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border: 3px solid var(--seat); border-radius: 16px; background: var(--card); font-size: var(--t4); }
+.seat.red { --seat: var(--red); } .seat.blue { --seat: var(--blue); } .seat.green { --seat: var(--green); }
+.seat > div { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.seat .empty { color: var(--mute); }
+.cipherJoin { display: flex; flex-direction: column; gap: 14px; }
+.cipherJoin h3, .cipherJoin .note { margin: 0; text-align: center; }
+button.seat { width: 100%; min-height: 72px; text-align: start; }
+button.seat[aria-pressed="true"] { background: var(--seat); }
+
+/* ---------- popups ---------- */
+.cipherPopup { width: min(94vw, 42rem); max-width: none; max-height: 92vh; overflow: auto; font-size: var(--t3); font-weight: 600; }
+.cipherPopup h3 { margin: 0; }
+.cipherPopup ul { padding-inline-start: 1.2em; margin: .6rem 0 0; }
+.cipherPopup details { margin-bottom: .4rem; }
+.cipherPopup summary { min-height: 44px; padding-top: 8px; cursor: pointer; font-weight: 800; }
+.cipherPopup textarea { width: 100%; padding: 10px; font: inherit; color: var(--ink); background: var(--bg); border: 3px solid var(--line); border-radius: 12px; }
+.cipherPopup .choice { min-height: 44px; }
+.cipherPopup .choice input { width: 22px; min-height: 22px; }
+.cipherPopup .chip.red { border-color: var(--red); } .cipherPopup .chip.blue { border-color: var(--blue); } .cipherPopup .chip.green { border-color: var(--green); }
+
+/* ---------- the board: one screen, nothing scrolls ---------- */
+.wrap:has(.cipherPlay) {
+  height: 100vh; height: 100dvh; max-width: none;
+  padding: 16px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+.wrap:has(.cipherPlay) .err:empty { display: none; }
+.scoreBar { display: flex; align-items: center; justify-content: center; gap: 8px; height: var(--bar); }
+.count { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: var(--bar); height: var(--bar); padding: 0 8px; border-radius: 12px; color: #fff; font-size: calc(var(--bar) * .52); font-weight: 800; line-height: 1; }
+.count small { font-size: max(12px, calc(var(--bar) * .3)); font-weight: 800; }
+.count.red { background: var(--red); } .count.blue { background: var(--blue); } .count.green { background: var(--green); } .count.grey { background: #4d6075; }
+.scoreBar .turn { display: flex; align-items: center; height: var(--bar); padding: 0 12px; border: 3px solid transparent; border-radius: 12px; font-size: clamp(14px, 2.9vmin, 44px); font-weight: 800; white-space: nowrap; }
+.scoreBar .turn.red { border-color: var(--red); } .scoreBar .turn.blue { border-color: var(--blue); } .scoreBar .turn.green { border-color: var(--green); }
+.helpButton { flex: none; width: var(--bar); min-height: var(--bar); padding: 0; font-size: calc(var(--bar) * .48); }
+.clueLine { display: grid; place-items: center; min-height: 48px; }
+.clue { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0; text-align: center; font-weight: 800; line-height: 1.25; font-size: clamp(17px, 2.6vmin, 52px); }
+.clue > b { font-family: var(--display); font-size: 1.45em; overflow-wrap: anywhere; }
+.clue > .clueNumber { display: grid; place-items: center; min-width: 1.6em; height: 1.5em; padding: 0 .3em; border-radius: .4em; background: var(--accent); color: var(--on-accent); font-family: inherit; }
+.clue small { color: var(--mute); font-size: .8em; }
+.clue.wait b { font-family: inherit; font-size: 1em; }
+.clue button { min-height: 44px; padding: 4px 12px; font-size: var(--t3); }
+.boardBox { position: relative; min-height: 0; }
+.cipherBoard { display: grid; grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1vmin, 10px); height: 100%; }
+.cipherBoard .card {
+  position: relative; container-type: size; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; padding: 0;
+  border: 4px solid transparent; border-radius: 10px; background: #efe9dd; color: #1d1d1d; text-align: center; font-weight: 800;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .35); -webkit-user-select: none; user-select: none;
+}
+.card > span { font-size: clamp(10px, min(140cqw / var(--n), 27cqw, 42cqh), 90px); line-height: 1.15; overflow-wrap: anywhere; }
+.cipherBoard .card:disabled { opacity: 1; cursor: default; }
+.card.red { --c: var(--red); --tint: #f6d0ca; } .card.blue { --c: var(--blue); --tint: #cbdcf7; } .card.green { --c: var(--green); --tint: #c9ebd5; }
+.card.neutral { --c: var(--neutral); --tint: #e2d6bb; } .card.black { --c: var(--black); --tint: var(--black); }
+.cipherBoard .card.shown { background: var(--c); color: #fff; box-shadow: none; }
+.cipherBoard .card.shown.neutral { color: #3b3020; }
+.leader .card.shown > span { text-decoration: line-through; }
+.cipherBoard .card.key { border-color: var(--c); background: var(--tint); }
+.cipherBoard .card.key.black { color: #fff; border-color: #fff; }
+.cipherBoard .card[aria-pressed="true"] { border-color: #1d1d1d; background: var(--accent); outline: 4px solid var(--accent); }
+.card .mark { position: absolute; top: 2px; inset-inline-start: 3px; padding: 0 5px; border-radius: 6px; background: #4d6075; color: #fff; font-size: clamp(12px, 18cqh, 32px); font-style: normal; line-height: 1.5; }
+.card .mark + .mark { inset-inline: auto 3px; }
+.cipherBoard .card.dead { background: #bfb6a3; color: #4a4437; }
+.foot { display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 52px; }
+.foot button { min-height: 52px; }
+.foot .stop { background: var(--ink); color: #1b2a3a; font-size: var(--t4); }
+.overBox { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, .6); }
+.overBox .panel { display: grid; gap: 12px; max-width: 92%; text-align: center; border-top-width: 10px; box-shadow: 0 10px 40px #000; }
+.overBox .panel.red { border-color: var(--red); } .overBox .panel.blue { border-color: var(--blue); } .overBox .panel.green { border-color: var(--green); } .overBox .panel.black { background: var(--black); }
+.overBox h2 { font-size: clamp(24px, 5vmin, 46px); }
+
+/* The big screen has one bar: the engine's exit button shares a row with the score. */
+.host:has(.cipherPlay) { display: grid; gap: 8px; grid-template: "score exit" auto "clue clue" auto "board board" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) auto; }
+.host:has(.cipherPlay) > main, .host:has(.cipherPlay) > main > div, .host .cipherPlay { display: contents; }
+.host:has(.cipherPlay) > header { grid-area: exit; margin: 0; }
+.host:has(.cipherPlay) > header h2 { display: none; }
+.host:has(.cipherPlay) > header button { min-height: var(--bar); padding: 4px 12px; font-size: max(16px, calc(var(--bar) * .34)); }
+.host:has(.cipherPlay) > .err { grid-column: 1 / -1; margin: 0; }
+.host .scoreBar { grid-area: score; } .host .clueLine { grid-area: clue; } .host .boardBox { grid-area: board; } .host .foot { grid-area: foot; }
+@media (max-width: 759px) { .host:has(.cipherPlay) .badge { display: none; } } /* the code is also behind the ؟ button */
+
+/* The phones. */
+.phone:has(.cipherPlay) { display: flex; flex-direction: column; gap: 6px; height: 100%; max-width: 620px; }
+.phone:has(.cipherPlay) > header, .phone:has(.cipherPlay) > .banner { margin: 0; }
+.phone:has(.cipherPlay) > header button { min-height: 44px; padding: 2px 12px; }
+.phone:has(.cipherPlay) > main { flex: 1; min-height: 0; }
+.phone .cipherPlay { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.phone .boardBox { flex: 1; }
+.warning { margin: 0; text-align: center; color: var(--accent); font-size: 14px; font-weight: 800; line-height: 1.4; }
+.clueForm { flex: 1; display: grid; gap: 6px; }
+.clueRow { display: flex; gap: 6px; align-items: center; }
+.clueRow input { flex: 1; min-height: 48px; }
+.foot .step { flex: none; width: 46px; min-height: 48px; padding: 0; font-size: 24px; }
+.number { flex: none; min-width: 1.3em; text-align: center; font-size: 26px; font-weight: 800; }
+.clueError { margin: 0; text-align: center; color: var(--accent); font-weight: 800; font-size: 15px; line-height: 1.4; }
+.clueError:empty { display: none; }
+.seatList .seat { flex-direction: column; align-items: stretch; gap: 4px; }
+.voting { display: grid; gap: 6px; justify-items: center; text-align: center; }
+.voting .row { width: 100%; flex-wrap: nowrap; gap: 8px; }
+.voteText { position: relative; margin: 0; padding: 2px 14px 6px; font-weight: 800; font-size: clamp(16px, 2.6vmin, 44px); line-height: 1.35; }
+.voteText.agreed::after { content: ""; position: absolute; inset: auto 0 0; height: 5px; border-radius: 3px; background: var(--accent); animation: cipherAgreed var(--wait) var(--gone) linear both; }
+@keyframes cipherAgreed { to { transform: scaleX(0); } }
+.phone .foot:has(.voteText) { min-height: 176px; align-items: flex-start; } /* the cards must not move under a finger while others vote */
+.voteList { margin: 0; color: var(--mute); font-size: var(--t2); line-height: 1.4; max-height: 2.8em; overflow: auto; }
+.places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.places button.seat { min-height: 52px; padding: 4px 8px; font-size: var(--t2); justify-content: center; }
+.card .votes { position: absolute; bottom: 3px; inset-inline: 3px; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.card .votes bdi { max-width: 100%; padding: 0 .5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 6px; background: #1d1d1d; color: #ffd54a; font-size: clamp(12px, 23cqh, 30px); line-height: 1.3; }
+.card:has(.votes) > span { transform: translateY(-22%); }
+.foot .stop[aria-pressed="true"] { background: var(--accent); }
+.foot .confirm { gap: .4em; font-size: var(--t4); }
