@@ -21,16 +21,12 @@ import android.webkit.WebViewClient;
  */
 class Pages {
     static final String ORIGIN = "https://party-hunt.sahra-games-hunt.workers.dev";
-    private static final String HUNT = ORIGIN + "/";         // the secret game: makes its code, then leads to the games
-    private static final String GAMES = ORIGIN + "/party/";  // the other games
+    private static final String GAMES = ORIGIN + "/party/"; // the secret game is a switch in there
     private static final int PATIENCE = 25; // seconds to open a room before saying that there is no internet
 
-    // "CODE hunt": the big screen keeps its room in this tab's storage (save() in engine/lobby.js). The second
-    // part is there only when the evening was started together with the secret game (hunt/eyes.js).
-    private static final String READ_ROOM =
-        "(() => { try { return JSON.parse(sessionStorage.getItem('party-host')).code + ' '"
-        + " + (sessionStorage.getItem('hunt-with') === '1' ? JSON.parse(localStorage.getItem('hunt-house')).id : ''); }"
-        + " catch (e) { return ''; } })()";
+    // The big screen keeps its room in this tab's storage: see save() in engine/lobby.js.
+    private static final String READ_CODE =
+        "(() => { try { return JSON.parse(sessionStorage.getItem('party-host')).code; } catch (e) { return ''; } })()";
 
     interface Watcher {
         void onChange();
@@ -43,9 +39,8 @@ class Pages {
     final Page big, phone;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Watcher watcher;
-    private boolean started; // the host has chosen what to play
-    private String start = "";
-    private String code = "", house = "";
+    private boolean started; // false once the host has closed the room
+    private String code = "";
     private int waited;
     private boolean offline;
 
@@ -60,24 +55,20 @@ class Pages {
         phone.setWebViewClient(new Client(false));
         big.setWebChromeClient(new Chrome());
         phone.setWebChromeClient(new Chrome());
-        handler.postDelayed(this::readRoom, 1000);
-    }
-
-    void start(boolean withHunt) {
-        started = true;
-        start = withHunt ? HUNT : GAMES + "host?hunt=0";
         open();
+        handler.postDelayed(this::readCode, 1000);
     }
 
-    /** Also after a problem. */
+    /** Also after a problem, and for a new room. */
     void open() {
+        started = true;
         offline = false;
         waited = 0;
-        big.loadUrl(start);
+        big.loadUrl(GAMES + "host");
         changed();
     }
 
-    /** Back to the choice at the start. */
+    /** The room is closed. */
     private void stop() {
         started = false;
         big.loadUrl("about:blank");
@@ -89,14 +80,8 @@ class Pages {
     boolean isOffline() { return offline; }
     String code() { return code; }
 
-    /** What a guest opens. With the secret game, its page leads on into the room. */
-    String invitation() { return house.isEmpty() ? GAMES + "play#" + code : HUNT + "h#" + house; }
-
-    /** Whether the big page is the big screen of the games, and not the page of the secret game. */
-    boolean isHosting() {
-        String url = big.getUrl();
-        return url == null || lastPart(Uri.parse(url)).equals("host");
-    }
+    /** What a guest opens. */
+    String invitation() { return GAMES + "play#" + code; }
 
     /** The context is where the pages show their dialogs. */
     void attach(Context context, Watcher to) {
@@ -125,21 +110,19 @@ class Pages {
 
     private void changed() { if (watcher != null) watcher.onChange(); }
 
-    private void readRoom() {
-        big.evaluateJavascript(READ_ROOM, (json) -> {
-            String[] now = (json == null ? "" : json.replace("\"", "")).split(" ");
-            boolean open = started && now[0].matches("[A-Z]{4}");
-            String newCode = open ? now[0] : "", newHouse = open && now.length > 1 && now[1].matches("[a-z2-9]{20}") ? now[1] : "";
-            if (started && !open && isHosting() && ++waited == PATIENCE) { offline = true; changed(); }
-            if (newCode.equals(code) && newHouse.equals(house)) return;
+    private void readCode() {
+        big.evaluateJavascript(READ_CODE, (json) -> {
+            String now = json == null ? "" : json.replace("\"", "");
+            if (!started || !now.matches("[A-Z]{4}")) now = "";
+            if (started && now.isEmpty() && ++waited == PATIENCE) { offline = true; changed(); }
+            if (now.equals(code)) return;
             waited = 0;
-            offline = offline && !open;
-            code = newCode;
-            house = newHouse;
-            phone.loadUrl(open ? invitation() : "about:blank");
+            offline = offline && now.isEmpty();
+            code = now;
+            phone.loadUrl(code.isEmpty() ? "about:blank" : invitation());
             changed();
         });
-        handler.postDelayed(this::readRoom, 1000);
+        handler.postDelayed(this::readCode, 1000);
     }
 
     /** "host" for .../host and .../host.html, nothing for a folder. */
@@ -155,7 +138,7 @@ class Pages {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
-            if (!uri.toString().startsWith(HUNT)) {
+            if (!uri.toString().startsWith(ORIGIN + "/")) {
                 try {
                     app.startActivity(new Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (ActivityNotFoundException e) { /* nothing opens it */ }
@@ -164,7 +147,7 @@ class Pages {
             String page = lastPart(uri);
             // The host's phone only plays: the menu and a second big screen don't belong there.
             if (!isBig) return !page.equals("play") && !page.equals("h");
-            // The menu of the site is for the browser. Here the room is closed, so the host chooses again.
+            // The menu of the site is for the browser. Here it means that the room is closed.
             String local = uri.getFragment();
             if (!uri.toString().startsWith(GAMES) || !(page.isEmpty() || page.equals("index")) || (local != null && local.startsWith("local-"))) return false;
             handler.post(Pages.this::stop);

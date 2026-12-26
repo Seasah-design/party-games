@@ -54,8 +54,8 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
     private LinearLayout root;
     private LinearLayout bar;
     private FrameLayout stage;
-    private TextView toTv, retry, first;
-    private LinearLayout offline, choice;
+    private TextView toTv, retry, again;
+    private LinearLayout offline, closed;
     private TextView opening;
 
     static boolean isTv(Context context) {
@@ -141,8 +141,8 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         retry = button(R.string.retry, (v) -> pages.open());
         offline = cover(label(R.string.offline), retry);
 
-        first = button(R.string.games_only, (v) -> pages.start(false));
-        choice = cover(label(R.string.app_name), first, button(R.string.with_hunt, (v) -> pages.start(true)));
+        again = button(R.string.new_room, (v) -> pages.open());
+        closed = cover(label(R.string.app_name), again);
 
         root.setOnApplyWindowInsetsListener((v, insets) -> { fit(insets); return insets; });
         setContentView(root);
@@ -182,22 +182,20 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
     private void draw() {
         if (closing) return;
         boolean phone = !onTv && pages.hasRoom();
-        // The page of the secret game, where the host makes its code, is for the host's own eyes too.
-        boolean bigHere = onTv || (!phone && !pages.isHosting());
         pages.phone.moveTo(stage);
-        if (tv != null && !bigHere) pages.big.moveTo(tv.findViewById(android.R.id.content));
+        if (tv != null) pages.big.moveTo(tv.findViewById(android.R.id.content));
         else pages.big.moveTo(stage);
         // Unseen, the big screen still needs the shape it is made for.
-        boolean unseen = tv == null && !bigHere;
+        boolean unseen = tv == null && !onTv;
         pages.big.setLayoutParams(new FrameLayout.LayoutParams(unseen ? dp(870) : -1, unseen ? dp(412) : -1));
         // Only covered, never GONE: a page without a size would lay itself out again.
         pages.phone.setVisibility(phone ? View.VISIBLE : View.INVISIBLE);
         pages.big.setVisibility(unseen ? View.INVISIBLE : View.VISIBLE);
         bar.setVisibility(phone ? View.VISIBLE : View.GONE);
         toTv.setText(tv == null ? R.string.to_tv : R.string.stop_tv);
-        opening.setVisibility(!onTv && !phone && !bigHere ? View.VISIBLE : View.GONE);
+        opening.setVisibility(!onTv && !phone ? View.VISIBLE : View.GONE);
         show(offline, retry, pages.isStarted() && pages.isOffline());
-        show(choice, first, !pages.isStarted());
+        show(closed, again, !pages.isStarted());
         setRequestedOrientation(onTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         fillScreen(onTv);
     }
