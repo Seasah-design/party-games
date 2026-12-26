@@ -1,6 +1,6 @@
 // All text of the hunt. «أنت» on a phone and for the host, «أنتم» for the guests in front of the big screen.
 export default {
-  title: "حسّاسين أكيد", // the name of the game: it is only written here
+  title: "فقعنا بالوخ", // the name of the game: it is only written here
   retry: "انقطع الاتصال. نحاول من جديد…",
   yes: "نعم",
   no: "لا",
@@ -30,7 +30,7 @@ export default {
     count: "صيدك حتى الآن:",
     swap: (n) => (n === 1 ? "بدّل المطلوب (بقيت مرة واحدة)" : "بدّل المطلوب (بقيت مرتان)"),
     swapAsk: "نبدّل المطلوب؟ هدفك يبقى نفسه.",
-    out: "تم صيدك!",
+    out: "لقد فقعت بالوخ!",
     outText: "خرجت من الصيد، لكن صيدك محسوب وقد تفوز. النتيجة في آخر السهرة.",
     leave: "أغادر السهرة",
     leaveAsk: "تغادر السهرة؟ صيدك يبقى محسوباً.",
