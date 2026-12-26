@@ -2,10 +2,10 @@
 //
 //   intro > answer > talk > vote > suspense > verdict > answer ... (3 investigations) > roundEnd > intro ... > final
 //
-// The secret: the question never goes to the faker's phone before the verdict, only a hint.
-// The big screen, which everyone sees, shows neither the question nor the
-// answers before the verdict: while talking it shows only the scores, and the
-// players say their answers out loud. Only viewFor() decides what a phone gets.
+// Everyone gets a question, but the faker's is a slightly different one. Until all have answered
+// nobody is told, not even the faker. Then the big screen shows the group's question and every
+// answer: now the faker knows, everyone defends their answer, and the vote starts. The faker's own
+// question is shown to all only when the round is over. Only viewFor() decides what a phone gets.
 import strings from "../../strings.js";
 import { el, shuffle, store } from "../../engine/ui.js";
 import { COLORS, ESCAPED, HANDS, MISSED, PROMPTS, SURVIVED, TASK_PTS, TYPES } from "./prompts.js";
@@ -21,7 +21,7 @@ const TIMED = ["intro", "answer", "talk", "vote", "suspense", "verdict", "roundE
 // Control characters, invisible characters and direction overrides: never in an answer.
 const JUNK = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
-// st = {id, phase, round, rounds, ansTime, talkTime, seq (type of each round), type, faker, prompts (3 of [question, hint]), task,
+// st = {id, phase, round, rounds, ansTime, talkTime, seq (type of each round), type, faker, prompts (3 of [question, the faker's question]), task,
 //   ends, total, paused (ms left while paused, else 0), used: {type: [questions]}, fk: {id: times faker},
 //   order: [player ids], names, colors, scores, answers: {id: value}, votes: {id: id}, skips: {id: true},
 //   res (last verdict), delta: {id: points this round}, stats: {id: {hits, fkPts, wrong, caught}}}
@@ -36,7 +36,7 @@ const inGame = () => st.order.map((id) => ({ id, name: nameOf(id), online: onlin
 const nameOf = (id) => (api.players().find((p) => p.id === id) || { name: st.names[id] || "؟" }).name;
 const stat = (id) => (st.stats[id] = st.stats[id] || { hits: 0, fkPts: 0, wrong: 0, caught: 0 });
 const question = () => st.prompts[st.task][0];
-const hint = () => st.prompts[st.task][1]; // only for the faker's phone
+const odd = () => st.prompts[st.task][1]; // the faker's own question
 const left = () => (st.paused ? st.paused : Math.max(0, st.ends - Date.now()));
 
 // ---------- rules ----------
@@ -66,7 +66,7 @@ function startTask() {
   enter("answer", st.ansTime * 1000);
 }
 
-// Talking: everyone says their answer out loud. The big screen shows only the scores.
+// Talking: the question and all answers are on the big screen, and everyone defends theirs.
 function endAnswer() {
   st.skips = {};
   enter("talk", st.talkTime * 1000);
@@ -211,7 +211,7 @@ const game = {
     return false;
   },
 
-  /** Everything this phone may know right now. The question only goes to innocents, and to everyone from the verdict on; the hint only to the faker. */
+  /** Everything this phone may know right now. Before the talk nothing tells a phone whose question is the odd one. */
   viewFor(id) {
     const fk = id === st.faker, { phase } = st;
     const view = {
@@ -220,9 +220,10 @@ const game = {
     };
     if (st.paused) view.left = st.paused; else if (st.ends) view.ends = st.ends;
     const others = () => st.order.filter((x) => x !== id).map((x) => ({ p: x, name: nameOf(x), c: st.colors[x] }));
-    if (TIMED.includes(phase)) view.fk = fk;
+    if (["talk", "vote", "suspense", "verdict", "roundEnd"].includes(phase)) view.fk = fk;
     if (phase === "answer" || phase === "talk") {
-      if (fk) view.hint = hint(); else view.q = question();
+      view.q = fk && phase === "answer" ? odd() : question();
+      if (fk && phase === "talk") view.odd = odd();
       if (id in st.answers) view.mine = st.answers[id]; // only their own
     }
     if (phase === "answer") view.done = id in st.answers;
@@ -282,11 +283,11 @@ let ui = null; // {root, top, stage, key, clock, info, pauseButton}
 const dot = (id) => el("i", { style: `background:${st.colors[id]}` });
 const chip = (id, cls = "") => el(`div.fhChip${cls}`, dot(id), el("bdi", nameOf(id)));
 const typeLine = () => el("span.fhType", TYPES[st.type], " ", S.types[st.type].name);
-const asked = () => (st.type === "hands" ? HANDS : "") + question();
+const full = (q) => (st.type === "hands" ? HANDS : "") + q;
 
-/** Only for the verdict: every answer, the votes each player got, and the faker once caught or escaped. */
+/** Every answer; in the verdict also the votes each player got, and the faker once caught or escaped. */
 function answers() {
-  const ids = st.order, r = st.res;
+  const ids = st.order, r = st.phase === "verdict" ? st.res : { tally: [], last: false };
   const votes = Object.fromEntries(r.tally);
   const fake = (id) => id === st.faker && r.last;
   const extra = (id) => [votes[id] ? el("em.fhVotes", `🗳️ ${votes[id]}`) : null, fake(id) ? el("em.fhFake", "🤫") : null];
@@ -321,10 +322,7 @@ const STAGES = {
   intro: () => [el("h3", S.roundOf(st.round, st.rounds)), el("div.fhBig", TYPES[st.type]), el("h2", S.types[st.type].name), el("h3", S.lookAtPhones)],
   answer: () => [typeLine(), el("h2", S.answerNow), el("h3", S.secret),
     el("div.fhChips", st.order.map((id) => chip(id, (id in st.answers ? ".done" : "") + (online().some((p) => p.id === id) ? "" : ".off"))))],
-  // No question and no answers here: everyone is looking at this screen, the faker too.
-  talk: () => [typeLine(), el("h2", S.sayIt), el("h3", S.secretTalk),
-    el("div.fhScores", [...st.order].sort((a, b) => st.scores[b] - st.scores[a]).map((id) =>
-      el(`div.fhChip${online().some((p) => p.id === id) ? "" : ".off"}`, dot(id), el("bdi", nameOf(id)), el("b.fhGold", String(st.scores[id]))))),
+  talk: () => [typeLine(), el("h3", S.questionWas), el("div.fhPrompt", full(question())), answers(), el("h2", S.defendAll),
     el("h3.fhGold", Object.keys(st.skips).length ? S.readyToVote(Object.keys(st.skips).length) : "")],
   vote: () => [el("div.fhBig", "🗳️"), el("h2", S.voteNow),
     el("div.fhChips", st.order.map((id) => chip(id, (id in st.votes ? ".done" : "") + (online().some((p) => p.id === id) ? "" : ".off"))))],
@@ -334,7 +332,7 @@ const STAGES = {
     const r = st.res;
     const text = r.caught ? S.caught(nameOf(st.faker))
       : (r.top ? S.innocent(nameOf(r.top)) : S.noAgreement) + (r.last ? S.escaped : r.top ? S.stillHere : "");
-    return [el("h2", text), typeLine(), el("div.fhPrompt", asked()), answers(),
+    return [el("h2", text), typeLine(), el("div.fhPrompt", full(question())), r.last && el("h3.fhGold", S.oddWas(full(odd()))), answers(),
       !r.tally.length && el("h3", S.noVotes), !r.last && el("h3", S.nextTask(r.k + 2))];
   },
   roundEnd: () => {

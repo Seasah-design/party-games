@@ -10,9 +10,8 @@ let drawn = "";
 const typeName = (v) => `${TYPES[v.type]} ${S.types[v.type].name}`;
 const big = (icon) => el("div.fhEmoji", icon);
 const plus = (n) => el("div.fhDelta", `+${n}`);
-const asked = (v) => el("div.fhQ", (v.type === "hands" ? HANDS : "") + v.q);
-/** The faker's hint: the topic of the question. */
-const tip = (v) => el("div.fhTip", S.hint, " ", el("b", v.hint));
+const full = (v, q) => (v.type === "hands" ? HANDS : "") + q;
+const asked = (v) => el("div.fhQ", full(v, v.q));
 /** This player's own answer, so they can say it out loud. */
 function mine(v) {
   if (v.mine == null) return el("div.fhMine", el("small", S.yourAnswer), el("b", S.noAnswer));
@@ -54,14 +53,11 @@ function once(node, msg, send, root) {
 }
 
 const SCREENS = {
-  intro: (v) => [
-    v.fk ? el("div.fhRole.fake", big("🤫"), el("h1", S.youFake), el("p", S.youFakeText))
-      : el("div.fhRole", big("😇"), el("h1", S.youInnocent), el("p", S.youInnocentText)),
-    el("p", typeName(v))],
+  // Nobody knows yet who the faker is, not even the faker.
+  intro: (v) => [el("div.fhRole", big("🤫"), el("h1", S.whoKnows), el("p", S.whoKnowsText)), el("p", typeName(v))],
   answer: (v, send) => {
     const box = el("div.fhAnswer");
-    const head = [el("p", S.taskOf(v.k + 1), " · ", typeName(v)),
-      v.fk ? el("div.fhQ.fake", S.noQuestion, tip(v), el("small", S.types[v.type].faker)) : asked(v)];
+    const head = [el("p", S.taskOf(v.k + 1), " · ", typeName(v)), asked(v)];
     if (v.done) { box.append(el("div.fhOk", "✓"), mine(v), el("p", S.answered)); return [...head, box]; }
     if (v.type === "hands") {
       box.className = "fhAnswer fhHands";
@@ -85,12 +81,12 @@ const SCREENS = {
     }
     return [...head, box];
   },
-  // The big screen shows only the scores now: everyone says their own answer out loud.
+  // The question and all answers are on the big screen now. The faker sees both questions.
   talk: (v, send) => {
     const ready = el(v.skip ? "button.go" : "button", { "data-main": "" }, v.skip ? S.ready : S.readyQ);
     ready.addEventListener("click", () => send({ t: "skip" }));
-    return [v.fk ? el("div.fhQ.fake", S.noQuestion, tip(v)) : asked(v), mine(v),
-      el("h2", v.fk ? S.defend : S.sayAloud), ready];
+    return [v.fk && el("div.fhQ.fake", S.youFake, el("small", S.yourQuestion, " ", full(v, v.odd))),
+      asked(v), mine(v), el("h2", v.fk ? S.defend : S.sayAloud), ready];
   },
   suspense: () => [big("🥁"), el("h2", S.lookUp)],
   vote: (v, send) => {
