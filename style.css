@@ -309,13 +309,14 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
 }
 .phoneFrame { position: fixed; top: 0; left: 0; border: 0; transform-origin: 0 0; }
 /* On the phone. */
-.leadGames {
-  display: flex; gap: 12px; margin: 0 -16px; padding: 6px 10% 14px; overflow-x: auto;
-  scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-}
-.leadGames .gameCard { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
-.leadGames .art { max-width: 6.5rem; }
-.leadGames .go { width: 100%; margin-top: 10px; font-size: var(--t4); }
+.leadGames { display: grid; gap: 8px; margin-bottom: 14px; }
+.leadGames .gameCard { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0 12px; min-height: 56px; padding: 6px 12px; background: var(--bg); text-align: start; border-width: 3px; border-radius: 14px; }
+.leadGames .art { width: 100%; }
+.leadGames .cardTitle { font-size: var(--t4); }
+.leadGames .note { margin: 0; font-size: var(--t1); }
+.leadMore { margin-top: 12px; }
+.leadMore summary { min-height: 48px; padding: 10px 14px; border: 3px solid var(--line); border-radius: 14px; font-weight: 800; cursor: pointer; }
+.leadMore .leadItems { margin-top: 10px; }
 .leadTop { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
 .leadTop .art { width: 4rem; }
 .leadItems { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -330,7 +331,8 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
   position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 8px; margin-top: 12px;
   padding: 14px 0 max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 25%);
 }
-.leadBar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.leadBar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.leadBar > button { flex: 1 1 40%; font-size: var(--t4); }
 .leadBar .leadGap, .leadStart .leadGap { display: none; }
 .leadMain { font-size: var(--t5); }
 .leadSheet, .leadBox { width: min(26rem, calc(100vw - 24px)); font-size: var(--t3); }
