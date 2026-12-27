@@ -1,12 +1,14 @@
 // The first page: join, open a room, or look at the games.
 import S from "../strings.js";
 import games from "../games/index.js";
-import { cardFace, findGame, setTheme } from "./theme.js";
-import { el, keepAwake, keepCopy } from "./ui.js";
+import { cardFace, cardLook, findGame, setTheme } from "./theme.js";
+import { el, isPhone, keepAwake, keepCopy } from "./ui.js";
 
 const LOCAL = "#local-"; // index.html#local-<game id>: the game without a room
 
 export function runHome(app) {
+  // A big screen opens a room at once, a phone goes to the join form. The page itself is still at #menu.
+  if (!location.hash || location.hash === "#") { location.replace(isPhone() ? "play.html" : "host.html"); return; }
   const menu = el("main",
     el("div.hero",
       el("h1", S.home.title),
@@ -16,7 +18,7 @@ export function runHome(app) {
         el("a.button.huge", { href: "host.html" }, S.home.host)),
       el("p.note", S.home.hostNote),
       el("p.note", el("a.testLink", { href: "test.html" }, S.home.test))),
-    el("div.games", games.map((g) => el("article.gameCard", { "data-theme": g.id },
+    el("div.games", games.map((g) => el("article.gameCard", cardLook(g),
       cardFace(g),
       // The version without a room (one phone, no phones) is offered inside, on the room's page.
       el("div.row", el("a.button.go", { href: `host.html#${g.id}` }, S.home.host))))));
@@ -33,7 +35,7 @@ export function runHome(app) {
     if (!local) { app.replaceChildren(menu); scrollTo(0, 0); return; }
     if (!running.has(hash)) {
       const body = el("div");
-      const header = el("header.top", el("h2", game.name), el("a.button", { href: "#" }, S.common.back));
+      const header = el("header.top", el("h2", game.name), el("a.button", { href: "#menu" }, S.common.back));
       running.set(hash, game.wide ? [header, el("main", body)] : [el("main.phone", header, body)]);
       keepAwake();
       (await game.local()).runLocal(body, part);

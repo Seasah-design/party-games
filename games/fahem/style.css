@@ -52,9 +52,6 @@
 .fhChip.done::after { content: "✓"; color: var(--teal); }
 .fhChip.off { opacity: .4; }
 .fhPlus { color: var(--teal); }
-.fhScores { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 90%; }
-.fhScores .fhChip { font-size: max(20px, calc(var(--u) * 2.4)); }
-.fhScores .fhChip b { margin-inline-start: .3em; }
 .fhVotes, .fhFake { margin-inline-start: .5em; font-style: normal; color: var(--gold); }
 .fhCard.fake, .fhChip.fake { outline: .2em solid var(--pink); outline-offset: .15em; }
 @keyframes fhDrum { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.08); } }
@@ -64,10 +61,6 @@
 .fhCard { min-width: 8em; padding: .4em 1em; border-top: .3em solid var(--c); border-radius: .8em; background: var(--card); animation: fhPop .4s both; font-size: max(14px, calc(var(--u) * 1.6)); }
 .fhCard small { display: block; color: var(--mute); font-size: 1.1em; font-weight: 800; }
 .fhCard b { display: block; font-size: 2em; line-height: 1.25; overflow-wrap: anywhere; }
-.fhCols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: min(100%, 60rem); }
-.fhCols > div { padding: 12px; border-radius: 16px; background: var(--card); }
-.fhCols h4 { margin: 0 0 8px; font-size: max(22px, calc(var(--u) * 3)); }
-.fhCols .fhChip { background: #0003; }
 .fhBars { display: grid; gap: 8px; width: min(100%, 46rem); }
 .fhBar { display: grid; grid-template-columns: 8em 1fr 2.5em; gap: 10px; align-items: center; font-size: max(18px, calc(var(--u) * 2.4)); font-weight: 800; }
 .fhBar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
@@ -102,7 +95,6 @@
 .fhQ.fake { background: var(--pink); color: #fff; }
 .fhQ small { display: block; margin-top: 4px; font-size: var(--t2); font-weight: 700; }
 .fhAnswer { display: grid; gap: 10px; }
-.fhHands button { min-height: 64px; font-size: var(--t5); }
 .fhNumbers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .fhNumbers button { min-height: 56px; font-size: var(--t5); }
 .fhPeople { grid-template-columns: repeat(2, minmax(0, 1fr)); }

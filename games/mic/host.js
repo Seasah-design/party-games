@@ -258,6 +258,9 @@ const game = {
     if (st.teams) st.team[id] = smallest(st.phase === "teams" || !filled().length ? COLOURS.map((_, i) => i).slice(0, st.teams) : filled());
   },
 
+  /** For the ranking of the evening. */
+  result: () => (st.phase === "end" ? { id: st.id, sides: ranked().map((x) => ({ ids: st.teams ? members(x.id).map((p) => p.id) : [x.id], score: x.score })) } : null),
+
   /** A message from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {
     if (msg.id !== st.id || msg.r !== st.round || !(id in st.scores)) return false; // too late: another word
@@ -351,7 +354,7 @@ const game = {
           settings.lists = LISTS.filter((x) => (x === k ? e.target.checked : settings.lists.includes(x)));
           saveSettings();
         } }), el("span", S.words.names[k], " ", el("small", String(words[k].length))))))),
-      el("button.micEdit", { onclick: () => openEditor(draw) }, S.editWords),
+      el("button.micEdit", { "data-tv": true, onclick: () => openEditor(draw) }, S.editWords),
       el("div.micChoices", choice(S.play, "teams", TEAMS, S.teamCount), choice(S.target, "target", TARGETS, (n) => (n ? String(n) : S.noLimit)), choice(S.singTime, "sing", TIMES, (n) => (n ? S.seconds(n) : S.free)), minimum),
       teamNote, freeNote);
     draw();
@@ -394,7 +397,7 @@ const soon = () => [bar(), el("p.micHint", st.paused ? S.isPaused : S.soon)];
 const STAGES = {
   teams: () => [el("p.micSing", S.pickTeams),
     el("div.micTeams", S.teamNames.slice(0, st.teams).map((name, i) => el("section", teamStyle(i), el("h3", name),
-      members(i).map((p) => el(p.online ? "button" : "button.off", { onclick: () => { st.team[p.id] = (i + 1) % st.teams; api.refresh(); } }, el("bdi", p.name)))))),
+      members(i).map((p) => el(p.online ? "button.chip" : "button.chip.off", { onclick: () => { st.team[p.id] = (i + 1) % st.teams; api.refresh(); } }, el("bdi", p.name)))))),
     el("p.micHint", filled().length < 2 ? S.twoTeams : S.tapNames),
     el("div.row", el("button.go.huge", { disabled: filled().length < 2, onclick: () => { nextWord(); api.refresh(); } }, strings.host.start),
       el("button.huge", { onclick: () => { deal(live()); api.refresh(); } }, S.mixTeams),

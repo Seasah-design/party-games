@@ -1,0 +1,111 @@
+/* مع التيّار - a river at night: deep water, light from above, orange fish. */
+[data-theme="tayar"] {
+  color-scheme: dark;
+  --bg: #06303f;
+  --ink: #f2fdff;
+  --card: #0d4b5f;
+  --line: #2f8296;
+  --mute: #a9dbe3;
+  --accent: #ffb84a;
+  --on-accent: #2b1700;
+  --top: 0px;
+  --red: #ff8f8f;
+  --deep: #04232f;
+  --pattern:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='none' stroke='%235fd6e0' stroke-opacity='.12' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M10 30q20-12 40 0t40 0M130 90q20-12 40 0t40 0'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(#0f6377, #06303f 70%) no-repeat;
+}
+.tyIcon { flex: none; height: 1em; width: auto; vertical-align: -.12em; }
+.tyIcon[src*=slipper] { height: 1.4em; vertical-align: -.35em; margin-block: -.2em; }
+.tyChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.tyGet { display: inline-flex; align-items: center; gap: .2em; direction: ltr; color: var(--accent); font-weight: 800; white-space: nowrap; }
+
+/* ---------- big screen: fills the window, nothing scrolls ---------- */
+.host:has(.tyGame) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: none; padding-block: 12px; padding-inline: max(16px, 1.5vw); }
+.host:has(.tyGame) > header { margin: 0 0 8px; }
+.host:has(.tyGame) > main { flex: 1; min-height: 0; }
+.host:has(.tyGame) > main > div { height: 100%; }
+.tyGame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 22%); gap: 16px; height: 100%; }
+.tyStage { --u: min(1cqw, 1.6cqh); container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; min-height: 0; text-align: center; }
+.tyStage p, .tyStage h2 { margin: 0; }
+.tyTop, .tyHint { color: var(--mute); font-size: max(16px, calc(var(--u) * 2.5)); font-weight: 800; }
+.tyTop b { margin-inline-start: 1em; color: var(--accent); }
+.tyStage .tyQ { font-size: calc(var(--u) * 7.5); line-height: 1.3; text-wrap: balance; }
+.tyStage .tyQ.small { font-size: calc(var(--u) * 4.6); }
+.tyStage .tySecs { font-size: calc(var(--u) * 8); line-height: 1.1; min-height: 1.1em; }
+.tySecs { color: var(--accent); font-family: var(--display); direction: ltr; }
+.tySecs.hot { color: var(--red); }
+.tyCrowd { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.5) calc(var(--u) * 2.5); font-size: calc(var(--u) * 2.4); font-weight: 800; }
+.tyCrowd > div { display: flex; flex-direction: column; align-items: center; width: 6.6em; color: var(--mute); transition: transform .4s; }
+.tyCrowd .tyIcon { height: 2.6em; filter: grayscale(1) brightness(.75); opacity: .5; }
+.tyCrowd .done { color: var(--ink); transform: translateX(-.5em); }
+.tyCrowd .done .tyIcon { filter: none; opacity: 1; }
+.tyCrowd bdi { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tyCrowd.many { gap: calc(var(--u) * .8) calc(var(--u) * 1.5); font-size: calc(var(--u) * 1.8); }
+.tyCrowd.many .tyIcon { height: 2.1em; }
+.tyNote { color: var(--accent); font: var(--display-weight) calc(var(--u) * 3.6)/1.3 var(--display); }
+.tyRows { --r: calc(var(--u) * 3.6); display: grid; gap: calc(var(--u) * 1.2); width: min(100%, calc(var(--u) * 95)); }
+.tyRows.two { --r: calc(var(--u) * 3.1); grid-template-columns: 1fr 1fr; }
+.tyRows.three { --r: calc(var(--u) * 2.4); grid-template-columns: repeat(3, 1fr); }
+.tyRows.four { --r: calc(var(--u) * 2.1); grid-template-columns: repeat(4, 1fr); }
+.tyRow { padding: .25em .7em .35em; border: 3px solid var(--line); border-radius: 18px; background: var(--card); font-size: var(--r); text-align: start; }
+.tyRow.won { border-color: var(--accent); background: #17627a; }
+.tyAnswer { display: flex; align-items: center; gap: .4em; font-weight: 800; }
+.tyAnswer > bdi { flex: 1; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tyWho { display: flex; flex-wrap: wrap; gap: 0 .8em; color: var(--mute); font-size: max(14px, .62em); line-height: 1.5; font-weight: 600; }
+.tyWho b { color: var(--accent); }
+.tyBlank { grid-column: 1 / -1; color: var(--mute); font-size: max(15px, calc(var(--u) * 2.2)); }
+.tyCorner { display: flex; gap: 10px; }
+.tyCorner button { min-height: 44px; padding: 2px 14px; color: var(--mute); font-size: max(15px, .8rem); }
+.tyCorner button[data-sure] { border-color: var(--accent); color: var(--ink); }
+.tyStage > .tyIcon { height: calc(var(--u) * 24); }
+.tyStage .tyWinner { font-size: calc(var(--u) * 9); line-height: 1.3; }
+
+.tyBoard { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; padding: 12px; border-radius: 20px; background: #04232fb0; }
+.tyBoard h3 { margin: 0 0 4px; color: var(--mute); font-size: var(--t4); line-height: 1.4; text-align: center; }
+.tyScore { display: flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 12px; background: var(--card); font-size: var(--t4); font-weight: 800; }
+.tyScore bdi { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tyScore b { color: var(--accent); }
+.tyScore.off { opacity: .4; }
+.tyBoard.many { gap: 2px; padding-block: 8px; }
+.tyBoard.many h3 { margin: 0; line-height: 1.2; }
+.tyBoard.many .tyScore { flex: 0 1 auto; padding-block: 0; font-size: min(var(--t3), 2.2vh); line-height: 1.7; }
+@media (max-width: 759px) {
+  .tyGame { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+  .tyBoard, .tyBoard.many { flex-flow: row wrap; padding: 8px; }
+  .tyBoard h3 { width: 100%; margin: 0; }
+}
+
+/* ---------- phone ---------- */
+.tyPhone { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.tyPhone p { margin: 0; }
+.tyMine { display: flex; align-items: center; gap: 8px; padding: 2px 16px; border-radius: 999px; background: var(--deep); font-weight: 800; }
+.tyAsk { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; }
+.tyAsk h2 { flex: 1; line-height: 1.35; font-size: var(--t6); }
+.tyAsk .tySecs { min-width: 1.4em; font-size: var(--t7); text-align: center; }
+.tyForm { width: 100%; }
+.tyInput { min-height: 60px; font-size: var(--t5); font-weight: 800; }
+.tyForm .go { min-height: 58px; font-size: var(--t5); }
+.tySmall { color: var(--mute); }
+.tyMid { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 0; }
+.tyMid > .tyIcon { height: 6rem; }
+.tyBig { font: var(--display-weight) var(--t7)/1.4 var(--display); overflow-wrap: anywhere; }
+.tyAsked { font-size: var(--t4); line-height: 1.4; }
+.tyResult { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 10px; border-radius: 14px; background: var(--deep); font-size: var(--t4); font-weight: 800; }
+.tyResult .tyIcon { height: 1.7em; }
+.tyResult.good { background: var(--accent); color: var(--on-accent); }
+.tyAnswers { display: grid; gap: 8px; width: 100%; }
+.tyAns { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0 10px; width: 100%; padding: 6px 14px; border: 3px solid var(--line); border-radius: 14px; background: var(--card); text-align: start; }
+.tyAns > b { flex: 1; overflow-wrap: anywhere; font-size: var(--t4); }
+.tyAns small { width: 100%; color: var(--mute); font-size: var(--t2); font-weight: 600; }
+.tyAns.won { border-color: var(--accent); }
+.tyAns.me > b::after { content: " ●"; color: var(--accent); font-size: .6em; }
+.tyAns[aria-pressed=true] { outline: 4px solid var(--ink); }
+.tyNext { position: sticky; bottom: 0; z-index: 2; width: 100%; padding: 6px 0 max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+.tyNext .go { margin: 0; min-height: 56px; font-size: var(--t4); }
+.tyList { display: grid; gap: 4px; width: 100%; }
+.tyList h3 { margin: 6px 0 0; font-size: var(--t4); }
+.tyList > div { display: flex; align-items: center; gap: 8px; padding: 3px 14px; border-radius: 10px; background: var(--deep); font-weight: 800; }
+.tyList bdi { flex: 1; text-align: start; }
+.tyList b { color: var(--accent); }
+.tyList .me { box-shadow: 0 0 0 2px var(--accent); }
