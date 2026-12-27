@@ -1,6 +1,7 @@
 // Every game on the site, in the order the cards appear.
 // The host loads host.js, phones load player.js. `local` is optional: a version
 // for one phone, or for a big screen without phones (`wide`). Each game's look is in its style.css, listed in styles.css.
+// `bot` is optional too: what players made by the computer do, for host.html?bots.
 // `test` is optional too: buttons that test.html shows while this game is on the big screen.
 // `wheel` puts a game on the wheel that picks the next one: for how many players, its colour there, and a shorter
 // name if it needs one, `card`: a darker colour for its card, where the text is white. Without it (a game that needs preparing first) the wheel never picks it.
@@ -24,6 +25,7 @@ const games = [
     art: "games/imposter/art.svg",
     host: () => import("./imposter/host.js"),
     player: () => import("./imposter/player.js"),
+    bot: () => import("./imposter/bot.js"),
     local: () => import("./imposter/local.js"),
   },
   {
@@ -33,6 +35,7 @@ const games = [
     art: "games/shutbox/art.svg",
     host: () => import("./shutbox/host.js"),
     player: () => import("./shutbox/player.js"),
+    bot: () => import("./shutbox/bot.js"),
   },
   {
     id: "draw",
@@ -41,6 +44,7 @@ const games = [
     art: "games/draw/art.svg",
     host: () => import("./draw/host.js"),
     player: () => import("./draw/player.js"),
+    bot: () => import("./draw/bot.js"),
     local: () => import("./draw/local.js"),
     localName: S.draw.local,
     wide: true,
@@ -52,6 +56,7 @@ const games = [
     art: "games/cipher/art.svg",
     host: () => import("./cipher/host.js"),
     player: () => import("./cipher/player.js"),
+    bot: () => import("./cipher/bot.js"),
   },
   {
     id: "mic",
@@ -60,6 +65,7 @@ const games = [
     art: "games/mic/art.svg",
     host: () => import("./mic/host.js"),
     player: () => import("./mic/player.js"),
+    bot: () => import("./mic/bot.js"),
   },
   {
     id: "letters",
@@ -68,6 +74,7 @@ const games = [
     art: "games/letters/art.svg",
     host: () => import("./letters/host.js"),
     player: () => import("./letters/player.js"),
+    bot: () => import("./letters/bot.js"),
     test: () => import("./letters/test.js"), // extra buttons for test.html
   },
   {
@@ -77,6 +84,7 @@ const games = [
     art: "games/fahem/art.svg",
     host: () => import("./fahem/host.js"),
     player: () => import("./fahem/player.js"),
+    bot: () => import("./fahem/bot.js"),
   },
   {
     id: "arena",
@@ -85,6 +93,7 @@ const games = [
     art: "games/arena/art.svg",
     host: () => import("./arena/host.js"),
     player: () => import("./arena/player.js"),
+    bot: () => import("./arena/bot.js"),
     test: () => import("./arena/test.js"), // the judge's buttons for test.html
   },
   {
@@ -94,6 +103,7 @@ const games = [
     art: "games/wires/art.svg",
     host: () => import("./wires/host.js"),
     player: () => import("./wires/player.js"),
+    bot: () => import("./wires/bot.js"),
     test: () => import("./wires/test.js"), // the first hints for test.html
   },
   {
@@ -104,7 +114,7 @@ const games = [
     host: () => import("./forehead/host.js"),
     player: () => import("./forehead/player.js"),
     local: () => import("./forehead/local.js"),
-    bot: () => import("./forehead/bot.js"), // players made by the computer: host.html?bots#forehead
+    bot: () => import("./forehead/bot.js"),
   },
   {
     id: "tayar",
@@ -113,6 +123,7 @@ const games = [
     art: "games/tayar/art.svg",
     host: () => import("./tayar/host.js"),
     player: () => import("./tayar/player.js"),
+    bot: () => import("./tayar/bot.js"),
     test: () => import("./tayar/test.js"), // answers for test.html
   },
   {
