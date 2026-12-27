@@ -9,6 +9,7 @@ for (const name of ["engine", "games", "index.html", "host.html", "play.html", "
 }
 cpSync(new URL("eyes.js", import.meta.url), new URL("engine/eyes.js", to));
 cpSync(new URL("site/words.js", import.meta.url), new URL("engine/hunt-words.js", to));
+cpSync(new URL("site/send.js", import.meta.url), new URL("engine/hunt-send.js", to));
 for (const file of ["style.css", "engine/qr.js"]) cpSync(new URL(file, from), new URL(`site/${file.replace("engine/", "")}`, import.meta.url)); // one look for both
 
 function change(file, ...pairs) {
@@ -72,4 +73,4 @@ change("engine/lobby.js",
   ["    if (msg.a === \"close\") closeRoom();", "    if (msg.a === \"hunt\" && hunt) msg.m && hunt.use(msg.m);\n    if (msg.a === \"close\") closeRoom();"],
   ["        playersTitle, chips),", "        !entry && hunt && hunt.panel, playersTitle, chips),"],
   ["  // Anything that changes on this screen may change what the leader can press.\n", "  if (!testNet) hunt = tellRoom(room.code, (id) => { room.broadcast({ t: \"hunt\", id }); leadChanged(); }, showError);\n  // Anything that changes on this screen may change what the leader can press.\n"]);
-change("sw.js", ['"engine/phone.js"', '"engine/eyes.js", "engine/hunt-words.js", "engine/phone.js"']);
+change("sw.js", ['"engine/phone.js"', '"engine/eyes.js", "engine/hunt-words.js", "engine/hunt-send.js", "engine/phone.js"']);
