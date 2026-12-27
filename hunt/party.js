@@ -1,11 +1,12 @@
-// Puts the other games next to the secret one, in site/party, for the trial: a copy of ../try
-// (the version with the leader's phone) with the few changes below. Runs before every deploy,
-// see wrangler.jsonc. When the games are published for real, these changes belong in ../engine.
+// Puts the other games next to the secret one, in site/party: a copy of the site with the few
+// changes below. Runs before every deploy, see wrangler.jsonc.
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const from = new URL("../try/", import.meta.url), to = new URL("site/party/", import.meta.url);
+const from = new URL("../", import.meta.url), to = new URL("site/party/", import.meta.url);
 rmSync(to, { recursive: true, force: true });
-cpSync(from, to, { recursive: true });
+for (const name of ["engine", "games", "index.html", "host.html", "play.html", "icon.svg", "strings.js", "style.css", "sw.js"]) {
+  cpSync(new URL(name, from), new URL(name, to), { recursive: true });
+}
 cpSync(new URL("eyes.js", import.meta.url), new URL("engine/eyes.js", to));
 cpSync(new URL("site/words.js", import.meta.url), new URL("engine/hunt-words.js", to));
 for (const file of ["style.css", "engine/qr.js"]) cpSync(new URL(file, from), new URL(`site/${file.replace("engine/", "")}`, import.meta.url)); // one look for both
