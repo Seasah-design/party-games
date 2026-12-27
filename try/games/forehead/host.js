@@ -137,6 +137,7 @@ const game = {
       (m.ok ? sound.right : sound.pass)();
       return true;
     }
+    if (st.phase === "play" && m.t === "stop") { st.ends = Math.min(st.ends, Date.now()); return true; } // a bot, see bot.js
     if (st.phase === "review" && m.t === "fix" && Number.isInteger(m.n) && m.n >= 0 && m.n < st.marks.length) {
       st.marks[m.n] = !st.marks[m.n];
       st.ends = Date.now() + REVIEW;
