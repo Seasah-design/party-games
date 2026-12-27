@@ -166,11 +166,9 @@ button.gameCard:hover { transform: translateY(-4px); }
 }
 /* How many players will join. */
 .auto + .actions { margin: 0 0 1rem; }
-.numbers { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
-.numbers button { min-height: 44px; padding: 0; font-size: var(--t4); }
+.numbers { min-width: 7rem; min-height: 44px; font-size: var(--t4); }
 .auto .note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .auto.soon .note { color: var(--ink); font-size: var(--t4); font-weight: 800; }
-@media (max-width: 899px) { .numbers { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); } }
 @media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
 .joinInfo { container-type: inline-size; }
 .address { font-size: min(var(--t6), calc(175cqi / var(--len))); font-weight: 800; margin: 0 0 .5rem; white-space: nowrap; }

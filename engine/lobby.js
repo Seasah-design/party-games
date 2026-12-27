@@ -540,20 +540,17 @@ export async function runHost(app) {
     const from = Math.max(1, game.minPlayers), to = Math.min(MAX_PLAYERS, game.maxPlayers || MAX_PLAYERS);
     const line = el("span", { role: "status" });
     const stop = el("button", { onclick: () => { expect(null); refresh(); } }, S.host.autoStop);
-    const buttons = Array.from({ length: to - from + 1 }, (_, i) => from + i).map((n) => el("button", {
-      onclick: () => { showError(""); expect(expected === n ? null : n); refresh(); },
-    }, String(n)));
+    const choice = el("select.numbers", { "aria-label": S.host.howMany, onchange: () => { showError(""); expect(Number(choice.value) || null); refresh(); } },
+      el("option", { value: "" }, "–"),
+      Array.from({ length: to - from + 1 }, (_, i) => el("option", { value: String(from + i) }, String(from + i))));
     auto.replaceChildren(el("h3", S.host.howMany),
-      el("div.numbers", { role: "group", "aria-label": S.host.howMany }, buttons),
+      choice,
       el("p.note", line, stop));
     auto.show = (text, canStop) => {
       line.textContent = text;
       stop.hidden = !canStop;
       auto.classList.toggle("soon", canStop);
-      buttons.forEach((b, i) => {
-        b.classList.toggle("go", from + i === expected);
-        b.setAttribute("aria-pressed", String(from + i === expected));
-      });
+      choice.value = String(expected || "");
     };
   }
 
