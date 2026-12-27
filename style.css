@@ -164,8 +164,35 @@ button.gameCard:hover { transform: translateY(-4px); }
   .choosing .chips.crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
   .choosing .crowd .chip { display: block; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); line-height: 1.5; }
 }
+/* A game is chosen: how to join and who is here on one side, the game and its buttons on the other. Fits without scrolling too. */
+@media (min-width: 900px) {
+  html:has(.lobby.ready) { font-size: clamp(13px, min(1.55vw, 2.76vh), 40px); }
+  .host:has(.lobby.ready) { max-width: 90rem; min-height: 100vh; min-height: 100dvh; padding: calc(6px + var(--top)) 2vw 10px; }
+  .host:has(.lobby.ready) > .top { margin-bottom: .5rem; }
+  .lobby.ready { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.4rem; }
+  .ready .lead { margin: 0; font-size: var(--t3); }
+  .ready .codes { margin-bottom: .4rem; }
+  .ready .leadLine { margin: 0 0 .3rem; font-size: var(--t3); }
+  .ready .panel { padding: .9rem 1.1rem; }
+  .ready .setupTop p { font-size: var(--t2); line-height: 1.5; }
+  .ready .qr { width: 7.6rem; }
+  .ready .panel :is(select, input:not([type=checkbox])) { min-height: 44px; padding-block: 4px; }
+  .ready .panel :is(fieldset, .field) { margin-top: .7rem; }
+  .ready .setupTop .art { width: 6.4rem; }
+  .ready .panel:has(> .field) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } /* two settings side by side */
+  .ready .panel > :not(.field) { grid-column: 1 / -1; }
+  .ready .actions { margin: .8rem 0 0; }
+  .ready .actions button { min-height: 48px; padding: .25em 1.4em; font-size: var(--t4); }
+  .ready .auto { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-bottom: .4rem; }
+  .ready .auto h3 { margin: 0; font-size: var(--t4); }
+  .ready .numbers { flex: 1; width: auto; padding-block: 4px; font-size: var(--t3); }
+  .ready .auto .note { flex-basis: 100%; margin: 0; }
+  .ready .chips { gap: 6px; margin: .3rem 0 0; }
+  .ready .chip { min-height: 0; padding: .1rem .7rem; border-width: 2px; font-size: var(--t3); }
+  .ready .chips.crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .ready .crowd .chip { display: block; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); line-height: 1.4; }
+}
 /* How many players will join. */
-.auto + .actions { margin: 0 0 1rem; }
 .numbers { min-width: 7rem; min-height: 44px; font-size: var(--t4); }
 .auto .note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .auto.soon .note { color: var(--ink); font-size: var(--t4); font-weight: 800; }
