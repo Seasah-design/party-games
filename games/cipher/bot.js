@@ -10,8 +10,9 @@ const isBot = (name) => !!name && name.startsWith("روبوت");
 export default function step(v) {
   const say = (ms, m) => [ms, { ...m, id: v.id, n: v.n }];
   if (v.phase === "seats") {
-    if (v.side !== null || v.team !== null) return null;
+    if (v.side !== null) return null;
     const free = v.seats.map((s, i) => i).filter((i) => !v.seats[i].name);
+    if (v.team !== null) return free.length && v.teams[v.team].names.length > 1 ? say(9000, { t: "seat", side: free[0] }) : null; // nobody wants to lead
     if (!v.teams) return free.length && !v.seats.some((s) => isBot(s.name)) ? say(2500, { t: "seat", side: free[0] }) : null; // a duet: one place is for a person
     const empty = v.teams.map((t, i) => i).filter((i) => !v.teams[i].names.length);
     if (empty.length) return say(2500, { t: "team", side: empty[0] });
