@@ -521,7 +521,7 @@ export async function runHost(app) {
   const leadLine = el("p.leadLine");
   const peek = el("div.panel.peek", { hidden: true }); // the rules of the game the leader is looking at
   const startNote = el("span.note");
-  const startButton = el("button.go.huge", { onclick: start }, S.host.start);
+  const startButton = el("button.go", { onclick: start }, S.host.start);
 
   // How many will join: when that many are here, the game starts by itself.
   const auto = el("div.auto");
@@ -541,7 +541,7 @@ export async function runHost(app) {
     const line = el("span", { role: "status" });
     const stop = el("button", { onclick: () => { expect(null); refresh(); } }, S.host.autoStop);
     const choice = el("select.numbers", { "aria-label": S.host.howMany, onchange: () => { showError(""); expect(Number(choice.value) || null); refresh(); } },
-      el("option", { value: "" }, "–"),
+      el("option", { value: "" }, S.host.pickNumber),
       Array.from({ length: to - from + 1 }, (_, i) => el("option", { value: String(from + i) }, String(from + i))));
     auto.replaceChildren(el("h3", S.host.howMany),
       choice,
@@ -607,15 +607,14 @@ export async function runHost(app) {
   function drawLobby() {
     title.textContent = entry ? entry.name : S.host.title;
     if (game) numbers();
-    body.replaceChildren(el(entry ? "div.lobby" : "div.lobby.choosing",
+    body.replaceChildren(el(entry ? "div.lobby.ready" : "div.lobby.choosing",
       el("section",
         joinInfo(),
         leadLine,
         entry && auto,
-        entry && el("div.row.actions", startButton,
-          el("button.huge", { onclick: () => choose(null) }, S.host.otherGame), startNote),
         playersTitle, chips),
-      entry ? setup() : el("section",
+      entry ? el("section", setup(), el("div.row.actions", startButton,
+        el("button", { onclick: () => choose(null) }, S.host.otherGame), startNote)) : el("section",
         el("div.chooseTop", chooseTitle, wheelButton), peek,
         cards = el("div.games.actions", { "data-tv": true }, games.map((g) =>
           el("button.gameCard", { ...cardLook(g), onclick: () => choose(g) }, cardFace(g)))),

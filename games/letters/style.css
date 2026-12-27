@@ -43,6 +43,20 @@
 .letLink { min-height: 36px; margin-top: 6px; padding: 0 4px; border-color: transparent; background: none; color: var(--mute); text-decoration: underline; font-size: var(--t2); }
 .letChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .letHard { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+/* On a big screen it all fits without scrolling. */
+@media (min-width: 900px) {
+  .ready .panel fieldset:has(.letCats) { position: relative; }
+  .ready .letCats:has(> :nth-child(8)) ~ .letSuggest { display: none; } /* no room for more */
+  .ready .letLink { position: absolute; top: -36px; inset-inline-end: 0; margin: 0; } /* beside the heading */
+  .ready .letCats { gap: 6px; }
+  .ready .letCat button { min-height: 32px; min-width: 34px; }
+  .ready .letAdd, .ready .letSuggest { margin-top: 6px; }
+  .ready .letSuggest { gap: 4px; }
+  .ready .letSuggest button { min-height: 30px; }
+  .ready .letAdd button { min-height: 44px; padding-block: 4px; }
+  .ready .letChoices { grid-template-columns: 1fr 1fr 1.5fr; }
+  .ready .letHard { grid-column: auto; align-self: end; min-height: 44px; font-size: var(--t2); }
+}
 .letHard input { width: 22px; min-height: 22px; accent-color: var(--gold); }
 
 /* ---------- big screen: fills the window, nothing scrolls ---------- */

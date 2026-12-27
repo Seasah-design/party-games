@@ -29,6 +29,16 @@
 .arCats span { padding: 2px 10px; border-radius: 99px; background: #0004; font-size: var(--t2); }
 .arCheck { display: flex; gap: .6em; align-items: center; margin-top: 1rem; }
 .arCheck input { flex: none; width: 28px; min-height: 28px; accent-color: var(--accent); }
+/* On a big screen it all fits: the times and turns side by side, and the categories wait until everyone chooses theirs. */
+@media (min-width: 900px) {
+  .ready .panel > div:has(> .arHow) { display: grid; grid-template-columns: 1fr 1.5fr 1.4fr; gap: 0 14px; }
+  .ready .panel > div:has(> .arHow) > :not(.field) { grid-column: 1 / -1; }
+  .ready .arHow, .ready .arCheck { margin-top: .6rem; }
+  .ready .arHow div { padding: 6px 10px; }
+  .ready .arHow ~ .field select { font-size: var(--t2); }
+  .ready .arHow ~ .note { margin: 0; }
+  .ready .arCats { display: none; }
+}
 
 /* ---------- shared bits ---------- */
 .arDot { display: inline-block; flex: none; width: .8em; height: .8em; border-radius: 50%; background: var(--c); }
