@@ -43,7 +43,7 @@ Some things stay on the computer: editing word lists, hiding pictures, the songs
 
 ### One real phone and bots
 
-`host.html?bots#forehead` opens a room as usual; when the first phone has joined, three players made by the computer join too. For now they can play مكتوب عالجبين. A game teaches them in its `bot.js`: what their phone shows goes in, `[wait in ms, message]` or `null` comes out. Such a room counts no points for the evening, and a refresh starts a new room.
+`host.html?bots#forehead` opens a room as usual; when the first phone has joined, three players made by the computer join too. `host.html?bots` opens the menu of games. They can play every game except من أول ثانية: they take their turns, answer and vote, mostly at random, so the results mean nothing. A game teaches them in its `bot.js`: what their phone shows goes in, `[wait in ms, message]`, a list of these, or `null` comes out. Such a room counts no points for the evening, and a refresh starts a new room.
 
 ## Run it on your computer
 

@@ -60,6 +60,7 @@ export function runPhone(app) {
     let view = null;
     let leads = false; // this phone controls the big screen
     const lead = leadControls((m) => net.send({ ...m, t: "l" }), code);
+    let inGame = false; // what is on the screen was drawn by a game
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);
@@ -125,6 +126,7 @@ export function runPhone(app) {
       const turn = ++drawn;
       const entry = findGame(view.g || view.pick);
       setTheme(entry);
+      if (!view.g) inGame = false;
       if (view.w) {
         const { w } = view, turning = w.phase === "turn";
         if (turning && disc && disc.key === w.k && disc.turned && disc.view.node.isConnected) return; // drawing again would stop it
@@ -142,6 +144,8 @@ export function runPhone(app) {
       if (!entry) { body.replaceChildren(message(S.play.oldPage, "")); return; }
       const game = (await entry.player()).default;
       if (turn !== drawn) return;
+      if (!inGame) body.replaceChildren(); // after a refresh of the big screen the same view comes again: an empty page tells the game to draw it
+      inGame = true;
       game.playerView(view.v, { root: body, send: (m) => net.send({ t: "g", m }), now: () => Date.now() + ahead });
     }
   }
