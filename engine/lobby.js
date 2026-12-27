@@ -242,7 +242,7 @@ export async function runHost(app) {
 
   const api = {
     root: gameRoot,
-    players: () => [...players.values()].map(({ id, name, online: on, left }) => ({ id, name, online: !!on && !left, left: !!left })),
+    players: () => [...players.values()].map(({ id, name, online: on, left }) => ({ id, name, online: !!on && !left, left: !!left, leader: id === leader })),
     refresh,
     start,
     toLobby: () => { countStopped(); toLobby(); },
