@@ -40,6 +40,10 @@ Some things stay on the computer: editing word lists, hiding pictures, the songs
 
 `test.html` shows the big screen and 3 to 8 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 8 press a phone's main button, the element with `data-main`. A game can add its own buttons there, through `test` in `games/index.js`: the letters game fills the phones with sample answers.
 
+### One real phone and bots
+
+`host.html?bots#forehead` opens a room as usual; when the first phone has joined, three players made by the computer join too. For now they can play مكتوب عالجبين. A game teaches them in its `bot.js`: what their phone shows goes in, `[wait in ms, message]` or `null` comes out. Such a room counts no points for the evening, and a refresh starts a new room.
+
 ## Run it on your computer
 
 You need Python 3.

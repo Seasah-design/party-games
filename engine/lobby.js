@@ -3,6 +3,7 @@
 import S from "../strings.js";
 import games from "../games/index.js";
 import * as evenings from "./evening.js";
+import * as botPlayers from "./bots.js";
 import { createRoom } from "./net.js";
 import { firstPress, fullButton, phoneFrame } from "./full.js";
 import { qrCode } from "./qr.js";
@@ -43,14 +44,18 @@ export async function runHost(app) {
   let lastLead = "";      // JSON of the controls we sent to the leader
   let leadSoon = 0;
   let looking = null;     // the game the leader is looking at in the menu
-  let evening = evenings.openEvening(testNet ? null : store.get(EVENING), Date.now());
+  let evening = evenings.openEvening(testNet || botPlayers.wanted() ? null : store.get(EVENING), Date.now());
   let wheel = null;       // the wheel is on the screen, see openWheel()
   let finale = false;     // or the winners of the evening
   let after = null;       // the countdown from a finished game to the wheel
   let counted = false;    // the game on the screen has given its points
 
+  const bots = botPlayers.wanted() ? botPlayers.createBots((id, msg) => { if (players.has(id)) onMessage(id, msg); }) : null;
+
   const present = () => [...players.values()].filter((p) => !p.left);
   const online = () => present().filter((p) => p.online);
+  const person = () => online().find((p) => !p.bot);
+  const show = (p, view) => (p.bot ? bots.see(p.id, view) : room.send(p.id, view));
 
   // ---------- screen ----------
   const title = el("h2", S.host.title);
@@ -84,7 +89,7 @@ export async function runHost(app) {
   // does too if it has save() and restore(); otherwise everyone is in the lobby.
   let savedJson = "";
   function save() {
-    if (leaving || testNet) return;
+    if (leaving || testNet || bots) return;
     const running = round && game.save;
     const data = {
       code: room.code, nextId, leader, game: entry && entry.id,
@@ -137,6 +142,7 @@ export async function runHost(app) {
     const p = players.get(id);
     if (!p) return;
     p.online = isOnline;
+    if (bots && isOnline && ![...players.values()].some((x) => x.bot)) for (const b of bots.players()) players.set(b.id, b);
     if (isOnline) lastView.delete(id); // a new connection needs its view again
     checkLeader(id);
     if (!isOnline && wheel && wheel.phase === "spin" && wheel.who === id) passOn();
@@ -180,8 +186,8 @@ export async function runHost(app) {
       leadTimer = 0;
       if (changed === leader) lastLead = ""; // a new connection needs the controls again
     } else if (now && !now.left) {
-      if (!leadTimer) leadTimer = setTimeout(() => { leadTimer = 0; setLeader(online()[0]); refresh(); }, LEAD_WAIT);
-    } else setLeader(online()[0]);
+      if (!leadTimer) leadTimer = setTimeout(() => { leadTimer = 0; setLeader(person()); refresh(); }, LEAD_WAIT);
+    } else setLeader(person());
     document.documentElement.classList.toggle("led", !!leader);
   }
 
@@ -227,7 +233,7 @@ export async function runHost(app) {
     if (msg.a === "at" && !entry && !wheel && !finale && games.includes(findGame(msg.id))) { looking = findGame(msg.id); drawLooking(); }
     if (msg.a === "pick" && !entry && !round && !wheel && !finale && games.includes(findGame(msg.id))) choose(findGame(msg.id));
     if (msg.a === "kick" && other && other.id !== leader) remove(other.id, { t: "kick" });
-    if (msg.a === "pass" && other && other.online && !other.left) { setLeader(other); refresh(); }
+    if (msg.a === "pass" && other && other.online && !other.left && !other.bot) { setLeader(other); refresh(); }
     if (msg.a === "close") closeRoom();
   }
 
@@ -294,7 +300,7 @@ export async function runHost(app) {
     for (const p of online()) {
       const view = viewFor(p.id);
       const json = JSON.stringify(view);
-      if (lastView.get(p.id) !== json && room.send(p.id, view)) lastView.set(p.id, json);
+      if (lastView.get(p.id) !== json && show(p, view)) lastView.set(p.id, json);
     }
     save();
   }
@@ -305,7 +311,7 @@ export async function runHost(app) {
   function tonight() {
     return (evening = evenings.openEvening(evening, Date.now()));
   }
-  const keepEvening = () => { if (!testNet) store.set(EVENING, evening); };
+  const keepEvening = () => { if (!testNet && !bots) store.set(EVENING, evening); };
   const ranking = () => evenings.board(evening, present());
 
   /** What someone's own phone shows of it. The keys in the ranking stay here. */
@@ -642,6 +648,7 @@ export async function runHost(app) {
   /** Picks a game, or goes back to the cards with null. */
   async function choose(next) {
     const loaded = next && (await next.host()).default;
+    if (bots) await bots.load(next);
     if (round) return; // started in the meantime
     closeWheel();
     entry = next;

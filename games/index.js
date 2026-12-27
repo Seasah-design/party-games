@@ -104,6 +104,7 @@ const games = [
     host: () => import("./forehead/host.js"),
     player: () => import("./forehead/player.js"),
     local: () => import("./forehead/local.js"),
+    bot: () => import("./forehead/bot.js"), // players made by the computer: host.html?bots#forehead
   },
   {
     id: "songs",
