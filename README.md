@@ -7,18 +7,44 @@ The games:
 - **من المندسّ؟** (find the imposter), 3 players or more. It can also be played on one phone, passed around.
 - **أغلق الصندوق** (Shut the Box), 2 players or more. Everyone has a side of the box with the flaps 1 to 9: four sides for up to 4 players, then one side per player. Roll, shut any flaps that add up to the dice, and roll again until nothing fits; then the next player goes. Shut flaps stay shut, and the first to shut all nine wins.
 - **ارسم وخمّن** (Draw and Guess), 2 players or more: everyone alone, or in teams from 4 players. Two people can play together (both pieces must reach the finish, in as few turns as possible) or against each other; when a word isn't guessed, both lose ground. Roll the die, move along a winding street with obstacles, and draw the secret word before the time is up, on a real board or on the phone. Only the drawer's phone gets the word. It can also be played without phones (see below).
-- **فك الشيفرة** (crack the code), a word game for two teams, for 2 or 3 people against the board, or for two people together. Only the leaders join with their phones: they see the key and give one word and a number. Everyone else talks and taps on the big screen. The group can add its own words.
+- **فك الشيفرة** (crack the code), a word game for two teams, best from 6 players, for 2 to 5 people on one team against the board, or for two people together. Everyone joins with a phone and picks a team. The leaders see the key and give one word and a number; their team votes on the phones. A card opens 3 seconds after the whole team agrees, or at once when more than half agree and one of them confirms. Ending the guessing is a vote too. The big screen only shows the board and the votes. The group can add its own words.
 - **التقط المايك** (catch the mic), a singing race. A word appears on the big screen, the first to press the mic on their phone sings a song with that word, and the others vote. It runs by itself on timers. Whoever presses before the mic opens is told so in red, on their phone and by name on the big screen, and can press again shortly after it opens. A song that someone else already started may not be used: when half of the voters press the cheating button, the singer loses the mic and it opens again for the others. For a relaxed singing night, set the singing time to "بلا وقت": the singer sings as long as they like and presses the mic again when done, and only then do the votes decide. Then there are two scores: the points for words, which decide the winner, and the singing time, with its own title at the end for whoever sang the longest. A song shorter than the minimum in the settings (10 seconds by default) counts for neither. It can also be played in 2 to 4 teams, picked on the phones: the points belong to the team, only the other teams vote, and a wrong song puts the whole team out of that word. When several word lists are chosen, they take turns, so each gets the same share. The host can change the word lists and take them to another computer in a file.
 - **اسم، حيوان، نبات، جماد، بلاد** (the letters game). The big screen picks a letter, everyone types one word per category on their phone, then the group rejects wrong answers category by category. A unique answer is worth 20, a shared one 5, the others 10. It runs by itself on timers; the categories can be changed.
-- **عامل حالو فاهم** (the faker), 3 to 8 players. Each round one player, the faker, does not get the question and has to answer as if they knew it: raise a hand, pick a number, point at someone, or write a word. Everyone says their answer out loud and votes; the big screen shows only the scores until the vote is over, then reveals the question, every answer and the votes. Three investigations per round; a faker who survives all three earns 3500 points. Only the innocents' phones get the question before the reveal, and only the faker's phone knows it is the faker. The big screen can be refreshed in the middle of a round.
-- **الساحة** (the arena), 2 to 10 players. On their phones players choose 3 categories each, one at a time in turns; a category can be taken only once (with 8 players or more a second time, once all are taken). These become their land, 3 tiles on a board. After a short explanation and a practice question, players take turns attacking a tile next to their land. A duel is 3 questions from that tile's category, from easy to hard. If the attacker wins, that tile is theirs; otherwise it stays with its owner. A tie gets up to three deciding questions; after that nothing changes. The captured tile turns over on the big screen, and a bar shows how much of the board everyone owns. Everybody answers every question on their phone, with four choices; players without land keep answering for the title of most right answers. After everyone's turns (3 each with up to 4 players, 2 with 5 or 6, else 1; the host can choose) the biggest land wins, then the most right answers; the end screen says why, with everyone's land. A setting, off at first, adds a final instead: everyone names their strongest category, again in turns and each only once, the biggest land first; then the player with the smallest land attacks anyone they like in that player's category, and the winner takes all the land of the loser, until one player owns the whole board. A final duel is a speed round: each of the two has 30 seconds that run only on their turn; a right answer passes the turn, a wrong one or a pass brings another question while the time runs on, and most right answers win. A tie gets up to three extra times of 10 seconds each; after that the defender wins. Nobody has to touch the big screen: a question takes 25 seconds (or 45, or 15), less when everyone has answered. The answer shows who chose what. After it there is time to talk: the game goes on when everyone has pressed "next" on their phone, or after 3 minutes. The host can pause it at any moment. Questions are CSV files in `games/arena/questions/` (see the README there), many with a short explanation of the answer; the photo and dish questions use 78 free photos from Wikimedia Commons, saved in the site, credited in `images/CREDITS.md`.
+- **عامل حالو فاهم** (the faker), 3 to 8 players. Everyone answers a question on their phone (pick a number from 0 to 10, type a bigger number, or write a word), but one player, the faker, gets a slightly different one, and nobody is told, not even the faker. When all have answered, the big screen shows the group's question and every answer; the faker's phone tells them now. Everyone defends their answer, then votes. Then the faker and their question are shown. Every question has a new faker, picked at random; three questions per round. A caught faker earns 1000 points for everyone who voted for them, an uncaught one 1000 for themselves. The big screen can be refreshed in the middle of a round.
+- **الساحة** (the arena), 2 to 10 players. On their phones players choose 3 categories each, one at a time in turns, and may mark theirs before their turn, so that nobody waits; a category can be taken only once (with 8 players or more a second time, once all are taken). These become their land, 3 tiles on a board. After a short explanation and a practice question, players take turns attacking a tile next to their land. A duel is 3 questions from that tile's category, from easy to hard. If the attacker wins, that tile is theirs; otherwise it stays with its owner. A tie gets up to three deciding questions; after that nothing changes. The captured tile turns over on the big screen, and a bar shows how much of the board everyone owns. Everybody answers every question on their phone, with four choices; players without land keep answering for the title of most right answers. The game goes on until one player owns the whole board. The host can set a limit of 1 to 3 turns for everyone instead; then the biggest land wins, then the most right answers; the end screen says why, with everyone's land. A setting, off at first, adds a final after 1 to 3 turns: everyone names their strongest category, again in turns and each only once, the biggest land first; then the player with the smallest land attacks anyone they like in that player's category, and the winner takes all the land of the loser, until one player owns the whole board. A final duel is a speed round: each of the two has 30 seconds that run only on their turn; a right answer passes the turn, a wrong one or a pass brings another question while the time runs on, and most right answers win. A tie gets up to three extra times of 10 seconds each; after that the defender wins. Nobody has to touch the big screen: a question takes 25 seconds (or 45, or 15), less when everyone has answered. The answer shows who chose what. After it there is time to talk: the game goes on when everyone has pressed "next" on their phone, or after 3 minutes. The host can pause it at any moment. Questions are CSV files in `games/arena/questions/` (see the README there), many with a short explanation of the answer; the photo and dish questions use 78 free photos from Wikimedia Commons, saved in the site, credited in `images/CREDITS.md`.
 - **مولّد الحارة** (the neighbourhood generator), 2 to 5 players, all on one team. The generator is overheating and its wires must be cut. Every number is on four wires; each phone shows only its own wires, sorted from low to high. On your turn name a number you hold and point at a teammate's wire that you think is the same: if so, both are cut; if not, the heat goes up and everyone sees what that wire was. Too much heat, or cutting a red wire, blows it up. Three levels, with more numbers and with yellow and red wires in uncertain places. Players may not hint at what they hold.
 - **نشر الغسيل** (hanging out the laundry), 3 to 12 players. Funny fill-in-the-blank: everyone fills the gap in a sentence on their phone, the sentences are hung on a clothesline on the big screen one by one, without names, and everybody votes for the funniest (not their own). Three kinds of rounds take turns: one sentence for all; a sentence about somebody in the room; and the mix, where phones only ask for "an animal" or "a food" and the big screen builds sentences from two people's words. A vote is worth 100 points, the best sentence 100 more, a borrowed idea half, and the last round counts double. While a sentence is shown, phones have a 😂 button that sends laughter to the big screen. People can join in the middle.
+- **مكتوب عالجبين** (written on the forehead), 2 players or more. The guesser holds their own phone on the forehead, the others see the word and explain it or act it out. Nodding means right, looking up asks for another word; the phone's own sensor notices (`tilt.js`), and on a phone without one, or by choice, there are two big buttons. Two teams from 4 players, sorted on the phones, or everyone alone. Each turn the guesser picks one of three categories or the mix, plays 60 seconds, and can then correct a word. The big screen shows the clock and the points, never the word: the guesser can see that screen. It can also be played with one phone for 2 to 4 teams, without a room.
+- **مع التيّار** (with the current), 4 to 20 players. A question appears, and everyone writes on their phone what they think most of the others will write. The biggest group that wrote the same gets a fish each; a tie gives nothing. If exactly one person is alone with their answer (or wrote nothing), they get the slipper, and keep it until someone else is the only one alone. The first with 8 fish (or 5, or 10) wins, but not with the slipper; if several get there together, the target goes up by one. Answers are compared without ال, hamza, ة and small typing mistakes (`games/tayar/rules.js`); the leader can put two answers together on their phone, or split them. A question ends when everyone has answered, the results when everyone pressed "next". The phone shows the question, all answers and the scores as well, so nobody has to see the big screen. The questions are in `games/tayar/questions.js`.
 - **من أول ثانية** (from the first second), 2 to 10 players. For now only in the menu of a browser that has opened the site with `?friends` at the end of the address (`friends: true` in `games/index.js`); hidden, not locked. Guess the song: the big screen plays its first second, then two, then three. Anyone who knows it buzzes on their phone, the first one says the answer out loud, and the DJ, whose phone shows the answer, judges: 3, 2 or 1 points. A wrong answer is out until the next clip. Then everybody guesses the year, for one more point (at most two years off). Everyone is the DJ equally often. The songs are the host's own: forwarded to a Telegram bot the host made (its key is typed on the big screen and kept in that browser only; never write one into this repository), or a folder on the host's computer, read where it is and never copied or uploaded. Names come from the files' tags and names; `games/songs/songs.csv` recognises famous songs (Arabic or Latin letters) and gives their year. The host can correct names, years and where a clip starts. Test mode plays made-up tunes until files are chosen.
+
+## Starting by itself
+
+After choosing a game, the host picks how many players will join (`minPlayers` to `maxPlayers` of the game). When that many phones are connected, a 5-second countdown starts the game; the host can stop it, and it starts over while someone changes the settings. If somebody drops out first, it waits again. The start button still works at any time, for when someone doesn't come. In فك الشيفرة the leaders then take their seats, and the game begins when all seats are taken.
+
+## From one game to the next
+
+When a game ends, its result stays for 10 seconds (20 in من المندسّ؟, where a caught imposter may still guess the word). Then the wheel comes by itself: every phone shows it too, and one player's gets the button to spin it, in turns, and if they don't within 15 seconds the next one may; after that it turns by itself. The rules of the game it chose are shown for 15 seconds, and it starts with the settings it had. Whoever spun can start at once or skip it. The leader can wait, spin, open the settings, or go to the list of games.
+
+Only games that fit the number of players are on the wheel. Games that were played or skipped come off. When nothing is left the skipped ones come back, and after those everything. من أول ثانية is never on it, because its songs have to be chosen first.
+
+The ranking of the evening counts every game the same: 3 points for the first, 2 for the second, 1 for the third, nothing for the last. Everyone in a team gets the team's points. In من المندسّ؟ each innocent gets 1 when the imposter is caught, and an imposter who escapes gets 2. When everyone plays together there are no points, and none for a game that was stopped. Points belong to a phone, so they survive a lost connection. They are kept in the big screen's browser until the leader ends the evening, or 6 hours pass without a game.
+
+## The leader's phone
+
+On a computer or TV the site opens a room at once, with the QR code and the games. On a phone the same address is the join form. (The first page is still at `index.html#menu`.)
+
+The first to join is the leader. The big screen keeps showing the games, the settings and the game itself, but its buttons move to the leader's phone: choosing a game from a list, settings, start, pause, skip, end, removing players. During a game they are behind the "👑 تحكّم" button. If the leader leaves, or is gone for about 30 seconds, the next who joined leads; the leader can also hand it over.
+
+Some things stay on the computer: editing word lists, hiding pictures, the songs' folder and bot, full screen, and the versions without phones. Browsers allow no sound and no full screen until someone presses something on the page itself, so the big screen asks for that once: any key gives both, a click beside it only sound. There is also a full screen button while the page does not fill the screen.
 
 ## Test mode
 
 `test.html` shows the big screen and 3 to 8 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 8 press a phone's main button, the element with `data-main`. A game can add its own buttons there, through `test` in `games/index.js`: the letters game fills the phones with sample answers.
+
+### One real phone and bots
+
+`host.html?bots#forehead` opens a room as usual; when the first phone has joined, three players made by the computer join too. For now they can play مكتوب عالجبين. A game teaches them in its `bot.js`: what their phone shows goes in, `[wait in ms, message]` or `null` comes out. Such a room counts no points for the evening, and a refresh starts a new room.
 
 ## Run it on your computer
 
@@ -92,6 +118,7 @@ The engine handles rooms, joining, names, reconnecting and sending. A game only 
 export default {
   id: "mygame",
   minPlayers: 3,
+  maxPlayers: 8,                 // optional, for the "how many players" buttons; onStart must still check
   settings: {},                  // passed to onStart
   settingsView(settings, api),   // optional: elements for the lobby
   state: null,                   // the game's own state
@@ -101,6 +128,8 @@ export default {
   viewFor(playerId),             // what this phone may see right now (plain JSON)
   hostView(state, api),          // draw into api.root; runs after every change
   onJoin(player),                // optional: lets people in while the game runs
+  result(),                      // null until the game is over, then {id: of this round, sides: [{ids, score}]}, see below
+  fit(count),                    // optional: before the wheel starts it, make the settings fit this many players
   save(), restore(data, api),    // optional: plain JSON, so the game survives a refresh of the big screen
 }
 ```
@@ -115,7 +144,9 @@ export default {
 
 `api.now()` on the phone is the big screen's clock, for timers. If `onMessage` returns `false`, nothing is drawn or sent again.
 
-On the host, `api` has `root`, `players()`, `refresh()` (call it after changing the state), `start()` (new round), `toLobby()`, `error(text)` and `joinInfo()` (the address, code and QR code).
+On the host, `api` has `root`, `players()`, `refresh()` (call it after changing the state), `start()` (new round), `toLobby()`, `error(text)` and `joinInfo()` (the address, code and QR code). Each of `players()` is `{id, name, online, left, leader}`.
+
+`result()` is for the wheel and the ranking of the evening. A side is one player or a team, and the highest `score` is the best. Without `sides` nobody gets points; `give: {player id: points}` instead gives them directly. `stay` is how many seconds the result is shown. When the leader stops a game early, `result(true)` gives the points so far, or `null` where there are none. A game without `result()` never leads to the wheel by itself. To put a game on the wheel, add `wheel` in `games/index.js`.
 
 Two rules:
 
@@ -126,6 +157,16 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 
 `onMessage` and `viewFor` are only called for players in the current round. Others see a "wait for the next round" screen.
 
+### Buttons on the leader's phone
+
+You don't have to do anything for this. `engine/remote.js` finds every button, list, checkbox and text field that a game draws on the big screen or in its settings, and shows it on the leader's phone; `style.css` hides the buttons on the big screen while someone leads. To make it work well:
+
+- Give an icon button an `aria-label`: the phone shows that text.
+- Use `button.go` for the one that moves the game on. It is always visible on the leader's phone; the others are behind the 👑 button.
+- A button that is also something to read, such as a player's name in a team, gets the class `chip`: it stays visible on the big screen.
+- Put `data-tv` on what needs the computer (`el("button", { "data-tv": true, ... })`), or on a box around it. It then stays on the big screen only.
+- Never show a secret in a button's text on the big screen. The leader is a player too.
+
 ## Files
 
 | File | What it does |
@@ -133,9 +174,15 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | `index.html`, `host.html`, `play.html` | menu, big screen, phone |
 | `engine/net.js` | connections (PeerJS / WebRTC, or the relay) |
 | `engine/lobby.js` | the big screen's lobby, players and messages |
+| `engine/remote.js` | the big screen's half of the leader's controls |
+| `engine/lead.js` | the leader's phone's half |
+| `engine/evening.js` | points across the games, and what is on the wheel; only counting |
+| `engine/wheel.js` | how the wheel, the ranking and the winners look |
+| `engine/full.js` | full screen, and a phone as the big screen |
 | `engine/phone.js` | the phone's join form and reconnecting |
 | `engine/home.js` | the menu |
 | `engine/qr.js` | draws the QR code |
+| `engine/share.js` | the share button: the room's link and QR code for other devices |
 | `test.html`, `engine/test.js`, `engine/localnet.js` | test mode |
 | `sw.js` | keeps a copy of the site for when the internet fails; list new files here |
 | `engine/theme.js` | switching themes, game cards |
@@ -166,6 +213,9 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | `games/wires/host.js`, `player.js`, `parts.js` | its big screen, phone, and the wires both draw |
 | `games/laundry/host.js`, `player.js`, `parts.js` | نشر الغسيل: rules and big screen; phone; the sentence both draw |
 | `games/laundry/lines.js` | its sentences, and the ideas for players who have none; the top of the file says how to add one |
+| `games/forehead/host.js`, `player.js`, `local.js` | مكتوب عالجبين: rules and big screen, phone, one phone for all |
+| `games/forehead/parts.js`, `tilt.js` | the phone on the forehead; noticing a nod |
+| `games/forehead/words.js`, `deck.js` | its words, and dealing them without repeating |
 | `games/songs/host.js`, `player.js`, `deck.js` | من أول ثانية: rules and big screen; phone; the player that cuts the clips |
 | `games/songs/bank.js`, `files.js`, `telegram.js`, `names.js`, `library.js`, `practice.js` | its songs: what a song source must give; the host's files; the host's Telegram bot; what a song is called; the screen to choose and correct them; made-up tunes for test mode |
 
@@ -187,6 +237,7 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | 2026-12-22 | Chromium, Windows | 2 to 10 simulated phones, Shut the Box with a side per player | Works: full games, shut flaps still shut on the next turn, 5 to 10 sides, a player leaving on their turn, forged taps refused, big screen refreshed while the dice roll, the winner's tune and confetti on the big screen |
 | 2026-12-20 | Chromium, Windows | 4 to 5 simulated phones, Draw and Guess | Works: teams 2v2 and 2v3, solo, late joiner, drawing on the phone (25 to 50 ms), reconnect while drawing, awards, two windows, no internet |
 | 2026-12-20 | Chromium, Windows | 2 to 3 simulated phones, فك الشيفرة | Works: all three modes won and lost, undo, reload, a leader leaving and being replaced, own words; a viewer's phone never received the key |
+| 2026-12-24 | Chromium, Linux | 3 to 8 simulated phones, فك الشيفرة with voting | Works: choosing teams, split votes, changing a vote, everyone agreeing, confirming with most of the team, voting to stop, the black word, joining late, a new game, all three modes; not yet on real phones |
 | 2026-12-20 | Chromium, Windows | 2 to 4 simulated phones, التقط المايك | Works: early press, votes, ties, lock-out, late joiner, pause, word files; refresh of a phone and of the big screen; test mode without a network |
 | 2026-12-21 | Chromium, Windows | 3 simulated phones, the letters game | Works: early finish, rejections, scores, pause, late joiner, refresh of a phone and of the big screen |
 | 2026-12-21 | Chromium, Windows | 3 to 8 simulated phones, عامل حالو فاهم | Works: all four types, caught, survived, ties, no votes, skip by majority, forged messages refused; the faker's phone never received the question before the reveal; refresh of a phone and of the big screen; fits 1280×720 and 1920×1080 |
@@ -194,5 +245,7 @@ A game can also have a version without a room: `local.js` with `runLocal(root, p
 | 2026-12-22 | Chromium, Linux | 2 to 5 simulated phones in test mode, مولّد الحارة | Works: full games on all levels, won, overheated and red wire cut, a player leaving, a lost connection skipped, forged messages refused, no phone received a wire it may not know; fits 1280×720 and phones at 360×640. Refreshing the big screen was not tested in a browser |
 | 2026-12-22 | Chromium, Windows | 3 simulated phones in all ten games, 8 in Shut the Box, shared fonts and sizes, plum menu, olive game with evening pictures | Works: nothing cut off and no errors on the screens reached; the olive game played through to its results, a frame takes about 10 ms. Not tried on a real TV or phone |
 | 2026-12-23 | Chromium, Linux | 3, 5, 6 and 10 simulated phones in test mode, نشر الغسيل | Works: full games with all three kinds of rounds, answers of the greatest length, borrowed ideas, a draft kept through a pause and sent when the time is up, a round with one answer, forged messages refused; fits 1280×720 and phones at 360×640. People joining while the others write and while they vote. Refreshing the big screen and 11 or 12 players were not tested in a browser |
+| 2026-12-26 | Chromium, Linux | 6 and 12 simulated phones, the wheel and the ranking | Works: a game's end leading to the wheel, spinning, skipping, a turn passing on, the wheel turning and the next game starting by themselves, the end of the evening, points from every game's end; not yet on real phones |
+| 2026-12-27 | Chromium, Linux | 3, 4 and 7 simulated phones in test mode, and one phone without a room, مكتوب عالجبين | Works: teams and alone, buttons, made-up tilt sensor values, correcting a word, guesser's phone reloaded mid-turn, ending early; fits 1280×720 and phones at 360×640. Real phone sensors, and refreshing the big screen, not tested |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

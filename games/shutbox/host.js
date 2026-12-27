@@ -72,6 +72,11 @@ const game = {
     };
   },
 
+  /** For the ranking of the evening: the fewest flaps standing, then the lowest sum, as in rules.ranking(). */
+  result: (stopped) => (game.state.phase !== "result" && !stopped ? null : { id: game.state.id, sides: game.state.players.map((p) => ({
+    ids: [p.id], score: p.id === game.state.winner ? 1 : -(p.left ? 1000 : 0) - p.open.length - p.open.reduce((a, b) => a + b, 0) / 100,
+  })) }),
+
   save: () => game.state,
   restore(data, api) {
     if (!data || !Array.isArray(data.players) || !data.players.every((p) => Array.isArray(p.open))) return false;

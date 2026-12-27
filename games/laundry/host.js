@@ -190,6 +190,7 @@ const lastLaugh = {}; // player id -> time
 const game = {
   id: "laundry",
   minPlayers: 3,
+  maxPlayers: MAX,
   settings: loadSettings(),
   get state() { return st; },
 
@@ -217,6 +218,10 @@ const game = {
       st.cards.push(card([first.s, first.gaps[0].kind], [id], first.name));
     }
   },
+
+  /** For the ranking of the evening; a game stopped early keeps its points. */
+  result: (stopped) => (st.phase === "final" || (stopped && Object.values(st.scores).some(Boolean))
+    ? { id: st.id, sides: live().map((p) => ({ ids: [p.id], score: st.scores[p.id] })) } : null),
 
   /** A message from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {
@@ -377,7 +382,7 @@ function drawScreen() {
   ui.info.textContent = timed ? `${S.roundOf(st.round, st.rounds)} · ${S.kinds[st.kind][0]}${lastRound() ? " · ×2" : ""}` : "";
   ui.clock.hidden = ui.pauseButton.hidden = ui.skipButton.hidden = !timed;
   ui.pauseButton.textContent = st.paused ? "▶" : "⏸";
-  ui.pauseButton.title = st.paused ? S.resume : S.pause;
+  ui.pauseButton.title = ui.pauseButton.ariaLabel = st.paused ? S.resume : S.pause;
   // A new moment is drawn from scratch; while writing and voting only the names change, or the sheets would drop in again.
   const people = JSON.stringify(st.order.map((id) => [nameOf(id), isOn(id), st.phase === "write" && written(id), id in st.votes]));
   const key = JSON.stringify([st.id, st.round, st.phase, st.at, !!st.paused]);

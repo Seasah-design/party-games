@@ -1,0 +1,101 @@
+/* مكتوب عالجبين - deep teal evening, a cream phone, orange buttons. */
+[data-theme="forehead"] {
+  color-scheme: dark;
+  --bg: #0b3b3a;
+  --ink: #fff6d8;
+  --card: #145350;
+  --line: #4f9a92;
+  --mute: #b9ddd5;
+  --accent: #ff9a4d;
+  --on-accent: #2a1400;
+  --top: 0px;
+  --pattern: radial-gradient(70% 60% at 50% 0, #1f7a72, transparent) no-repeat;
+  --yes: #1f9d57;
+  --no: #c8452f;
+}
+
+/* ---------- both ---------- */
+.hbName { font-size: var(--t10); line-height: 1.2; color: var(--accent); overflow-wrap: anywhere; }
+.hbSides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.hbSide { border: 3px solid var(--team); border-radius: 20px; background: var(--card); text-align: center; }
+.hbSide :is(h2, h3) { color: var(--team); }
+.hbList { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.hbItem { display: inline-flex; align-items: center; gap: .4em; padding: 4px 14px; border: 3px solid var(--yes); border-radius: 999px; background: #1f9d5755; color: var(--ink); font-weight: 800; }
+.hbItem.no { border-color: var(--line); background: none; color: var(--mute); }
+.hbScores { display: grid; gap: 8px; align-content: start; }
+.hbScores > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 14px; border: 3px solid var(--team); border-radius: 14px; background: var(--card); font-size: var(--t4); font-weight: 800; }
+.hbScores span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbScores div b { font: var(--display-weight) var(--t6)/1.3 var(--display); }
+.hbCount { margin: 0; text-align: center; color: #8ff0c4; font: var(--display-weight) var(--t9)/1.2 var(--display); }
+
+/* ---------- big screen: fills the window, nothing scrolls ---------- */
+.hbSettings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.host:has(.hbGame) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: none; padding-block: 12px; }
+.host:has(.hbGame) > main { flex: 1; min-height: 0; }
+.host:has(.hbGame) > main > div { height: 100%; }
+.hbGame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 24%); gap: 24px; height: 100%; }
+.hbStage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; min-height: 0; text-align: center; }
+.hbStage .hbSides { width: 100%; gap: 24px; }
+.hbStage .hbSide { padding: 14px; }
+.hbStage .hbSide p { margin: 0; font-size: var(--t5); font-weight: 800; }
+.hbStage .hbSide:has(> :nth-child(7)) p { display: inline-block; margin: 0 .5em; font-size: var(--t4); }
+.hbLine { margin: 0; font-size: var(--t6); font-weight: 600; }
+.hbSteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 1rem; }
+.hbSteps div { padding: 12px; border: 3px solid var(--line); border-radius: 20px; background: var(--card); font-size: var(--t4); font-weight: 800; line-height: 1.4; }
+.hbSteps b { display: block; font-size: var(--t8); line-height: 1.3; }
+.hbClock { min-width: 2ch; color: var(--accent); font: var(--display-weight) 9rem/1.05 var(--display); }
+.hbStage.teams .hbClock { font-size: var(--t8); }
+.hbClock.low, .hbTime.low { color: #ff8d7a; }
+.hbStage .hbList { max-height: 60%; overflow: hidden; }
+.hbStage .hbItem { font-size: var(--t4); }
+.hbStage .hbList:has(> :nth-child(19)) .hbItem { padding: 0 10px; font-size: var(--t3); }
+.hbSideBar { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.hbSideBar .hbScores { flex: 1; min-height: 0; overflow: hidden; }
+.hbSideBar .hbScores:has(> :nth-child(11)) { gap: 3px; }
+.hbSideBar .hbScores:has(> :nth-child(11)) > div { padding-block: 0; border-width: 2px; font-size: var(--t2); }
+.hbSideBar .hbScores:has(> :nth-child(11)) div b { font-size: var(--t3); line-height: 1.2; }
+.hbSideBar p { margin: 0; color: var(--mute); font-weight: 800; }
+
+/* ---------- phone ---------- */
+.hbPhone { display: grid; gap: 14px; }
+.hbPhone h2 { margin: 0; }
+.hbPhone .wide { margin: 0; }
+.hbSay { text-align: center; }
+.hbSay h2 { overflow-wrap: anywhere; }
+.hbSay .lead { margin: .6rem 0 0; }
+.hbTeam { justify-self: center; margin: 0; padding: 2px 18px; border: 3px solid var(--team); border-radius: 999px; color: var(--team); font-weight: 800; }
+.hbPhone .hbSide { padding: 12px 8px; border-color: var(--line); }
+.hbPhone .hbSide.mine { border-color: var(--team); }
+.hbPhone .hbSide button { width: 100%; padding-inline: 4px; }
+.hbPhone .hbItem { min-height: 48px; }
+.hbPhone:has(.hbChoose) { gap: 8px; }
+.hbChoose { display: grid; gap: 8px; }
+.hbChoose h3 { margin: 0; text-align: center; }
+.hbHow { display: grid; gap: 4px; }
+.hbHow p { display: flex; align-items: center; gap: 12px; margin: 0; font-size: var(--t4); font-weight: 800; line-height: 1.4; }
+.hbHow b { flex: none; width: 1.6em; text-align: center; font-size: var(--t6); }
+.hbCats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hbCats button { flex-direction: column; min-height: 88px; font-size: var(--t4); line-height: 1.3; }
+.hbCats span { font-size: var(--t7); }
+.hbTouch { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-weight: 600; }
+.hbTouch input { width: 22px; min-height: 22px; margin: 0; }
+
+/* The phone on the forehead: over everything, readable from across the room. */
+.hbPlay { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #fff6d8; color: #10312f; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.hbPlay.yes { background: #1f9d57; color: #fff; }
+.hbPlay.no { background: #c8452f; color: #fff; }
+.hbInner { container-type: size; position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; width: 100vw; height: 100vh; height: 100dvh; transform: translate(-50%, -50%); }
+.hbInner.turned { width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(var(--turn)); }
+.hbTop { flex: none; display: flex; align-items: center; justify-content: space-between; padding: max(10px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); font-size: var(--t4); font-weight: 800; }
+.hbTime { font: var(--display-weight) var(--t8)/1.1 var(--display); }
+.hbPlay .hbTime.low { color: #c8102e; }
+.hbPlay:is(.yes, .no) .hbTime { color: inherit; }
+.hbMiddle { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4cqw; text-align: center; }
+.hbPut { margin: 0; font-size: var(--t6); font-weight: 800; }
+.hbWord { font: var(--display-weight) min(calc(170cqw / var(--n)), 52cqh)/1.15 var(--display); }
+.hbWord.two { font-size: min(calc(165cqw / var(--n)), 30cqh); }
+.hbButtons { flex: none; display: flex; height: 30cqh; }
+.hbButtons button { flex: 1; height: 100%; border: 0; border-radius: 0; background: var(--yes); color: #fff; font: var(--display-weight) var(--t8)/1.2 var(--display); touch-action: none; }
+.hbButtons .hbNo { background: var(--no); }
+.hbPlay:is(.yes, .no) .hbButtons { visibility: hidden; }
+.hbPhone > .hbList ~ .go { position: sticky; bottom: 12px; } /* in reach, also after a long list */

@@ -98,6 +98,14 @@ const game = {
     return view;
   },
 
+  /** For the ranking of the evening: how far each piece came. Playing together has no winner. */
+  result(stopped) {
+    if (stopped) return soFar;
+    const st = rules.current();
+    if (!st || st.phase !== "won") return null;
+    return places(st);
+  },
+
   settingsView,
 
   hostView(st, hostSide) {
@@ -127,7 +135,15 @@ const game = {
 const hostApi = { players: () => api.players(), refresh: () => api.refresh() }; // for the rules
 export const restore = (saved) => rules.restore(saved, hostApi);
 
-const leave = () => { rules.stop(); api.toLobby(); };
+const places = (st) => ({ id: st.id, sides: st.together ? [] : st.teams.map((t, i) => ({ ids: rules.members(i).map((p) => p.id), score: t.pos })) });
+let soFar = null; // the places when the game is stopped, for result(): after stop() the rules have none
+const leave = () => {
+  const st = rules.current();
+  soFar = st && places(st);
+  rules.stop();
+  api.toLobby();
+  soFar = null;
+};
 const press = (msg) => { if (rules.act(msg, null)) api.refresh(); };
 setInterval(rules.tick, 200);
 let lastSecond = 0;
@@ -197,7 +213,7 @@ const PARTS = {
     draw(st) {
       if (!onPaper(st)) return el("div.arena", drawBoard(st), legend());
       const { ink, pad } = sheetFor(st);
-      return pad ? el("div.arena.pad", pad.box, pad.tools) : el("div.arena", el("div.paper", ink.canvas));
+      return pad ? el("div.arena.pad", { "data-tv": true }, pad.box, pad.tools) : el("div.arena", el("div.paper", ink.canvas));
     },
   },
 
@@ -277,7 +293,7 @@ const SIDES = {
       peekButton(st),
       el("div.row",
         button(".go.primary", S.startTime, { t: "start" }),
-        button("", S.drawHere, { t: "start", here: true }),
+        el("button", { "data-tv": true, onclick: () => press({ t: "start", here: true }) }, S.drawHere),
         button("", S.skip, { t: "skip" }),
         rules.guessers().length > 0 && button("", S.otherDrawer, { t: "other" })),
     ] : el("p.lead", S.wordWith, " ", nameTag(rules.player(st.drawer).name)),
@@ -333,6 +349,9 @@ function popup(heading, ...kids) {
   return box;
 }
 
+/** One that needs a keyboard and a mouse: it stays off the leader's phone. */
+function editor(...parts) { popup(...parts).dataset.tv = ""; }
+
 function showConnect() {
   popup(S.connect,
     api.joinInfo && api.joinInfo(),
@@ -353,8 +372,8 @@ function showMore() {
     toggle(S.manual, manual, (on) => { manual = on; api.refresh(); }),
     timeField(st),
     el("div.row.actions",
-      el("button", { onclick: showWords }, S.words),
-      el("button", { onclick: showPictures }, S.pictures),
+      el("button", { "data-tv": true, onclick: showWords }, S.words),
+      el("button", { "data-tv": true, onclick: showPictures }, S.pictures),
       el("button", { onclick: async () => { if (await ask(S.confirmEnd)) { box.close(); leave(); } } }, S.endGame)));
 }
 
@@ -367,13 +386,13 @@ function showWords() {
   const fill = () => areas.replaceChildren(...ORDER.map((c) => el("label", dot(COLORS[c]), " ", S.categories[c],
     el("textarea", { value: wordsText(c), spellcheck: false, onchange: (e) => { saveWords(c, e.target.value); loadHints(); } }))));
   fill();
-  popup(S.words, el("p.note", S.wordsHelp), areas,
+  editor(S.words, el("p.note", S.wordsHelp), areas,
     el("button.actions", { onclick: () => { resetWords(); fill(); } }, S.resetWords));
 }
 
 async function showPictures() {
   const grid = el("div.pictures");
-  popup(S.pictures, el("p.note", S.picturesHelp), grid);
+  editor(S.pictures, el("p.note", S.picturesHelp), grid);
   await loadHints();
   const all = pictures();
   if (!all.length) { grid.append(S.noPictures); return; }
@@ -425,8 +444,8 @@ function settingsView(settings, hostSide) {
           el("select", { value: String(settings.length), onchange: (e) => { settings.length = Number(e.target.value); } },
             [30, 40, 50].map((n) => el("option", { value: String(n) }, S.lengths[n]))))),
       el("div.row.actions",
-        el("button", { onclick: showWords }, S.words),
-        el("button", { onclick: showPictures }, S.pictures)));
+        el("button", { "data-tv": true, onclick: showWords }, S.words),
+        el("button", { "data-tv": true, onclick: showPictures }, S.pictures)));
   }
   draw();
   return root;

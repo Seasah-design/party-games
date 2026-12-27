@@ -1,0 +1,42 @@
+plugins {
+    id "com.android.application"
+}
+
+// The key that signs the app is never in this repository. key.properties (see README.md) says where it is;
+// without it the app is signed with this computer's own test key.
+def keyFile = rootProject.file("key.properties")
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace "io.github.seasah_design.sahra"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "io.github.seasah_design.sahra"
+        minSdk 26
+        targetSdk 35
+        versionCode 4
+        versionName "0.4"
+    }
+    signingConfigs {
+        if (keyFile.exists()) ours {
+            storeFile file(key.storeFile)
+            storePassword key.password
+            keyAlias "sahra"
+            keyPassword key.password
+        }
+    }
+    buildTypes {
+        release { signingConfig keyFile.exists() ? signingConfigs.ours : signingConfigs.debug }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.14.0"
+    implementation "com.google.zxing:core:3.5.3"
+}

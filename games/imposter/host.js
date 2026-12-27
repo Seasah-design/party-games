@@ -1,6 +1,6 @@
 // من المندسّ؟ - the rules, and the big screen.
 import strings from "../../strings.js";
-import { el, nameTag, pick, shuffle } from "../../engine/ui.js";
+import { ask, el, nameTag, pick, shuffle } from "../../engine/ui.js";
 import { CATEGORIES, draw } from "./deck.js";
 
 const S = strings.imposter;
@@ -66,6 +66,14 @@ const game = {
     return view;
   },
 
+  /** For the ranking of the evening. A caught imposter may still guess the word, so this result stays longer. */
+  result() {
+    const st = game.state;
+    if (st.phase !== "result") return null;
+    const { caught } = st.result;
+    return { id: st.round, stay: 20, give: Object.fromEntries([...st.names.keys()].map((id) => [id, st.imposters.has(id) ? (caught ? 0 : 2) : caught ? 1 : 0])) };
+  },
+
   // ---------- big screen ----------
 
   settingsView(settings, api) {
@@ -101,6 +109,8 @@ const game = {
 
 let shown = null; // what is on the big screen: {key, content, actions}
 
+const endButton = (api) => el("button.huge", { onclick: async () => { if (await ask(S.confirmEnd)) api.toLobby(); } }, S.end);
+
 const SCREENS = {
   reveal: {
     content(st, api) {
@@ -119,6 +129,7 @@ const SCREENS = {
     actions: (st, api) => [
       el("button.go.huge", { onclick: () => { st.phase = "vote"; api.refresh(); } }, S.toVote),
       el("button.huge", { onclick: api.start }, S.changeWord),
+      endButton(api),
     ],
   },
 
@@ -131,6 +142,7 @@ const SCREENS = {
     ],
     actions: (st, api) => [
       el("button.go.huge", { onclick: () => { st.result = count(st); st.phase = "result"; api.refresh(); } }, S.reveal),
+      endButton(api),
     ],
   },
 

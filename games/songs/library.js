@@ -16,7 +16,7 @@ let busy = false, note = "", box = null, last = null, looked = false;
 
 /** The part of the settings about songs. `changed` is called when the songs are others. */
 export function library(changed = () => {}) {
-  box = el("div.soLibrary");
+  box = el("div.soLibrary", { "data-tv": true });
   const mine = box;
   const fill = () => { if (box === mine) mine.replaceChildren(...view(take, fill, changed).flat().filter(Boolean)); };
   async function take(files) {

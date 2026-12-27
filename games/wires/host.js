@@ -46,6 +46,7 @@ const open = (w) => (w.seen ? { v: w.v, b: w.b, cut: w.cut, seen: true } : { b: 
 const game = {
   id: "wires",
   minPlayers: rules.MIN,
+  maxPlayers: rules.MAX,
   settings: { level: 0 },
   state: null,
 
@@ -54,6 +55,9 @@ const game = {
     game.state = rules.newGame(players, COLORS, settings.level, shuffle);
     return undefined;
   },
+
+  /** For the ranking of the evening: everyone is on one team, so there are no points. */
+  result: () => (game.state.phase === "over" ? { id: game.state.id } : null),
 
   /** A message from a phone. Never trust it. */
   onMessage(id, msg) {

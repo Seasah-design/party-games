@@ -19,7 +19,7 @@ let meaning = false;   // the "شو يعني؟" box is open
  */
 function secretWord(word, spec = "button.peek") {
   const face = el("span", S.peek);
-  const node = el(spec, face);
+  const node = el(spec, { "data-tv": true }, face); // never on the leader's phone: see engine/remote.js
   const show = (on) => { node.classList.toggle("on", on); face.replaceChildren(on ? el("b", word) : S.peek); };
   node.addEventListener("pointerdown", (e) => { e.preventDefault(); show(true); });
   for (const name of ["pointerup", "pointerleave", "pointercancel"]) node.addEventListener(name, () => show(false));
