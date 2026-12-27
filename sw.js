@@ -6,7 +6,7 @@ const COPY = "party-copy";
 const PATIENCE = 4000; // ms to wait for a bad network before using the copy
 const FILES = [
   "./", "index.html", "host.html", "play.html", "test.html", "style.css", "strings.js", "icon.svg",
-  "engine/home.js", "engine/theme.js", "engine/ui.js", "engine/lobby.js", "engine/net.js", "engine/qr.js",
+  "engine/home.js", "engine/theme.js", "engine/ui.js", "engine/lobby.js", "engine/bots.js", "engine/remote.js", "engine/evening.js", "engine/wheel.js", "engine/lead.js", "engine/full.js", "engine/net.js", "engine/qr.js", "engine/share.js",
   "engine/phone.js", "engine/test.js", "engine/localnet.js",
   "games/index.js", "games/styles.css",
   "games/imposter/art.svg", "games/imposter/style.css", "games/imposter/local.js", "games/imposter/deck.js", "games/imposter/words.js",
@@ -17,6 +17,7 @@ const FILES = [
   "games/mic/art.svg", "games/mic/style.css", "games/mic/host.js", "games/mic/player.js", "games/mic/lists.js", "games/mic/words.js", "games/mic/sound.js",
   "games/letters/art.svg", "games/letters/style.css", "games/letters/host.js", "games/letters/player.js", "games/letters/content.js",
   "games/letters/sound.js", "games/letters/test.js",
+  "games/forehead/art.svg", "games/forehead/style.css", "games/forehead/host.js", "games/forehead/player.js", "games/forehead/parts.js", "games/forehead/local.js", "games/forehead/bot.js", "games/forehead/deck.js", "games/forehead/words.js", "games/forehead/tilt.js", "games/forehead/sound.js",
   "games/fahem/art.svg", "games/fahem/style.css", "games/fahem/host.js", "games/fahem/player.js", "games/fahem/prompts.js", "games/fahem/sound.js",
   "games/arena/art.svg", "games/arena/style.css", "games/arena/host.js", "games/arena/player.js", "games/arena/sound.js",
   "games/arena/questions.js", "games/arena/layouts.js", "games/arena/test.js",

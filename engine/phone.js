@@ -1,8 +1,11 @@
 // The phone: join form, connection status, and showing the running game's view.
 import S from "../strings.js";
+import { fullButton } from "./full.js";
+import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
-import { art, findGame, setTheme } from "./theme.js";
-import { cleanName, el, keepAwake, session, store } from "./ui.js";
+import { art, cardLook, findGame, setTheme } from "./theme.js";
+import { createWheel } from "./wheel.js";
+import { cleanName, el, keepAwake, session, store, testNet } from "./ui.js";
 
 // A secret that identifies this phone, so it can come back as the same player.
 function myKey() {
@@ -44,7 +47,7 @@ export function runPhone(app) {
       play(c, n, false);
     };
     app.replaceChildren(el("div.phone",
-      el("header.top", el("h2", S.join.title), el("a.button", { href: "./" }, S.common.back)),
+      el("header.top", el("h2", S.join.title), el("a.button", { href: "index.html#menu" }, S.common.back)),
       el("form", { onsubmit, noValidate: true },
         el("label", { htmlFor: "code" }, S.join.code), codeInput,
         el("label", { htmlFor: "name" }, S.join.name), nameInput,
@@ -55,13 +58,15 @@ export function runPhone(app) {
   function play(code, name, resume) {
     let ahead = 0; // how far the host's clock is ahead of this one
     let view = null;
+    let leads = false; // this phone controls the big screen
+    const lead = leadControls((m) => net.send({ ...m, t: "l" }), code);
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);
     const body = el("main", message(S.play.connecting, ""));
     app.replaceChildren(el("div.phone",
-      el("header.top", title, el("button", { onclick: () => net.leave() }, S.common.exit)),
-      banner, body));
+      el("header.top", title, lead.button, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
+      banner, lead.bar, body));
 
     const net = joinRoom(code, {
       key, name, resume,
@@ -76,23 +81,62 @@ export function runPhone(app) {
           title.replaceChildren(el("bdi", msg.name));
           if (Number.isFinite(msg.now)) ahead = msg.now - Date.now();
         }
+        if (msg.t === "lead") {
+          const before = leads;
+          leads = lead.show(msg);
+          if (leads !== before && view && !view.g) draw();
+        }
         if (msg.t === "view") { view = msg; draw(); }
       },
       onEnd(reason) {
+        lead.close();
         store.set("party-active", null, session());
         store.set("party-room", null);
         form(reason === "leave" ? "" : S.errors[reason] || S.errors.network, reason === "notfound" ? "" : code);
       },
     });
 
+    let disc = null; // {key, view, turned}: the same wheel as on the big screen, for whoever can't see that
+    /** The wheel between two games: one phone spins it, and may skip what it chose. */
+    function wheelView(w) {
+      const button = (spec, a, text) => el(spec, { "data-main": a !== "skip", onclick: () => net.send({ t: "w", a, n: w.n }) }, text);
+      const chosen = findGame(w.game);
+      if (chosen) {
+        return [el("article.gameCard.chosen", cardLook(chosen), art(chosen), el("span.cardTitle", chosen.name), el("span.cardText", chosen.rules)),
+          w.mine && el("div.leadChoices", button("button.go.huge", "go", S.wheel.start), button("button", "skip", S.wheel.skip))].filter(Boolean);
+      }
+      const mine = w.mine && w.phase === "spin";
+      if (!disc || disc.key !== w.k) disc = { key: w.k, turned: false, view: createWheel(w.ids.map(findGame)) };
+      return [el("div.panel.spinPanel",
+        el("h2", w.phase === "turn" ? S.wheel.turning : mine ? S.wheel.yourTurn : [S.wheel.turnOf, " ", el("bdi", w.name)]),
+        disc.view.node,
+        mine && button("button.go.spinButton", "spin", S.wheel.spin)), myPlace()].filter(Boolean);
+    }
+
+    /** This player's place in the ranking of the evening. */
+    function myPlace() {
+      const { me } = view, from = me && findGame(me.game);
+      return me && el("div.panel.myPlace", el("h3", S.evening.title),
+        el("p.lead", S.evening.place, " ", el("b.bigPlace", String(me.place)), " ", S.evening.with(S.evening.points(me.p))),
+        me.gain > 0 && from && el("p.note", S.evening.gained(S.evening.points(me.gain), from.name)));
+    }
+
     async function draw() {
       const turn = ++drawn;
       const entry = findGame(view.g || view.pick);
       setTheme(entry);
+      if (view.w) {
+        const { w } = view, turning = w.phase === "turn";
+        if (turning && disc && disc.key === w.k && disc.turned && disc.view.node.isConnected) return; // drawing again would stop it
+        body.replaceChildren(...wheelView(w));
+        if (turning) { disc.turned = true; disc.view.spin(w.i, w.ms); }
+        return;
+      }
+      if (!view.g && leads && !view.wait) { if (lead.lobby.parentNode !== body) body.replaceChildren(lead.lobby); return; }
       if (!view.g) {
         const [heading, text] = view.wait ? [S.play.waitTitle, S.play.waitText]
-          : [S.play.joinedTitle, entry ? S.play.joinedText : S.play.choosing];
-        body.replaceChildren(entry ? waiting(entry, heading, text) : message(heading, text));
+          : [S.play.joinedTitle, entry ? (view.need ? S.play.joinedAuto(view.here, view.need) : S.play.joinedText) : S.play.choosing];
+        body.replaceChildren(...[view.over ? message(S.evening.over, S.wheel.look) : entry ? waiting(entry, heading, text) : message(heading, text), myPlace()].filter(Boolean));
         return;
       }
       if (!entry) { body.replaceChildren(message(S.play.oldPage, "")); return; }

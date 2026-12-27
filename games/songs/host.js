@@ -155,6 +155,7 @@ const saved = store.get(SETTINGS) || {};
 const game = {
   id: "songs",
   minPlayers: 2,
+  maxPlayers: MAX,
   settings: { turns: TURNS.includes(saved.turns) ? saved.turns : 2, middle: saved.middle === true },
   get state() { return st; },
 
@@ -178,6 +179,9 @@ const game = {
     nextSong();
     return undefined;
   },
+
+  /** For the ranking of the evening. */
+  result: (stopped) => (st.phase === "end" || stopped ? { id: st.id, sides: st.order.map((id) => ({ ids: [id], score: st.score[id] })) } : null),
 
   /** A tap from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {
@@ -284,7 +288,8 @@ const STAGES = {
   clip: () => [steps(), record(S.seconds(CLIPS[st.clip]), true), el("h2", S.listen)],
   wait: () => [steps(), record("؟", false), el("h2", S.whoKnows), Object.keys(st.out).length > 0 && el("p", S.outNow, " ", Object.keys(st.out).map(tag))],
   buzz: () => [steps(), el("h1.soBuzz", { style: `--c:${st.colors[st.buzz]}` }, "🔔 ", el("bdi", nameOf(st.buzz))), el("h2", S.sayIt),
-    el("div.row", el("button", { onclick: act(() => { if (st.phase === "buzz") judge(true); }) }, S.right), el("button", { onclick: act(() => { if (st.phase === "buzz") judge(false); }) }, S.wrong))],
+    // Only when the DJ is gone: otherwise the leader's phone would get the DJ's buttons.
+    !api.players().some((p) => p.id === st.dj && p.online) && el("div.row", el("button", { onclick: act(() => { if (st.phase === "buzz") judge(true); }) }, S.right), el("button", { onclick: act(() => { if (st.phase === "buzz") judge(false); }) }, S.wrong))],
   year: () => [answer(), el("h1.soAsk", S.whenOut), el("p", S.saidYear(Object.keys(st.years).length, guessers().length))],
   shown: () => [answer(), el("div.soYear", String(song().year || "")),
     el("div.soYears", Object.entries(st.years).sort((a, b) => a[1] - b[1]).map(([id, y]) => el(`div${st.near.includes(id) ? ".near" : ""}`, tag(id), el("b", String(y)), st.near.includes(id) && " +1")))],

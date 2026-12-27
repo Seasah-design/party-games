@@ -53,7 +53,7 @@ export function shuffle(list) {
 export function ask(text) {
   return new Promise((resolve) => {
     const answer = (yes) => { box.remove(); resolve(yes); };
-    const box = el("dialog", { onclose: () => answer(false) }, // the Escape key
+    const box = el("dialog.ask", { onclose: () => answer(false) }, // the Escape key
       el("p", text),
       el("div.row",
         el("button.go", { onclick: () => answer(true) }, S.common.yes),
@@ -62,6 +62,24 @@ export function ask(text) {
     document.body.append(box);
     box.showModal();
   });
+}
+
+/**
+ * Counts down in seconds: show(left) every second, then done().
+ * It starts over while a dialog is open, so that nobody is interrupted.
+ */
+export function countdown(seconds, show, done) {
+  let left = seconds;
+  const restart = () => { left = seconds; show(left); };
+  const timer = setInterval(() => {
+    if (document.querySelector("dialog[open]")) { restart(); return; }
+    left--;
+    if (left > 0) { show(left); return; }
+    clearInterval(timer);
+    done();
+  }, 1000);
+  restart();
+  return { restart, stop: () => clearInterval(timer) };
 }
 
 // In test mode (see test.js) this page is a frame, and each phone needs its own storage.
@@ -89,6 +107,12 @@ export function session() { try { return window.sessionStorage; } catch (e) { re
 export function keepCopy() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { /* no copy, fine */ });
 }
+
+/** The big screen in a frame on a phone: see phoneFrame() in full.js. */
+export const framed = window !== window.parent && !testNet;
+
+/** A phone, not a TV (some are 960 by 540), a computer or a tablet. */
+export const isPhone = () => Math.min(screen.width, screen.height) < 500;
 
 /** Keeps the screen on, where the browser supports it (needs https or localhost). */
 export function keepAwake() {

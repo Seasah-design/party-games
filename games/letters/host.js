@@ -173,6 +173,9 @@ const game = {
     // letIn() adds them to this round if it is still being written.
   },
 
+  /** For the ranking of the evening. */
+  result: () => (st.phase === "end" ? { id: st.id, sides: live().map((p) => ({ ids: [p.id], score: st.scores[p.id] })) } : null),
+
   /** A message from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(id, msg) {
     if (msg.id !== st.id || msg.r !== st.round || !st.inRound[id]) return false; // too late: another round
