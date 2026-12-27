@@ -31,6 +31,7 @@
 .tyTop, .tyHint { color: var(--mute); font-size: max(16px, calc(var(--u) * 2.5)); font-weight: 800; }
 .tyTop b { margin-inline-start: 1em; color: var(--accent); }
 .tyStage .tyQ { font-size: calc(var(--u) * 7.5); line-height: 1.3; text-wrap: balance; }
+.tyStage:has(.many) .tyQ { font-size: calc(var(--u) * 5.6); }
 .tyStage .tyQ.small { font-size: calc(var(--u) * 4.6); }
 .tyStage .tySecs { font-size: calc(var(--u) * 8); line-height: 1.1; min-height: 1.1em; }
 .tySecs { color: var(--accent); font-family: var(--display); direction: ltr; }
