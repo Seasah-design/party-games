@@ -97,6 +97,15 @@ const games = [
     test: () => import("./wires/test.js"), // the first hints for test.html
   },
   {
+    id: "forehead",
+    ...S.forehead.card,
+    wheel: { from: 2, to: 20, color: "#128a80", card: "#0f7168" },
+    art: "games/forehead/art.svg",
+    host: () => import("./forehead/host.js"),
+    player: () => import("./forehead/player.js"),
+    local: () => import("./forehead/local.js"),
+  },
+  {
     id: "songs",
     friends: true,
     ...S.songs.card,
