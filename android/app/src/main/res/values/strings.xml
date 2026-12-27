@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ألعاب السهرة</string>
+    <string name="to_tv">📺 على التلفزيون</string>
+    <string name="invite">ادعُ أصدقاءك</string>
+    <string name="send_link">أرسل الرابط</string>
+    <string name="done">تم</string>
+    <string name="new_room">غرفة جديدة</string>
+    <string name="opening">نفتح الغرفة…</string>
+    <string name="stop_tv">📺 أوقف العرض</string>
+    <string name="close">✕</string>
+    <string name="close_with_tv">ستُغلق الغرفة ويتوقف العرض على التلفزيون. اقطع الاتصال بالتلفزيون في الشاشة التالية.</string>
+    <string name="close_and_stop">أغلق وأوقف العرض</string>
+    <string name="no_cast">افتح مشاركة الشاشة من إعدادات هاتفك</string>
+    <string name="room_open">الغرفة مفتوحة</string>
+    <string name="room_open_text">اضغط للعودة إلى اللعبة</string>
+    <string name="close_question">تغلق الغرفة؟</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
+    <string name="offline">لا يوجد إنترنت</string>
+    <string name="retry">حاول مرة أخرى</string>
+</resources>
