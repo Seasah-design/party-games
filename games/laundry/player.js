@@ -1,7 +1,6 @@
 // نشر الغسيل - the phone. No rules here.
 import strings from "../../strings.js";
 import { el } from "../../engine/ui.js";
-import { MAX_TEXT, sentence } from "./parts.js";
 
 const S = strings.laundry;
 const LAST_CHANCE = 700; // ms before the end: what is typed but not sent goes to the big screen
@@ -10,6 +9,8 @@ let drawn = "";
 let draft = { key: "", text: "" }; // what is being typed, kept when the screen is drawn again
 let sendDraft = null;
 
+/** The question, with the name of whoever it is about. */
+const question = ({ q, name }) => el("div.laQ", el("b", q.split(/(@)/).filter(Boolean).map((part) => (part === "@" ? el("bdi.laWho", name) : part))));
 const big = (icon) => el("div.laEmoji", icon);
 
 const game = {
@@ -41,14 +42,15 @@ const SCREENS = {
   intro: (v) => [big("🧺"), el("h1", S.kinds[v.kind][0]), el("p", S.kinds[v.kind][1]), v.double && el("p.laDouble", S.double)],
 
   write: (v, send) => {
-    if (v.k < 0) return [big("👕"), v.mine.map((text) => el("div.laMine", el("bdi", text))), el("p", S.sent)];
-    const id = `${v.id} ${v.r} ${v.k}`;
+    if (v.mine == null) return [question(v), el("p", S.lookUp)];
+    if (v.mine) return [big("👕"), el("div.laMine", el("bdi", v.mine)), el("p", S.sent)];
+    const id = `${v.id} ${v.r}`;
     if (draft.key !== id) draft = { key: id, text: "" };
-    const input = el("textarea.laInput", { rows: 2, maxLength: MAX_TEXT, value: draft.text, autocomplete: "off", enterKeyHint: "send", "aria-label": S.fill, placeholder: v.ask ? "" : S.fill });
+    const input = el("textarea.laInput", { rows: 2, maxLength: v.max, value: draft.text, autocomplete: "off", enterKeyHint: "send", "aria-label": S.fill, placeholder: S.fill });
     const go = el("button.go.wide", { "data-main": "" }, S.send);
     const idea = el("button.laIdea", S.noIdea);
     const sent = () => { sendDraft = null; go.disabled = idea.disabled = input.disabled = true; };
-    const submit = () => { if (!go.disabled && send({ t: "text", k: v.k, v: input.value })) sent(); };
+    const submit = () => { if (!go.disabled && send({ t: "text", v: input.value })) sent(); };
     const check = () => {
       draft.text = input.value;
       go.disabled = !input.value.trim();
@@ -57,10 +59,9 @@ const SCREENS = {
     input.addEventListener("input", check);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
     go.addEventListener("click", submit);
-    idea.addEventListener("click", () => { if (send({ t: "idea", k: v.k })) sent(); });
+    idea.addEventListener("click", () => { if (send({ t: "idea" })) sent(); });
     check();
-    return [v.ask ? el("div.laQ", el("small", S.asked, v.n > 1 ? ` (${S.partOf(v.k + 1, v.n)})` : ""), el("b", v.ask)) : el("div.laQ", el("b", sentence(v))),
-      input, go, idea, v.ask && el("p", S.blind)];
+    return [question(v), input, go, idea];
   },
 
   show: (v, send) => {
@@ -74,7 +75,7 @@ const SCREENS = {
     if (!v.opts.length) return [big("🗳️"), el("p", S.noVote)];
     const box = el("div.laOpts");
     for (const o of v.opts) {
-      const button = el("button", el("span", v.kind === "mix" ? sentence(o) : el("bdi", o.texts[0])));
+      const button = el("button", el("span", el("bdi", o.text)));
       button.addEventListener("click", () => {
         if (button.disabled || !send({ t: "vote", v: o.i })) return;
         for (const b of box.children) b.disabled = b !== button;
@@ -82,7 +83,7 @@ const SCREENS = {
       });
       box.append(button);
     }
-    return [el("h2", S.pickBest), box];
+    return [el("h2", S.pickBest), question(v), box];
   },
 
   result: (v) => [big(v.best ? "🥇" : v.pts ? "👏" : "🧦"), v.best && el("h1", S.won),

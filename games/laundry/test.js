@@ -1,10 +1,10 @@
 // نشر الغسيل - extra buttons for test.html: every phone writes, or votes.
 import strings from "../../strings.js";
 import { pick } from "../../engine/ui.js";
-import { KINDS } from "./lines.js";
+import { ASK } from "./questions.js";
 
 const S = strings.laundry;
-const ideas = Object.values(KINDS).flatMap((k) => k.ideas);
+const ideas = ASK.flatMap(([, ...answers]) => answers);
 
 export default [
   { label: S.testFill, run(phones) {
