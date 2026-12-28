@@ -127,6 +127,16 @@ const games = [
     test: () => import("./tayar/test.js"), // answers for test.html
   },
   {
+    id: "jiran",
+    ...S.jiran.card,
+    wheel: { from: 2, to: 20, color: "#66751f", card: "#59661b" },
+    art: "games/jiran/art.svg",
+    host: () => import("./jiran/host.js"),
+    player: () => import("./jiran/player.js"),
+    bot: () => import("./jiran/bot.js"),
+    test: () => import("./jiran/test.js"), // answers for test.html
+  },
+  {
     id: "songs",
     friends: true,
     ...S.songs.card,
