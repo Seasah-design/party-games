@@ -62,7 +62,7 @@ const inApp = / wv\)/.test(navigator.userAgent); // the Android app can neither 
 const codeLink = (id) => new URL(`../code#${id}`, inApp ? location.href.replace(/^https:/, "http:") : location.href).href;
 
 /**
- * The switch, and what belongs to it while it is on. `send` takes {v: on}, {p: how long}, {d: "end" or "new"} or {k: a person}.
+ * The switch, and what belongs to it while it is on. `send` takes {v: on}, {p: how long}, {d: "start", "end" or "new"} or {k: a person}.
  * set(state) takes state() of tellRoom, or null where there is nothing to switch.
  */
 export function huntPanel(send, showResults) {
@@ -71,9 +71,10 @@ export function huntPanel(send, showResults) {
   const toggle = withEyes(el("button.huntSwitch", { role: "switch", onclick: () => send({ v: !now.on }) }, el("b", W.title), el("i")));
   const inner = el("div.huntMore"), more = el("details", el("summary", T.more), inner);
   const results = el("button.go.wide", { onclick: showResults }, T.results);
-  const link = inApp ? el("a.button.go.wide", { target: "_blank" }, W.link.button) // the page that opens has the same button
-    : el("button.go.wide", { onclick: sender(() => huntLink(now.id, "../"), W.link) }, W.link.button);
-  const node = el("div.huntPanel", { "data-tv": true, hidden: true }, toggle, link, results, more);
+  const link = inApp ? el("a.button.go", { target: "_blank" }, W.link.button) // the page that opens has the same button
+    : el("button.go", { onclick: sender(() => huntLink(now.id, "../"), W.link) }, W.link.button);
+  const start = el("button.go", { onclick: () => sure(T.startAsk(now.people.length), { d: "start" })() });
+  const node = el("div.huntPanel", { "data-tv": true, hidden: true }, toggle, el("div.huntGo", link, start), results, more);
   document.addEventListener("click", (e) => { // a press anywhere else closes the options, but not one in a question they ask
     if (more.open && !e.composedPath().some((x) => x === more || x.localName === "dialog")) more.open = false;
   });
@@ -105,6 +106,12 @@ export function huntPanel(send, showResults) {
     more.hidden = !state.on || !state.plan;
     results.hidden = !showResults || !state.on || state.s !== "end";
     link.hidden = more.hidden || state.s === "end";
+    start.hidden = more.hidden || !["empty", "wait"].includes(state.s);
+    if (!start.hidden) {
+      start.disabled = state.need > 0;
+      start.textContent = T.start(state.people.length, state.need);
+    }
+    link.classList.toggle("go", start.hidden || start.disabled); // one yellow button: what to do next
     if (inApp && !more.hidden) link.href = codeLink(state.id);
     if (!more.hidden) draw();
   };
@@ -125,14 +132,14 @@ export function tellRoom(room, changed, failed) {
   const say = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const setPlan = ({ days, end, from, to }) => say({ t: "plan", p: { days, end, from, to, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
   const id = () => (on ? mine.id : "");
-  const state = () => ({ on, id: id(), ...(on && view && { s: view.s, plan: view.plan, choices: view.choices, people: view.players }) });
+  const state = () => ({ on, id: id(), ...(on && view && { s: view.s, need: view.need, plan: view.plan, choices: view.choices, people: view.players }) });
   const tell = () => { panel.set(state()); changed(id()); };
 
   function connect() {
     if (!on || ws) return;
     const line = ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/api/${mine.id}/line`);
     const beat = setInterval(() => { if (line.readyState === 1) line.send("hb"); }, 30000);
-    line.onopen = () => { fails = 0; say({ t: "screen", o: mine.owner, r: room }); }; // the printed code now leads into this room
+    line.onopen = () => { fails = 0; say({ t: "screen", o: mine.owner, r: room, b: 1 }); }; // the printed code now leads into this room
     line.onmessage = ({ data }) => {
       if (ws !== line || data === "hb") return;
       const m = JSON.parse(data);
@@ -171,7 +178,7 @@ export function tellRoom(room, changed, failed) {
   function use(m) {
     if ("v" in m) turn(!!m.v);
     if (m.p && typeof m.p === "object") setPlan(m.p);
-    if (m.d === "end" || m.d === "new") say({ t: m.d });
+    if (["start", "end", "new"].includes(m.d)) say({ t: m.d });
     if (m.k) say({ t: "kick", id: m.k });
   }
 

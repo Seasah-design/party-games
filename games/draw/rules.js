@@ -6,6 +6,7 @@ import { squareColor, squareKind } from "./board.js";
 import { takeWord } from "./deck.js";
 import { AWARDS, GUESSED, NOBODY, TWISTS } from "./fun.js";
 import { play } from "./sound.js";
+import { key, same } from "../tayar/rules.js"; // comparing words without ال, hamza, ة and small typing mistakes
 
 const S = strings.draw;
 const EASIER_CHANCE = 0.15;
@@ -42,6 +43,8 @@ export const members = (team) => st.players.filter((p) => p.team === team);
 // Connection state comes from the engine each time, it is not part of the game.
 const people = () => new Map(api.players().map((p) => [p.id, p]));
 export const isOnline = (id) => { const p = people().get(id); return !!p && p.online; };
+/** In another place, without a view of the big screen. */
+export const isFar = (id) => { const p = people().get(id); return !!p && !!p.far && p.online; };
 const hasLeft = (id) => { const p = people().get(id); return !p || p.left; };
 export const here = () => st.players.filter((p) => !hasLeft(p.id));
 
@@ -228,7 +231,8 @@ function newWord() {
   Object.assign(st, { word, note, level, asked: false });
 }
 
-function start(pad) { // pad: "phone", "here" (on the big screen) or "" (a real board)
+function start(wanted, isHost) { // pad: "phone", "here" (on the big screen) or "" (a real board)
+  const pad = wanted || (!st.players.some((p) => isFar(p.id)) ? "" : isHost ? "here" : "phone"); // nobody far away can see a real board
   const p = player(st.drawer);
   p.turns++;
   const half = st.twist != null && TWISTS[st.twist].half;
@@ -254,6 +258,23 @@ function guessed() {
   const list = guessers();
   if (list.length === 1) finish(list[0].id);
   else st.phase = "who";
+}
+
+/** Whether this player, who is far away, may type a guess now. */
+export const mayType = (id) => st.phase === "draw" && !st.over && isFar(id) && guessers().some((p) => p.id === id);
+
+/** A typed or spoken guess. It may be a short sentence with the word in it, but not a list of words. */
+export function isRight(text) {
+  const word = key(st.word), size = word.split(" ").length, said = key(text).split(" ");
+  if (said.length > size + 2) return false;
+  return said.some((_, i) => i + size <= said.length && same(said.slice(i, i + size).join(" "), word));
+}
+
+/** The far-away player got it: nobody has to say who it was. */
+export function typedRight(id) {
+  st.left = st.end - Date.now();
+  st.secs = Math.min(st.time, Math.max(1, Math.round(st.time - st.left / 1000)));
+  finish(id);
 }
 
 function finish(guesserId) {
@@ -372,7 +393,7 @@ export function act(msg, by) {
       st.asked = true;
       return true;
     case "card other": if (!isHost) return false; st.drawer = chooseDrawer(st.drawer); newWord(); return true;
-    case "card start": if (!drawer) return false; start(msg.pad === true ? "phone" : isHost && msg.here ? "here" : ""); return true;
+    case "card start": if (!drawer) return false; start(msg.pad === true ? "phone" : isHost && msg.here ? "here" : "", isHost); return true;
     case "draw yes": if (!drawer) return false; guessed(); return true;
     case "draw no": case "who no": if (!drawer) return false; finish(null); return true;
     case "who back":

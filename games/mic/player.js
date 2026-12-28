@@ -25,7 +25,7 @@ const name = (v) => el("bdi", v.singer);
 const TEXT = {
   teams: () => say(S.pickTeam),
   early: () => [el("p.micSay.red", S.notYours), small(S.frozen)], // pressed before the mic was open
-  countdown: () => small(S.dontPress),
+  countdown: () => [say(S.remember), small(S.dontPress)],
   open: (v) => (v.out ? small(v.team ? S.teamOut : S.youAreOut) : say(v.frozen ? S.pressAgain : S.remember)),
   buzzed: (v) => (v.me ? [el("p.micSay.gold", S.singNow), small(S.ownSong)] : [say(name(v), " ", S.hasMic), v.by && small(v.by), small(v.mate ? S.cheer : S.isItRight)]),
   singing: (v) => (v.me ? [el("p.micSay.gold", S.singNow), small(S.pressWhenDone), v.min > 0 && small(S.minNote(v.min)), small(S.ownSong)] : TEXT.buzzed(v)),

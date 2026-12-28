@@ -99,7 +99,7 @@ const SCREENS = {
     const r = v.res;
     const [icon, text] = v.fk ? (r.caught ? ["🙈", S.gotCaught] : ["😏", S.notCaught])
       : r.caught ? ["🎯", S.foundIt] : ["🤔", r.top ? S.isInnocent(r.top) : S.noOne];
-    return [big(icon), el("h2", el("bdi", String(v.mine))), r.pts ? plus(r.pts) : null, asked(v), !r.last && el("p", S.newTask)];
+    return [big(icon), el("h2", el("bdi", text)), r.pts ? plus(r.pts) : null, asked(v), !r.last && el("p", S.newTask)];
   },
   roundEnd: (v) => [
     ...(v.delta ? [plus(v.delta), el("p", S.thisRound)] : [el("p", S.nothing)])],

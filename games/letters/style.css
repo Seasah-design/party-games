@@ -153,7 +153,7 @@
 }
 
 /* ---------- phone ---------- */
-.letPhone { display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: calc(100dvh - 150px); text-align: center; }
+.letPhone { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .letPhone p { margin: 0; }
 .letPoints { padding: 2px 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); color: var(--gold); font-weight: 800; }
 .letMid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 100%; }
@@ -164,7 +164,7 @@
 .letGot { font-size: var(--t8); line-height: 1.2; }
 .letMid .letGot { color: var(--green); font-weight: 800; }
 
-.letWrite { display: flex; flex-direction: column; gap: 10px; width: 100%; padding-bottom: 20px; }
+.letWrite { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .letWriteTop { display: flex; align-items: center; gap: 12px; text-align: start; }
 .letWriteTop .letTile { font-size: var(--t8); }
 .letWriteTop > div { flex: 1; }
@@ -172,16 +172,17 @@
 .letTime.hot { color: var(--red); }
 .letNotice:empty { display: none; }
 .letBanner { padding: 4px; border-radius: 12px; background: var(--pink); color: #fff; font-weight: 800; }
-.letField { position: relative; display: block; text-align: start; }
-.letField span { display: block; margin-bottom: 2px; color: var(--mute); font-size: var(--t2); }
+.letField { position: relative; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); align-items: center; gap: 8px; text-align: start; }
+.letField span { font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
 .letField input { width: 100%; padding-inline-end: 2.4em; font-size: var(--t4); font-weight: 800; scroll-margin: 90px 0 140px; }
 .letField.ok input { border-color: var(--green); }
 .letField.bad input { border-color: var(--red); }
-.letField i { position: absolute; inset-inline-end: 14px; bottom: .7em; font-style: normal; font-weight: 800; }
+.letField i { position: absolute; inset-inline-end: 14px; top: 50%; translate: 0 -50%; font-style: normal; font-weight: 800; }
 .letField.ok i::after { content: "✓"; color: var(--green); }
 .letField.bad i::after { content: "!"; color: var(--red); }
-.letNote { min-height: 1.4em; color: var(--red); font-weight: 800; font-size: var(--t2); }
-.letDone { font-size: var(--t5); }
+.letNote:empty { display: none; }
+.letNote { color: var(--red); font-weight: 800; font-size: var(--t2); }
+.letWrite .letDone { margin: 0; font-size: var(--t5); }
 
 .letCatTop { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; }
 .letCatTop .letTile { font-size: var(--t7); }
@@ -189,11 +190,15 @@
 .letCatTop small { display: block; color: var(--mute); }
 .letCatTop b { font-size: var(--t6); }
 .letItems { display: flex; flex-direction: column; gap: 8px; width: 100%; }
-.letItem { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 14px; text-align: start; }
-.letItemText { flex: 1; min-width: 0; }
+.letItem { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 48px; padding: 2px 14px; border-radius: 14px; text-align: start; }
+.letItemText { flex: 1; display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 10px; min-width: 0; }
+.letPhone > .go { margin: 0; }
 .letItemText small { display: block; color: var(--mute); font-size: var(--t2); }
 .letItemText b { display: block; overflow-wrap: anywhere; font-size: var(--t5); }
 .letThumb { font-size: var(--t5); opacity: .35; }
+.letItems:has(> :nth-child(7)) { display: grid; grid-template-columns: 1fr 1fr; } /* a big group: two beside each other */
+.letItems:has(> :nth-child(7)) .letItemText { display: block; }
+.letItems:has(> :nth-child(7)) .letItemText * { font-size: var(--t2); line-height: 1.3; }
 .letItem.rejected { border-color: var(--red); background: #ff5a5a22; }
 .letItem.rejected .letThumb { opacity: 1; }
 .letItem.rejected b { text-decoration: line-through; }
@@ -203,3 +208,4 @@
 
 /* titles, like h1 to h3 */
 .letTile, .letBig, .letSecs, .letHead h2, .letOver, .letPodium span, .letSay, .letTime { font-family: var(--display); font-weight: 400; }
+main:has(> .letPhone) { display: grid; grid-template-columns: minmax(0, 1fr); } /* as high as what is left */

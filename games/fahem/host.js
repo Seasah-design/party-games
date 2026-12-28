@@ -260,7 +260,6 @@ const game = {
       el("select", { value: String(settings[key]), onchange: (e) => { settings[key] = Number(e.target.value); save(); } },
         values.map((v) => el("option", { value: String(v) }, text(v)))));
     return el("div",
-      el("div.fhHow", S.how.map(([icon, text]) => el("div", el("b", icon), text))),
       el("div.fhChoices", choice(S.rounds, "rounds", ROUNDS, String), choice(S.answerTime, "ans", ANSWER, S.seconds), choice(S.talkTime, "disc", TALK, S.seconds)));
   },
 

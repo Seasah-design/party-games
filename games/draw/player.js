@@ -2,7 +2,9 @@
 // Draws what host.js put in viewFor().
 import strings from "../../strings.js";
 import { el, nameTag, store } from "../../engine/ui.js";
+import { drawBoard } from "./board.js";
 import { Pad } from "./ink.js";
+import { farScreen, farLive, saidLine, watching } from "./far.js";
 import { category, dice, dot, ring, twistCard } from "./parts.js";
 
 const S = strings.draw;
@@ -11,23 +13,28 @@ const WARNED = "party-draw-warned"; // the "small screen" remark was shown
 let pad = null;        // the canvas of this turn, kept while the view changes
 let lastView = "";
 let onScreen = false;  // draw on this screen instead of on a real board
+let peeked = "";       // the moment for which the secret word is shown
 let meaning = false;   // the "شو يعني؟" box is open
 
 /**
- * The secret word, shown only while the drawer holds it down: the drawer's own teammates
- * usually sit right next to them, and they are the ones guessing.
+ * The secret word, hidden until the drawer taps it, and again after another tap: the drawer's own teammates
+ * usually sit right next to them, and they are the ones guessing. `moment`: a new one hides it again.
  */
-function secretWord(word, spec = "button.peek") {
-  const face = el("span", S.peek);
-  const node = el(spec, { "data-tv": true }, face); // never on the leader's phone: see engine/remote.js
-  const show = (on) => { node.classList.toggle("on", on); face.replaceChildren(on ? el("b", word) : S.peek); };
-  node.addEventListener("pointerdown", (e) => { e.preventDefault(); show(true); });
-  for (const name of ["pointerup", "pointerleave", "pointercancel"]) node.addEventListener(name, () => show(false));
-  node.addEventListener("contextmenu", (e) => e.preventDefault());
+function secretWord(word, moment, spec = "button.peek") {
+  const face = el("span");
+  const node = el(spec, { "data-tv": true, onclick: () => { peeked = peeked === moment ? "" : moment; show(); } }, face); // never on the leader's phone: see engine/remote.js
+  const show = () => {
+    const on = peeked === moment;
+    node.classList.toggle("on", on);
+    face.replaceChildren(...(on ? [el("b", word), el("small", S.unpeek)] : [S.peek]));
+  };
+  show();
   return node;
 }
 
 export default {
+  live: farLive,
+
   playerView(view, api) {
     const json = JSON.stringify(view);
     const again = json === lastView; // the same view twice means we were gone for a moment
@@ -41,6 +48,7 @@ export default {
     const tools = { send, redraw, now: api.now };
 
     if (drawing && view.phase === "draw") {
+      watching(view, tools);
       const fresh = !pad;
       if (fresh) pad = new Pad(view.key, send, view.limits);
       else if (again || pad.lost) pad.resend();
@@ -49,6 +57,8 @@ export default {
       if (fresh) pad.fit();
       return;
     }
+    watching(view, tools);
+    if (view.far && !view.isDrawer && view.paper) { farScreen(view, tools, api.root); return; }
     const screen = view.isDrawer && DRAWER[view.phase] ? DRAWER[view.phase] : SCREENS[view.phase];
     api.root.replaceChildren(el("div.drawPhone", screen(view, tools)));
   },
@@ -59,7 +69,8 @@ const drawerLine = (view) => view.named && el("p.lead.center", "✎ ", S.draws, 
 
 // ---------- everyone ----------
 
-const rolling = (view) => [turnLine(view), dice(6, true)];
+const farBoard = (view) => view.board && drawBoard(view.board);
+const rolling = (view) => [turnLine(view), view.roll ? dice(view.roll) : dice(6, true), farBoard(view)];
 
 const SCREENS = {
   idle: () => el("div.panel.center", el("p.lead", S.drawerWaiting)),
@@ -77,18 +88,20 @@ const SCREENS = {
 
   roll: (view, { send }) => [
     view.isDrawer ? el("div.notice", S.yourTurn) : view.mine && !view.solo ? el("div.notice.calm", S.yourTeamTurn) : turnLine(view),
-    !view.isDrawer && drawerLine(view),
-    view.isDrawer || (view.mine && !view.solo) ? el("button.rollButton", { onclick: () => send({ t: "roll" }) }, dice(6), S.roll) : el("p.note.center", S.watch),
+    view.isDrawer ? el("p.lead.center", S.rollFirst) : drawerLine(view),
+    view.isDrawer || (view.mine && !view.solo) ? el("button.rollButton", { onclick: () => send({ t: "roll" }) }, dice(6), S.roll) : !view.far && el("p.note.center", S.watch),
+    farBoard(view),
   ],
   rolling,
   moving: rolling,
 
-  card: (view) => [turnLine(view), drawerLine(view), category(view.cat, view.level), twistCard(view.twist), el("p.note.center", S.watch)],
+  card: (view) => [turnLine(view), drawerLine(view), category(view.cat, view.level), twistCard(view.twist), el("p.note.center", view.far ? S.soon : S.watch), farBoard(view)],
 
   draw: (view, { now }) => [
     turnLine(view),
     view.over ? el("div.notice.calm", S.timeUp) : ring(view.end, view.time, view.cat, now),
     category(view.cat, view.level),
+    view.far && el("p.note.center", S.noPad),
     (view.mine || view.solo) && !view.over && el("div.notice.calm", S.guessAloud),
   ],
 
@@ -119,7 +132,7 @@ const SCREENS = {
 
 function wordCard(view, tools) {
   return category(view.cat, view.level,
-    secretWord(view.word),
+    secretWord(view.word, `${view.key} ${view.phase}`),
     el("button.ask", { onclick: () => { meaning = true; tools.send({ t: "hint" }); tools.redraw(); } }, S.meaning));
 }
 
@@ -143,13 +156,14 @@ const judge = (view, { send }) => el("div.judge",
 
 const DRAWER = {
   card(view, tools) {
+    if (view.mustPad) onScreen = true; // somebody far away can't see a real board
     const warn = onScreen && innerWidth < 600 && !store.get(WARNED);
     const where = (label, value) => el(onScreen === value ? "button.chip.on" : "button.chip",
       { "aria-pressed": String(onScreen === value), onclick: () => { onScreen = value; tools.redraw(); } }, label);
     return [
       wordCard(view, tools),
       twistCard(view.twist),
-      el("div.where", where(S.whereBoard, false), where(S.whereScreen, true)),
+      !view.mustPad && el("div.where", where(S.whereBoard, false), where(S.whereScreen, true)),
       warn && el("p.note.center", S.smallScreen),
       el("button.go.wide.huge", {
         onclick: () => { if (onScreen) store.set(WARNED, true); tools.send({ t: "start", pad: onScreen }); },
@@ -162,6 +176,7 @@ const DRAWER = {
   draw: (view, tools) => [
     view.over ? el("div.notice.calm", S.timeUp) : ring(view.end, view.time, view.cat, tools.now),
     wordCard(view, tools),
+    saidLine,
     judge(view, tools),
     meaningBox(view, tools),
   ],
@@ -178,7 +193,7 @@ function padScreen(view, tools) {
   return el("div.padScreen",
     el("header",
       view.over ? el("b.timeUp", S.timeUp) : ring(view.end, view.time, view.cat, tools.now),
-      secretWord(view.word, "button.peek.padWord"),
+      secretWord(view.word, `${view.key} ${view.phase}`, "button.peek.padWord"),
       el("button", { onclick: () => { meaning = true; tools.send({ t: "hint" }); tools.redraw(); } }, S.meaning)),
-    pad.box, pad.tools, judge(view, tools), meaningBox(view, tools));
+    pad.box, saidLine, pad.tools, judge(view, tools), meaningBox(view, tools));
 }

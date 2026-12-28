@@ -1,6 +1,6 @@
 // ارسم وخمّن - pieces drawn on both the big screen and the phone.
 import strings from "../../strings.js";
-import { el } from "../../engine/ui.js";
+import { el, nameTag } from "../../engine/ui.js";
 import { COLORS } from "./deck.js";
 
 const S = strings.draw;
@@ -19,6 +19,9 @@ export const category = (cat, level, ...inside) => el("div.category", { style: `
   el("div.categoryName", S.categories[cat]),
   el("div.stars", { title: S.levels[level] }, "★".repeat(level) + "☆".repeat(3 - level), " ", el("small", S.levels[level])),
   inside);
+
+/** What players far away guessed: [[name, guess]] */
+export const saidNames = (list) => list.map(([name, guess]) => el("span", nameTag(name), ": ", el("bdi", guess)));
 
 export const twistCard = (text) => text && el("div.twist", el("b", S.twist), " ", text, el("small", S.bonus));
 
