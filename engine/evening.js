@@ -6,7 +6,7 @@
 //   tried: [game ids], played: [those that are off the wheel], skipped: [the same], turn: the key of who spun last}
 
 const POINTS = [3, 2, 1];
-const STALE = 6 * 60 * 60 * 1000; // after this long without a game, a new evening begins
+export const STALE = 6 * 60 * 60 * 1000; // after this long without a game, a new evening begins
 
 export const newEvening = (now) => ({ at: now, games: 0, people: {}, last: null, tried: [], played: [], skipped: [], turn: null });
 

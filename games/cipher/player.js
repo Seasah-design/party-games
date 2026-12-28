@@ -86,7 +86,7 @@ function foot(view, send, now) {
   if (view.phase === "guessing") return el("div.voting.grow", clueText(view), voting(view, send, now), places);
   if (view.side === view.turn) return clueForm(view, send);
   const mine = view.side !== null ? view.side : view.team;
-  return el("div.voting.grow", el("p.clue.wait", view.side !== null || (mine !== null && mine !== view.turn) ? S.notYourTurn : S.waitAnyClue), places);
+  return el("div.voting.grow", el("p.clue.wait", view.side !== null || (mine !== null && mine !== view.turn) ? (view.mode === "normal" ? S.otherTurn[view.turn] : S.notYourTurn) : S.waitAnyClue), places);
 }
 
 /** Who wants what, and for those who vote: ending the guessing, and confirming when most agree. */
@@ -135,7 +135,7 @@ function clueForm(view, send) {
     if (!send({ t: "clue", n: view.n, word, number: draft.number })) error.textContent = strings.play.reconnecting;
   };
   return el("form.clueForm", { onsubmit, noValidate: true },
-    error,
+    el("p.clueHow", S.clueHow), error,
     el("div.clueRow", input,
       el("button.step", { type: "button", "aria-label": S.less, onclick: step(-1) }, "−"), number,
       el("button.step", { type: "button", "aria-label": S.more, onclick: step(1) }, "+")),

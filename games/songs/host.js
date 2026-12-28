@@ -243,9 +243,8 @@ const game = {
   settingsView(settings, hostSide) {
     api = hostSide;
     const keep = () => store.set(SETTINGS, settings);
-    return el("div",
+    return el("div.soSetup",
       library(),
-      el("div.soHow", S.how.map(([icon, text]) => el("div", el("b", icon), text))),
       el("label.field", S.turns,
         el("select", { value: String(settings.turns), onchange: (e) => { settings.turns = Number(e.target.value); keep(); } },
           TURNS.map((n) => el("option", { value: String(n) }, S.turnsOf(n))))),

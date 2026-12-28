@@ -10,7 +10,7 @@ import { ASK, NAMED } from "./questions.js";
 import { sounds, wake } from "./sound.js";
 
 const S = strings.laundry;
-const MAX = 12, MAX_TEXT = 60;
+const MAX = 12, MAX_TEXT = 45;
 const INTRO = 5000, VOTE = 30000, RESULT = 12000, SHOW = 5500;
 const ROUNDS = [3, 6, 9], TIMES = [45, 60, 90];
 const ORDER = ["ask", "ask", "named"];
@@ -268,9 +268,7 @@ const game = {
     const choice = (label, key, values, text) => el("label.field", label,
       el("select", { value: String(settings[key]), onchange: (e) => { settings[key] = Number(e.target.value); store.set(SETTINGS, settings); } },
         values.map((v) => el("option", { value: String(v) }, text(v)))));
-    return el("div",
-      el("div.laHow", S.how.map(([icon, text]) => el("div", el("b", icon), text))),
-      el("div.laChoices", choice(S.rounds, "rounds", ROUNDS, String), choice(S.time, "time", TIMES, S.seconds)));
+    return el("div.laChoices", choice(S.rounds, "rounds", ROUNDS, String), choice(S.time, "time", TIMES, S.seconds));
   },
 
   hostView(state, hostSide) {

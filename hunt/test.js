@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHALLENGES, timesOf } from "./src/challenges.js";
-import { MAX, act, count, deleteAt, isNight, join, newHunt, nextEvent, phoneView, screenView, setPlan, tick } from "./src/rules.js";
+import { CHALLENGES, isSeen, timesOf } from "./src/challenges.js";
+import { MAX, act, begin, count, deleteAt, isNight, join, newHunt, nextEvent, phoneView, screenView, setPlan, tick } from "./src/rules.js";
 import { cleanPlan, schedule } from "./src/time.js";
 
 const party = (n) => { const h = newHunt(0); for (let i = 0; i < n; i++) join(h, `k${i}`, `P${i}`, i); return h; };
@@ -19,6 +19,9 @@ const sound = (h) => { // one circle of everybody alive, and nobody hunts their 
   if (living.length > 2) for (const p of living) assert.notEqual(byId(h, p.target).target, p.id);
 };
 
+test("the phone knows what is to be heard and what is to be seen", () => {
+  assert.ok(isSeen("رسم قطة") && isSeen("تبديل المكان 3 مرات") && !isSeen("كلمة «بطيخ» 3 مرات") && !isSeen("حزّورة"));
+});
 test("no challenge is there twice", () => assert.equal(new Set(CHALLENGES).size, CHALLENGES.length));
 
 test("secrets go out when four are here, in one ring", () => {
@@ -309,4 +312,25 @@ test("500 messy two-day hunts", () => {
     }
     assert.ok(h.ended);
   }
+});
+
+test("with a start button nothing begins or runs out until the host presses it", () => {
+  const plan = { days: 1, end: "01:00", from: "", to: "", tz: "Europe/Amsterdam" };
+  const noon = at("2026-12-27T12:00+01:00"), evening = at("2026-12-28T20:00+01:00");
+  const h = { ...newHunt(noon), manual: true };
+  setPlan(h, plan, noon);
+  for (let i = 0; i < 3; i++) join(h, `k${i}`, `P${i}`, noon);
+  assert.equal(begin(h, plan, noon), false); // too few
+  for (let i = 3; i < 6; i++) join(h, `k${i}`, `P${i}`, noon);
+  assert.equal(h.dealt, false);
+  assert.equal(tick(h, evening), false);
+  assert.ok(deleteAt(h) > evening && !h.ended);
+  assert.deepEqual([phoneView(h, "k0", evening).s, phoneView(h, "k0", evening).need, screenView(h, evening).need], ["wait", 0, 0]);
+  assert.equal(begin(h, plan, evening), true);
+  assert.equal(h.end, at("2026-12-29T01:00+01:00"));
+  sound(h);
+  join(h, "late", "Late", evening + HOUR);
+  sound(h);
+  assert.equal(phoneView(h, "late", evening).s, "hunt");
+  assert.equal(begin(h, plan, evening), false);
 });

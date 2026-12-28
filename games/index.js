@@ -2,6 +2,7 @@
 // The host loads host.js, phones load player.js. `local` is optional: a version
 // for one phone, or for a big screen without phones (`wide`). Each game's look is in its style.css, listed in styles.css.
 // `bot` is optional too: what players made by the computer do, for host.html?bots.
+// `far: true`: the phone shows enough to play without seeing the big screen, for someone in another place.
 // `test` is optional too: buttons that test.html shows while this game is on the big screen.
 // `wheel` puts a game on the wheel that picks the next one: for how many players, its colour there, and a shorter
 // name if it needs one, `card`: a darker colour for its card, where the text is white. Without it (a game that needs preparing first) the wheel never picks it.
@@ -39,6 +40,7 @@ const games = [
   },
   {
     id: "draw",
+    far: true,
     ...S.draw.card,
     wheel: { from: 2, to: 20, color: "#cf3672" },
     art: "games/draw/art.svg",
@@ -128,6 +130,7 @@ const games = [
   },
   {
     id: "tayar",
+    far: true,
     ...S.tayar.card,
     wheel: { from: 4, to: 20, color: "#0d7f8f" },
     art: "games/tayar/art.svg",
@@ -135,6 +138,17 @@ const games = [
     player: () => import("./tayar/player.js"),
     bot: () => import("./tayar/bot.js"),
     test: () => import("./tayar/test.js"), // answers for test.html
+  },
+  {
+    id: "jiran",
+    far: true,
+    ...S.jiran.card,
+    wheel: { from: 2, to: 20, color: "#66751f", card: "#59661b" },
+    art: "games/jiran/art.svg",
+    host: () => import("./jiran/host.js"),
+    player: () => import("./jiran/player.js"),
+    bot: () => import("./jiran/bot.js"),
+    test: () => import("./jiran/test.js"), // answers for test.html
   },
   {
     id: "songs",

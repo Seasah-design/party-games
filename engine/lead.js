@@ -1,7 +1,7 @@
 // The leader's phone as the remote control of the big screen. This half runs on the phone:
 // it draws what remote.js listed, and sends back what the leader presses.
 import S from "../strings.js";
-import { art, cardLook, cardName, findGame, playersMark } from "./theme.js";
+import { art, cardLook, cardName, findGame, playersMark, showSteps, stepsList } from "./theme.js";
 import { shareButton } from "./share.js";
 import { ask, el } from "./ui.js";
 
@@ -71,14 +71,14 @@ function drawer(root, send) {
 }
 
 /**
- * The controls of one phone. `send` takes a command for the big screen, `code` is the room. Returns:
+ * The controls of one phone. `send` takes a command for the big screen, `code` is the room, `more` stands in the window with everything else. Returns:
  *   bar        goes between the header and the game: the button to go on
  *   button     goes in the header: opens everything else
  *   lobby      what the leader sees instead of the waiting screen
  *   show(msg)  a new "lead" message from the big screen. Returns whether this phone leads.
  *   close()    leaves nothing open
  */
-export function leadControls(send, code) {
+export function leadControls(send, code, more = null) {
   let now = null, menuKey = "";
 
   // ---------- choosing a game ----------
@@ -91,19 +91,19 @@ export function leadControls(send, code) {
       art(g), el("span.cardTitle", cardName(g)), playersMark(g))));
   }
   const wheel = el("button.go.leadWheel", { onclick: () => send({ a: "wheel" }) }, S.wheel.menu);
-  const end = el("button.wide", { onclick: () => send({ a: "end" }) }, S.evening.end);
-  const menu = el("div", wheel, el("p.lead", S.lead.menu), cards, shareButton(code, "button.wide"), end);
+  const end = el("button", { onclick: () => send({ a: "end" }) }, S.evening.end);
+  const menu = el("div", wheel, el("p.lead", S.lead.menu), cards, el("div.leadEnd", shareButton(code, "button"), end));
 
-  // ---------- the end of the evening ----------
+  // ---------- the end of the evening, or whether to continue the last one ----------
   const choices = el("div.leadChoices"), drawChoices = drawer(choices, send);
-  const finale = el("div.panel", el("h3", S.evening.over), choices);
+  const asked = el("h3"), note = el("p.note", S.offer.note), finale = el("div.panel", asked, choices, note);
 
   // ---------- settings and start ----------
   const top = el("div.leadTop"), items = el("div.leadItems"), start = el("div.leadStart");
   const drawItems = drawer(items, send), drawStart = drawer(start, send);
   const settings = el("div.leadItems"), drawSettings = drawer(settings, send);
-  const more = el("details.leadMore", el("summary", S.wheel.settings), settings); // closed: a game is ready to start as it is
-  const setup = el("div", top, items, more, start);
+  const options = el("details.leadMore", el("summary", S.wheel.settings), settings); // closed: a game is ready to start as it is
+  const setup = el("div", top, items, options, start);
   const lobby = el("div.lead");
 
   // ---------- during a game ----------
@@ -111,9 +111,10 @@ export function leadControls(send, code) {
   const drawBar = drawer(bar, send);
   const rest = el("div.leadItems"), people = el("div.leadPeople"), message = el("p.err");
   const drawRest = drawer(rest, send);
+  const how = el("button.wide", { onclick: () => { sheet.close(); showSteps(findGame(now.game)); } }, S.common.how);
   const sheet = el("dialog.leadSheet",
     el("header.top", el("h3", "👑 ", S.lead.title), el("button", { onclick: () => sheet.close() }, S.lead.done)),
-    message, rest, el("h3", S.lead.people), people, shareButton(code, "button.wide"),
+    message, how, rest, el("h3", S.lead.people), people, shareButton(code, "button.wide"), more,
     el("button.wide", { onclick: async () => { if (await ask(S.host.confirmExit)) { sheet.close(); send({ a: "close" }); } } }, S.lead.close));
   const button = el("button", { hidden: true, onclick: () => { if (!sheet.isConnected) document.body.append(sheet); open(sheet); } }, "👑 ", S.lead.button);
   let peopleKey = "";
@@ -153,7 +154,9 @@ export function leadControls(send, code) {
     if (before !== now.stage) { shut(sheet); scrollTo(0, 0); }
     const main = now.items.filter((x) => x.main), others = now.items.filter((x) => !x.main);
     const playing = now.stage === "game" || now.stage === "wheel"; // the phone shows the game, or whose turn it is to spin
-    if (now.stage === "finale") {
+    if (now.stage === "finale" || now.stage === "offer") {
+      note.hidden = now.stage !== "offer";
+      asked.textContent = now.stage === "offer" ? S.offer.title : S.evening.over;
       drawChoices(now.items.map((x) => ({ ...x, g: 0 })));
       if (finale.parentNode !== lobby) lobby.replaceChildren(finale);
     }
@@ -165,16 +168,18 @@ export function leadControls(send, code) {
     }
     if (now.stage === "setup") {
       const entry = findGame(now.game);
-      if (entry && top.dataset.game !== entry.id) { top.dataset.game = entry.id; more.open = false; top.replaceChildren(art(entry), el("h2", entry.name)); }
-      drawItems(others.filter((x) => !x.set));
+      if (entry && top.dataset.game !== entry.id) { top.dataset.game = entry.id; options.open = false; top.replaceChildren(art(entry), el("h2", entry.name), stepsList(entry)); }
+      const beside = (x) => !x.set && x.k === "b"; // "another game" stands beside "start"
+      drawItems(others.filter((x) => !x.set && !beside(x)));
       drawSettings(others.filter((x) => x.set));
-      more.hidden = !others.some((x) => x.set && x.k !== "p");
-      drawStart(main);
+      options.hidden = !others.some((x) => x.set && x.k !== "p");
+      drawStart([...main, ...others.filter(beside)].map((x) => ({ ...x, g: 0 })));
       if (setup.parentNode !== lobby) lobby.replaceChildren(setup);
     }
     bar.hidden = !playing || !main.length;
     drawBar(playing ? main : []);
     drawRest(playing ? others : []);
+    how.hidden = now.stage !== "game";
     message.textContent = now.err;
     drawPeople();
     if (now.box) {

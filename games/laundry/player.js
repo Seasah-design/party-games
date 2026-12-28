@@ -73,7 +73,7 @@ const SCREENS = {
   vote: (v, send) => {
     if (v.voted) return [big("🗳️"), el("h2", S.voted), el("p", S.lookUp)];
     if (!v.opts.length) return [big("🗳️"), el("p", S.noVote)];
-    const box = el("div.laOpts");
+    const box = el(`div.laOpts${v.opts.length > 4 ? ".many" : ""}`);
     for (const o of v.opts) {
       const button = el("button", el("span", el("bdi", o.text)));
       button.addEventListener("click", () => {

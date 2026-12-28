@@ -2,6 +2,7 @@
 // messages between the phones and the running game. No game rules in here.
 import S from "../strings.js";
 import games from "../games/index.js";
+import { accountButton } from "./account.js";
 import * as evenings from "./evening.js";
 import * as botPlayers from "./bots.js";
 import { createRoom } from "./net.js";
@@ -10,13 +11,13 @@ import { qrCode } from "./qr.js";
 import { roomLink, shareButton } from "./share.js";
 import * as remote from "./remote.js";
 import { boardView, createWheel, finaleView, triedView } from "./wheel.js";
-import { art, cardFace, cardLook, findGame, playersMark, setTheme } from "./theme.js";
-import { ask, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
+import { art, cardFace, cardLook, findGame, playersMark, setTheme, stepsList } from "./theme.js";
+import { ask, claim, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
 const AUTO_SECONDS = 5; // between the last player joining and the start
 const MAX_RECORDS = 60; // including people who left in the middle of a round
-const SAVED = "party-host";   // in this tab only, for when the page is refreshed
+const SAVED = "party-host";   // in this tab for when the page is refreshed, and in this browser for when it was closed
 const LEAD_WAIT = 20000;      // a leader who is offline (noticed after some 10 seconds) has this long to come back
 const EVENING = "party-evening"; // the points of the evening, also for when the computer was closed in between
 // Between two games, in seconds: the result, someone's turn to spin, the rules of the next game.
@@ -47,6 +48,8 @@ export async function runHost(app) {
   let evening = evenings.openEvening(testNet || botPlayers.wanted() ? null : store.get(EVENING), Date.now());
   let wheel = null;       // the wheel is on the screen, see openWheel()
   let finale = false;     // or the winners of the evening
+  let offer = null;       // or the question whether to continue: {room: what was saved of the room, or null}
+  let mine = false;       // no other tab has a room open, so this one may keep its room in the browser
   let after = null;       // the countdown from a finished game to the wheel
   let counted = false;    // the game on the screen has given its points
 
@@ -76,6 +79,7 @@ export async function runHost(app) {
   function closeRoom() {
     leaving = true;
     store.set(SAVED, null, session());
+    if (mine) store.set(SAVED, null);
     if (room) room.close();
     setTimeout(() => { page.location.href = framed ? "index.html#menu" : "./"; }, room ? 450 : 0);
   }
@@ -87,26 +91,39 @@ export async function runHost(app) {
   // ---------- surviving a refresh ----------
   // The room, its players and the chosen game always come back. A running game
   // does too if it has save() and restore(); otherwise everyone is in the lobby.
+  // When the page was closed, all this only comes back if the host wants it: see the offer below.
   let savedJson = "";
   function save() {
-    if (leaving || testNet || bots) return;
+    if (leaving || testNet || bots || offer) return; // until the offer is answered, the old room stays saved
     const running = round && game.save;
     const data = {
       code: room.code, nextId, leader, game: entry && entry.id,
-      players: present().map(({ id, key, typed, name }) => ({ id, key, typed, name })),
+      players: present().map(({ id, key, typed, name, far }) => ({ id, key, typed, name, far })),
       round: running ? [...round] : null, state: running ? game.save() : null,
     };
     const json = JSON.stringify(data);
-    if (json !== savedJson) { savedJson = json; store.set(SAVED, data, session()); }
+    if (json === savedJson) return;
+    savedJson = json;
+    store.set(SAVED, data, session());
+    if (mine) store.set(SAVED, { ...data, at: Date.now() });
   }
   function loadSaved() {
     const [visit] = page.performance.getEntriesByType("navigation");
     const data = visit && visit.type !== "navigate" && !testNet ? store.get(SAVED, session()) : null;
-    if (!data || !Array.isArray(data.players)) return null;
+    return takeBack(data) ? data : null;
+  }
+  /** What was saved in this browser of a room that was closed not long ago, with someone in it. */
+  function loadClosed() {
+    const data = store.get(SAVED);
+    const recent = data && Date.now() - data.at < evenings.STALE && Array.isArray(data.players) && data.players.length > 0;
+    return recent && takeBack(data) ? data : null;
+  }
+  function takeBack(data) {
+    if (!data || !Array.isArray(data.players)) return false;
     for (const p of data.players) players.set(p.id, { ...p, online: false, left: false });
     nextId = data.nextId;
     if (players.has(data.leader)) { leader = data.leader; checkLeader(); }
-    return data;
+    return true;
   }
 
   // ---------- players ----------
@@ -171,6 +188,7 @@ export async function runHost(app) {
     if (msg.t === "leave") { remove(id); return; }
     if (msg.t === "l") { if (id === leader) onLead(msg); return; }
     if (msg.t === "w") { onWheel(id, msg); return; }
+    if (msg.t === "far") { players.get(id).far = msg.on === true; refresh(); return; } // whether they can't see this screen
     if (msg.t !== "g" || !round || !round.has(id)) return;
     if (!msg.m || typeof msg.m !== "object" || Array.isArray(msg.m)) return;
     if (game.onMessage(id, msg.m) !== false) refresh(); // false: nothing changed
@@ -211,7 +229,7 @@ export async function runHost(app) {
     leadSoon = 0;
     if (!room || !leader || leaving) return;
     remote.clear();
-    const stage = round ? "game" : finale ? "finale" : wheel ? "wheel" : entry ? "setup" : "menu";
+    const stage = round ? "game" : offer ? "offer" : finale ? "finale" : wheel ? "wheel" : entry ? "setup" : "menu";
     const msg = {
       t: "lead", on: true, stage, game: entry && entry.id,
       games: stage === "menu" ? games.map((g) => g.id) : [], wheel: canSpin(), end: evening.games > 0,
@@ -223,15 +241,16 @@ export async function runHost(app) {
     const json = JSON.stringify(msg);
     if (json !== lastLead && room.send(leader, msg)) lastLead = json;
   }
+  const inMenu = () => !entry && !round && !wheel && !finale && !offer;
   const leadChanged = () => { if (!leadSoon) leadSoon = setTimeout(sendLead, 40); };
 
   function onLead(msg) {
     const other = players.get(msg.id);
     if (msg.a === "do") { touched(); remote.use(msg.id, msg.v); lastLead = ""; leadChanged(); } // always answer: the phone may show something else
-    if (msg.a === "wheel" && !entry && !round && !wheel && !finale) openWheel();
-    if (msg.a === "end" && !entry && !round && !wheel && !finale) openFinale();
-    if (msg.a === "at" && !entry && !wheel && !finale && games.includes(findGame(msg.id))) { looking = findGame(msg.id); drawLooking(); }
-    if (msg.a === "pick" && !entry && !round && !wheel && !finale && games.includes(findGame(msg.id))) choose(findGame(msg.id));
+    if (msg.a === "wheel" && inMenu()) openWheel();
+    if (msg.a === "end" && inMenu()) openFinale();
+    if (msg.a === "at" && inMenu() && games.includes(findGame(msg.id))) { looking = findGame(msg.id); drawLooking(); }
+    if (msg.a === "pick" && inMenu() && games.includes(findGame(msg.id))) choose(findGame(msg.id));
     if (msg.a === "kick" && other && other.id !== leader) remove(other.id, { t: "kick" });
     if (msg.a === "pass" && other && other.online && !other.left && !other.bot) { setLeader(other); refresh(); }
     if (msg.a === "close") closeRoom();
@@ -242,7 +261,8 @@ export async function runHost(app) {
 
   const api = {
     root: gameRoot,
-    players: () => [...players.values()].map(({ id, name, online: on, left }) => ({ id, name, online: !!on && !left, left: !!left, leader: id === leader })),
+    players: () => [...players.values()].map(({ id, name, online: on, left, far }) => ({ id, name, online: !!on && !left, left: !!left, leader: id === leader, far: !!far })),
+    live: (id, m) => { if (round && round.has(id) && !players.get(id).bot) room.send(id, { t: "live", m }); }, // to one phone at once, without a new view
     refresh,
     start,
     toLobby: () => { countStopped(); toLobby(); },
@@ -492,7 +512,7 @@ export async function runHost(app) {
       el("h2.center", phase === "turn" ? S.wheel.turning : phase === "rules" ? [S.wheel.landed, " ", chosen.name] : [S.wheel.turnOf, " ", el("bdi", name || "…")]),
       el("div.wheelRow", view.node, el("div.wheelSide",
         wheelLine,
-        phase === "rules" ? el("p.wheelRules", chosen.rules) : triedView(all.filter((g) => evening.tried.includes(g.id)), all.length))),
+        phase === "rules" ? stepsList(chosen) : triedView(all.filter((g) => evening.tried.includes(g.id)), all.length))),
       el("div.row.actions",
         phase === "spin" && !who && el("button", { onclick: spin }, S.wheel.spinNow),
         phase === "rules" && el("button", { onclick: launch }, S.wheel.start),
@@ -515,6 +535,56 @@ export async function runHost(app) {
     scrollTo(0, 0);
   }
 
+  // ---------- continue, or start new ----------
+  // The page was closed and opened again. The old room is open already, so that its phones find it by
+  // themselves; what was going on in it waits for the answer, here or on the leader's phone.
+  function openOffer(room) {
+    offer = { room };
+    const { games: n } = evening, last = room && findGame(room.game);
+    title.textContent = S.host.title;
+    body.replaceChildren(el("div.lobby.offered",
+      el("section", joinInfo(), leadLine, playersTitle, chips),
+      el("section.panel",
+        el("h2", S.offer.title),
+        room && el("p.lead", S.offer.players(room.players.length)),
+        n > 0 && el("p.lead", S.evening.played(n)),
+        last && el("p.lead.offerGame", art(last), S.offer.stopped(last.name)),
+        el("div.offerButtons",
+          el("button.go.huge.both", { onclick: resume }, S.offer.go),
+          el("button.huge.both", { onclick: startFresh }, S.offer.fresh)),
+        el("p.note", S.offer.note))));
+    refresh();
+    body.querySelector("button.go").focus(); // for a TV's remote
+  }
+
+  async function resume() {
+    if (!offer) return;
+    const { room: before } = offer;
+    offer = null;
+    await bringBack(before, before && before.game);
+  }
+
+  async function startFresh() {
+    if (!offer) return;
+    offer = null;
+    evening = evenings.newEvening(Date.now());
+    keepEvening();
+    for (const p of present()) if (!p.online) p.left = true;
+    forgetLeavers();
+    checkLeader();
+    await bringBack(null, location.hash.slice(1));
+  }
+
+  /** Opens the game, and in it the round that was going on. */
+  async function bringBack(before, id) {
+    await choose(findGame(id) || null);
+    if (!before || !before.round || !game || !game.restore || round || !game.restore(before.state, api)) return;
+    round = new Set(before.round);
+    body.replaceChildren(gameRoot, afterBar);
+    badge.hidden = false;
+    refresh();
+  }
+
   // ---------- lobby screen ----------
   const playersTitle = el("h3");
   const chips = el("div.chips", { "data-tv": true });
@@ -528,6 +598,7 @@ export async function runHost(app) {
   let cards = null; // the menu
   const leave = framed ? { target: "_top" } : {}; // links go out of the frame
   const chooseTitle = el("h2", S.host.chooseGame);
+  const account = accountButton(); // hidden while accounts are switched off
   const wheelButton = el("button.go", { onclick: () => openWheel() }, S.wheel.menu); // the leader has it on their phone
 
   function expect(number) {
@@ -584,7 +655,7 @@ export async function runHost(app) {
         title: S.host.kick(p.name),
         "aria-label": S.host.kick(p.name),
         onclick: async () => { if (await ask(S.host.confirmKick(p.name))) remove(p.id, { t: "kick" }); },
-      }, p.id === leader && "👑 ", el("bdi", p.name), el("span.x", " ×")))
+      }, p.id === leader && "👑 ", el("bdi", p.name), p.far && el("small", ` (${S.far.mark})`), el("span.x", " ×")))
       : [el("span.note", S.host.nobody)]));
     const boss = players.get(leader);
     chips.classList.toggle("crowd", list.length > 9);
@@ -593,7 +664,8 @@ export async function runHost(app) {
     const missing = !game || online().length < game.minPlayers;
     startButton.disabled = missing;
     wheelButton.disabled = !canSpin();
-    startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : "";
+    const away = entry && !entry.far ? list.filter((p) => p.far).map((p) => p.name) : [];
+    startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : away.length ? S.far.cantSee(away.join("، ")) : "";
     drawAuto();
   }
 
@@ -620,7 +692,7 @@ export async function runHost(app) {
         el("div.chooseTop", chooseTitle, wheelButton), peek,
         cards = el("div.games.actions", { "data-tv": true }, games.map((g) =>
           el("button.gameCard", { ...cardLook(g), onclick: () => choose(g) }, cardFace(g)))),
-        el("p.note.elsewhere", el("a", { href: "index.html#menu", ...leave }, S.host.toMenu), " · ", el("a", { href: "test.html", ...leave }, S.host.toTest)))));
+        el("p.note.elsewhere", el("a", { href: "index.html#menu", ...leave }, S.host.toMenu), " · ", el("a", { href: "test.html", ...leave }, S.host.toTest), account))));
     drawLooking();
     drawPlayers();
   }
@@ -638,7 +710,7 @@ export async function runHost(app) {
   // Touching the settings starts the countdown over.
   const touched = () => { if (counting) counting.restart(); };
   const setup = () => el("section.panel", { onpointerdown: touched, onkeydown: touched, oninput: touched },
-    el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules),
+    el("div.setupTop", art(entry), el("div", el("h3", entry.name), stepsList(entry),
       entry.local && el("p.noRoom", { "data-tv": true }, S.host.noRoom, " ",
         el("a.button", { href: `index.html#local-${entry.id}`, ...leave }, entry.localName || S.home.local)))),
     game.settingsView && game.settingsView(game.settings, api));
@@ -663,7 +735,10 @@ export async function runHost(app) {
   // ---------- go ----------
   keepAwake();
   keepCopy();
-  const before = loadSaved();
+  const refreshed = loadSaved();
+  mine = !testNet && !bots && await claim(SAVED, !!refreshed);
+  const closed = mine && !refreshed ? loadClosed() : null;
+  const before = refreshed || closed;
   try {
     room = await createRoom({
       onHello, onPresence, onMessage,
@@ -683,11 +758,6 @@ export async function runHost(app) {
   document.addEventListener("change", leadChanged);
   if (!testNet) firstPress(S.host.firstPress, S.host.firstTouch, S.host.soundHint);
   badge.append(S.host.code, " ", el("bdi", { dir: "ltr" }, room.code));
-  await choose(findGame(before ? before.game : location.hash.slice(1)) || null); // host.html#shutbox opens that game
-  if (before && before.round && game && game.restore && !round && game.restore(before.state, api)) {
-    round = new Set(before.round);
-    body.replaceChildren(gameRoot, afterBar);
-    badge.hidden = false;
-    refresh();
-  }
+  if (closed || (mine && !refreshed && evening.games > 0)) openOffer(closed);
+  else await bringBack(refreshed, refreshed ? refreshed.game : location.hash.slice(1)); // host.html#shutbox opens that game
 }
