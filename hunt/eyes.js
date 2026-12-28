@@ -3,6 +3,7 @@
 // is on, every phone in the room has the eyes button. That opens the secret game's own page in a
 // frame over the game, so nothing here knows any secret.
 import W from "./hunt-words.js";
+import { huntLink, sender } from "./hunt-send.js";
 import { ask, el } from "./ui.js";
 
 const PLANS = { 1: { days: 1, end: "01:00" }, 2: { days: 2, end: "22:00", from: "02:00", to: "09:00" } }; // see src/time.js
@@ -57,7 +58,7 @@ export function eyesButton() {
 }
 
 // ---------- the switch, on the big screen and on the leader's phone ----------
-const inApp = / wv\)/.test(navigator.userAgent); // the Android app can't print: http makes it open the browser
+const inApp = / wv\)/.test(navigator.userAgent); // the Android app can neither print nor share: http makes it open the browser
 const codeLink = (id) => new URL(`../code#${id}`, inApp ? location.href.replace(/^https:/, "http:") : location.href).href;
 
 /**
@@ -70,7 +71,9 @@ export function huntPanel(send, showResults) {
   const toggle = withEyes(el("button.huntSwitch", { role: "switch", onclick: () => send({ v: !now.on }) }, el("b", W.title), el("i")));
   const inner = el("div.huntMore"), more = el("details", el("summary", T.more), inner);
   const results = el("button.go.wide", { onclick: showResults }, T.results);
-  const node = el("div.huntPanel", { "data-tv": true, hidden: true }, toggle, results, more);
+  const link = inApp ? el("a.button.go.wide", { target: "_blank" }, W.link.button) // the page that opens has the same button
+    : el("button.go.wide", { onclick: sender(() => huntLink(now.id, "../"), W.link) }, W.link.button);
+  const node = el("div.huntPanel", { "data-tv": true, hidden: true }, toggle, link, results, more);
   document.addEventListener("click", (e) => { // a press anywhere else closes the options, but not one in a question they ask
     if (more.open && !e.composedPath().some((x) => x === more || x.localName === "dialog")) more.open = false;
   });
@@ -101,6 +104,8 @@ export function huntPanel(send, showResults) {
     toggle.setAttribute("aria-checked", String(state.on));
     more.hidden = !state.on || !state.plan;
     results.hidden = !showResults || !state.on || state.s !== "end";
+    link.hidden = more.hidden || state.s === "end";
+    if (inApp && !more.hidden) link.href = codeLink(state.id);
     if (!more.hidden) draw();
   };
   return node;

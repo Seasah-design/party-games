@@ -8,7 +8,7 @@ It doesn't need the laptop: a small Cloudflare Worker keeps the hunt, and one pr
 
 - `src/rules.js`: the rules, without network. `src/challenges.js`: what can be asked. `src/index.js`: the service, one Durable Object per house.
 - `src/relay.js`: not part of the hunt. It carries the messages of the other games for phones that can't reach the big screen over Wi-Fi; `engine/net.js` uses it.
-- `site/`: `/` leads to the games, which are the main window. `/h#<house>` is the phone, `/code#<house>` the code to print or send, `/results` the end on the big screen. `style.css` and `qr.js` are copied from the games by `party.js`.
+- `site/`: `/` leads to the games, which are the main window. `/h#<house>` is the phone, `/code#<house>` the page to send its link, or to print it as a QR code, `/results` the end on the big screen. `style.css` and `qr.js` are copied from the games by `party.js`.
 - A phone only ever receives its own secret (`phoneView`), the big screen only counts (`screenView`).
 - `src/time.js`: the host chooses this evening or two days, by the host's clock. Two days have a truce at night, and in the morning everybody caught is back.
 - A hunt is deleted 12 hours after the last press, but never before its end. No keys belong in this folder.

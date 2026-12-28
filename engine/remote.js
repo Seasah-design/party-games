@@ -9,6 +9,7 @@ import S from "../strings.js";
 import { el } from "./ui.js";
 
 const CONTROLS = "button, a.button, select, input:not([type=file], [type=radio], [type=password])";
+const NUMBER = ".numbers"; // − number +, one item on the phone
 const TEXTS = "legend, .note, [role=status], [role=alert]"; // explains the settings
 // Browsers only allow full screen after a press on this page itself, so that button stays here.
 const STAYS = new Set(Object.values(S).map((part) => part.fullscreen).filter(Boolean));
@@ -50,6 +51,10 @@ function labelOf(node) {
 }
 
 function describe(node) {
+  if (node.matches(NUMBER)) {
+    const field = node.querySelector("input");
+    return { id: idOf(node), k: "n", l: node.getAttribute("aria-label"), v: field.value, min: field.min, max: field.max, w: [...node.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")) };
+  }
   if (!node.matches(CONTROLS)) {
     const text = words(node);
     return text && { k: /^(LEGEND|H3)$/.test(node.tagName) ? "h" : node.matches("[role=alert]") ? "e" : "p", id: idOf(node), l: text };
@@ -72,9 +77,9 @@ export function list(roots, texts) {
   const items = [];
   let parent = null, group = 0;
   for (const root of roots) {
-    for (const node of root.querySelectorAll(`${CONTROLS}${texts ? `, ${TEXTS}` : ""}`)) {
-      if (node.closest("[data-tv], [hidden]")) continue;
-      if (!node.matches(CONTROLS) && node.parentElement.closest(TEXTS)) continue; // already in the text around it
+    for (const node of root.querySelectorAll(`${CONTROLS}, ${NUMBER}${texts ? `, ${TEXTS}` : ""}`)) {
+      if (node.parentElement.closest(NUMBER) || node.closest("[data-tv], [hidden]")) continue;
+      if (!node.matches(`${CONTROLS}, ${NUMBER}`) && node.parentElement.closest(TEXTS)) continue; // already in the text around it
       const item = describe(node);
       if (!item || STAYS.has(item.l)) continue;
       const place = node.parentElement.closest(":not(span, label)"); // what stands together there, stands together here
@@ -100,6 +105,14 @@ export const clear = () => nodes.clear();
 export function use(id, value) {
   const node = nodes.get(id);
   if (!node || !node.isConnected || node.disabled || node.closest("[data-tv], [hidden]")) return;
+  if (node.matches(NUMBER)) {
+    const [less, more] = node.querySelectorAll("button"), field = node.querySelector("input");
+    if (value === "-" || value === "+") { (value === "+" ? more : less).click(); return; }
+    if (!/^\d{0,2}$/.test(value)) return;
+    field.value = value;
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
   if (node.tagName === "SELECT") {
     if (![...node.options].some((o) => o.value === value)) return;
     node.value = value;
