@@ -40,7 +40,7 @@ button.wrWire, .wrWire {
 /* The number is on a paper tag around the cable. Nobody knows it: no tag. */
 .wrPlate {
   position: absolute; inset: 31% 8%; display: grid; place-items: center; border-radius: 5px; background: var(--tag); color: var(--text);
-  font: 800 calc(var(--w) * .5)/1 Cairo, sans-serif; box-shadow: 0 2px 3px #000a;
+  font: 800 min(calc(var(--w) * .5), calc(var(--h) * .34))/1 Cairo, sans-serif; box-shadow: 0 2px 3px #000a;
 }
 .wrWire.hid .wrPlate { background: none; box-shadow: none; }
 .wrWire.yel .wrPlate, .wrWire.red .wrPlate { font-size: calc(var(--w) * .3); }
@@ -65,7 +65,7 @@ button.wrWire, .wrWire {
 @keyframes wrPop { 40% { transform: scale(1.4); } }
 
 /* ---------- the big screen: nothing scrolls ---------- */
-.wrap:has(.wrGame) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: none; padding: calc(8px + var(--top)) 2vw 10px; }
+.wrap:has(.wrGame) { display: flex; flex-direction: column; overflow: clip; height: 100vh; height: 100dvh; max-width: none; padding: calc(8px + var(--top)) 2vw 10px; }
 .wrap:has(.wrGame) > header { margin: 0; }
 .wrap:has(.wrGame) > header button { min-height: 40px; padding: 2px 14px; }
 .wrap:has(.wrGame) > main { flex: 1; min-height: 0; }
@@ -131,7 +131,9 @@ button.wrWire, .wrWire {
 @keyframes wrFall { to { transform: translateY(110vh) rotate(720deg); } }
 
 /* ---------- the phone ---------- */
-.wrPhone { --w: 44px; --h: 66px; padding-bottom: 5rem; }
+.wrPhone { --h: 56px; }
+.wrPhone.act { padding-bottom: 3.6rem; }
+.wrPhone .wrBundle { --w: min(44px, (min(100vw, 492px) - 56px) / var(--n)); } /* in one row */
 .wrStep { position: sticky; top: 0; z-index: 4; margin: 0 -6px; padding: 4px 6px; background: var(--bg); border-radius: 0 0 12px 12px; }
 .wrTop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .wrTop h3 { margin: 0; overflow-wrap: anywhere; }
@@ -142,10 +144,11 @@ button.wrWire, .wrWire {
 .wrPhone .wrBundles { flex-direction: column; gap: 8px; }
 .wrPhone .wrBundle { flex-wrap: wrap; row-gap: 4px; }
 .wrPhone .wrBundle + .wrBundle { padding-top: 8px; border-top: 2px dashed var(--line); }
-.wrPhone h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 4px; }
-.wrOwn, .wrMate { scroll-margin-top: 90px; margin-top: 10px; padding: 6px 6px 8px; border-radius: 14px; background: #0003; }
+.wrPhone h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; line-height: 1.25; }
+.wrOwn, .wrMate { scroll-margin-top: 90px; margin-top: 6px; padding: 2px 6px 5px; border-radius: 14px; background: #0003; }
 .wrOwn { background: var(--card); }
-.wrMate { border-inline-start: 6px solid var(--c); }
+.wrMate { --h: 52px; border-inline-start: 6px solid var(--c); }
+.wrPhone:has(.wrMate:nth-of-type(5)) .wrMate { --h: 43px; } /* five players */
 .wrMate h4 { color: var(--c); }
 .wrPhone button.wrWire[aria-pressed="true"] { --cable: var(--accent); --tag: var(--accent); --text: var(--on-accent); background: #ffffff2e; box-shadow: inset 0 0 0 3px #fff; }
 .wrBar { position: fixed; inset: auto 0 0; z-index: 5; padding: 8px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(transparent, var(--bg) 25%); }

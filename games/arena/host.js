@@ -489,8 +489,7 @@ const game = {
       el("select", { value: String(settings[field]), onchange: (e) => { settings[field] = e.target.value; save(); } },
         list.map((x) => el("option", { value: String(x) }, names[x]))));
     const cats = Object.values(bank.cats);
-    return el("div",
-      el("div.arHow", [...S.how.slice(0, -1), settings.final ? S.howFinal : Number(settings.turns) ? S.how[S.how.length - 1] : S.howAll].map(([icon, text]) => el("div", el("b", icon), text))),
+    return el("div.arSetup",
       choice(S.paceLabel, "pace", Object.keys(PACES), S.paces),
       choice(S.levelLabel, "level", Object.keys(LEVELS), S.levels),
       choice(S.turnsLabel, "turns", TURNS, S.turns),

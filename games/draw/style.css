@@ -87,7 +87,7 @@
 .turnOf h2 { font-size: var(--t7); overflow-wrap: anywhere; }
 .mini { display: flex; gap: 10px; justify-content: center; grid-column: 1 / -1; }
 .mini button { gap: .4em; padding: 2px 14px; font-size: var(--t2); }
-.peek { width: 100%; min-height: 4.4rem; border-style: dashed; -webkit-user-select: none; user-select: none; touch-action: none; }
+.peek { width: 100%; min-height: 4.4rem; border-style: dashed; -webkit-user-select: none; user-select: none; }
 .peek.on { background: #fff; color: #14123a; }
 .peek b { display: block; font: 400 var(--t7)/1.1 var(--display); }
 .peek small { display: block; }
@@ -181,3 +181,6 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 var(--t3)/1.
 .padScreen .tools { gap: 6px; }
 .padScreen .pen { width: 46px; height: 46px; min-height: 0; }
 .timeUp { color: #ffa3c8; }
+.peek small { font-size: var(--t1); font-weight: 600; }
+.peek.on small { color: #55508a; }
+.phone:has(> main .drawPhone :is(.rollButton, .go)) > .leadBar { display: none; } /* the same button is on this page */

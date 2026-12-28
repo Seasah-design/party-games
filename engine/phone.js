@@ -3,7 +3,7 @@ import S from "../strings.js";
 import { fullButton } from "./full.js";
 import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
-import { art, cardLook, findGame, setTheme } from "./theme.js";
+import { art, cardLook, findGame, setTheme, showSteps, stepsList } from "./theme.js";
 import { createWheel } from "./wheel.js";
 import { cleanName, el, keepAwake, session, store, testNet } from "./ui.js";
 
@@ -64,9 +64,10 @@ export function runPhone(app) {
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);
+    const how = el("button.howButton", { hidden: true, "aria-label": S.common.how, title: S.common.how, onclick: () => showSteps(findGame(view.g)) }, "؟"); // the leader has it under "control"
     const body = el("main", message(S.play.connecting, ""));
     app.replaceChildren(el("div.phone",
-      el("header.top", title, lead.button, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
+      el("header.top", title, lead.button, how, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
       banner, lead.bar, body));
 
     const net = joinRoom(code, {
@@ -85,9 +86,10 @@ export function runPhone(app) {
         if (msg.t === "lead") {
           const before = leads;
           leads = lead.show(msg);
+          showHow();
           if (leads !== before && view && !view.g) draw();
         }
-        if (msg.t === "view") { view = msg; draw(); }
+        if (msg.t === "view") { view = msg; showHow(); draw(); }
       },
       onEnd(reason) {
         lead.close();
@@ -97,13 +99,15 @@ export function runPhone(app) {
       },
     });
 
+    function showHow() { how.hidden = leads || !view || !findGame(view.g); }
+
     let disc = null; // {key, view, turned}: the same wheel as on the big screen, for whoever can't see that
     /** The wheel between two games: one phone spins it, and may skip what it chose. */
     function wheelView(w) {
       const button = (spec, a, text) => el(spec, { "data-main": a !== "skip", onclick: () => net.send({ t: "w", a, n: w.n }) }, text);
       const chosen = findGame(w.game);
       if (chosen) {
-        return [el("article.gameCard.chosen", cardLook(chosen), art(chosen), el("span.cardTitle", chosen.name), el("span.cardText", chosen.rules)),
+        return [el("article.gameCard.chosen", cardLook(chosen), art(chosen), el("span.cardTitle", chosen.name), stepsList(chosen)),
           w.mine && el("div.leadChoices", button("button.go.huge", "go", S.wheel.start), button("button", "skip", S.wheel.skip))].filter(Boolean);
       }
       const mine = w.mine && w.phase === "spin";
@@ -151,7 +155,7 @@ export function runPhone(app) {
   }
 
   function waiting(game, title, text) {
-    return el("div.panel.waiting", art(game), el("h2", game.name), el("p.lead", title), el("p", text));
+    return el("div.panel.waiting", el("div.leadTop", art(game), el("h2", game.name)), stepsList(game), el("p.lead", title), el("p", text));
   }
 
   function message(title, text) {

@@ -24,6 +24,18 @@ export function playersMark({ players }) {
   return el("span.note.players", { role: "img", "aria-label": S.common.players(players) }, icon, el("bdi", { dir: "ltr" }, players));
 }
 
+/** How to play, in three or four short steps with a picture each. A game without them shows its rules. */
+export const stepsList = ({ steps, rules }) => (steps
+  ? el("ol.steps", steps.map(([icon, text]) => el("li", el("b", { "aria-hidden": "true" }, icon), el("span", text)))) : el("p", rules));
+
+/** The same in a window, for whoever forgot in the middle of a game. */
+export function showSteps(game) {
+  const box = el("dialog.howBox", { "data-tv": true, onclose: () => box.remove() }, // the leader's phone doesn't press this
+    el("h3", S.common.how), stepsList(game), el("button.go.wide", { onclick: () => box.close() }, S.common.gotIt));
+  document.body.append(box);
+  if (box.showModal) box.showModal(); else box.setAttribute("open", "");
+}
+
 /** One design for every card, in the game's own colour: the one it has on the wheel. */
 export const cardLook = (game) => ({ "data-theme": game.id, style: `--game:${game.wheel ? game.wheel.card || game.wheel.color : "#1d6f78"}` });
 

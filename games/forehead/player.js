@@ -17,7 +17,7 @@ const VIEWS = {
   v.ready ? el("p.lead.center", S.waitOthers) : el("button.go.huge.wide", { "data-main": true, onclick: () => send({ t: "ready" }) }, S.ready)],
   ready: (v, send) => (v.me ? [el("h2.center", S.yourTurn), chooser(v.offer, (cat) => send({ t: "go", cat }))]
     : [say([S.turnOf, " ", who(v)], v.help ? S.getReady : S.otherTeam, v.next && S.youNext)]),
-  play: (v) => [v.help ? say([S.help, " ", who(v)], catName(v.cat), v.cat.act ? S.actRule : S.talkRule) : say([S.turnOf, " ", who(v)], S.otherTeam),
+  play: (v) => [v.help ? say([S.help, " ", who(v)], catName(v.cat), v.cat.act ? S.lookAct : S.look) : say([S.turnOf, " ", who(v)], S.otherTeam),
     el("p.hbCount", `✓ ${v.right}`)],
   review: (v, send) => [say(S.got(v.right), v.me && S.fixIt), wordList(v.words, v.marks, v.me && ((n) => send({ t: "fix", n }))),
     v.me && el("button.go.huge.wide", { "data-main": true, onclick: () => send({ t: "next" }) }, S.done)],

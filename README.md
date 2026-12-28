@@ -74,7 +74,7 @@ To change something later, upload the changed file again the same way. It can ta
 
 The backup for when the Wi-Fi fails: the "بلا هواتف" button on the game's card.
 
-- **One screen:** the drawer holds a button (or the W key) to see the word while the others look away.
+- **One screen:** the drawer presses a button (or holds the W key) to see the word while the others look away, and presses again to hide it.
 - **Two windows:** the laptop shows the drawer's window, the TV shows the game. Set Windows to *extend* the desktop (Windows key + P).
 
 The space bar presses the main button. The computer keeps a copy of the site after the first visit, so this mode also opens without internet. Open it once at home before you go.
@@ -105,7 +105,9 @@ Words added in the editor are looked up on Arabic Wikipedia once, when the game 
 
 1. Make a folder `games/<id>/` with `host.js`, `player.js`, `style.css` and a picture, `art.svg`.
 2. Add one entry to `games/index.js` and one line to `games/styles.css`.
-3. Put its interface text in `strings.js`, including the `card` with its name, tagline and rules.
+3. Put its interface text in `strings.js`, including the `card` with its name, tagline, rules and `steps`: three or four `[emoji, sentence]` pairs that explain the game to someone who has never played it. The steps stand on the big screen before the start, on every phone while it waits, and behind the "؟" button during the game (the leader finds them under 👑).
+
+   Phone pages fit a 360x640 screen without scrolling. `main` is as high as what is left below the top row, so a page can fill it.
 
 The game's theme is the `[data-theme="<id>"]` block at the top of its `style.css`. Copy one from another game and change the colours and background pattern. Fonts and sizes are shared: use `var(--display)` and the sizes `--t1` to `--t10` from the top of the main `style.css`. The engine puts it on the game's card, on the big screen when the game is chosen, and on every phone.
 
@@ -218,7 +220,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 
 ## Known limits
 
-- The big screen's browser is the server, so that computer knows the secret word. It only shows it while someone holds the button, and only sends it to the drawer's phone. The same goes for the key in فك الشيفرة: it stays in that browser's memory, is never shown there before the end, and is only sent to the leaders' phones.
+- The big screen's browser is the server, so that computer knows the secret word. It only shows it after someone presses the button, and only sends it to the drawer's phone. The same goes for the key in فك الشيفرة: it stays in that browser's memory, is never shown there before the end, and is only sent to the leaders' phones.
 - If the host tab closes or the laptop sleeps, the game ends. After a refresh, the room and its players come back with the same code. التقط المايك, the letters game, عامل حالو فاهم, الساحة and مولّد الحارة also keep their game; the other games return to the lobby.
 - Some networks (work, school, hotels, some mobile operators) block direct connections between devices. So does some home Wi-Fi, for some phones only. Such a phone sends its messages through a relay instead, a small Cloudflare Worker (`hunt/src/relay.js`, its address is `RELAY_URL` in `engine/net.js`). It needs no key and is used only when there is no direct connection after 3 seconds. If the relay is down or its free daily limit is used up, only those phones are affected: they say they could not reach the big screen. Add `?relay` to a phone's address (`play.html?relay`) to force it through the relay, to test it.
 - Rooms are found through the free public PeerJS server. If it is down, nobody can join, but a running game continues.
