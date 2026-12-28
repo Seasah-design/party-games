@@ -64,7 +64,7 @@ function draw(v, api) {
       el("p.wrText", { role: "status" }, text(v, alone))),
     el("section.wrOwn", el("h4", S.yours), own),
     !v.hint && !alone && mates,
-    el("p.note.center", S.known),
+    !acting && el("p.note.center", S.known),
     v.hint && shown !== null && bar(S.showIt, () => send({ t: "hint", at: shown })),
     alone && bar(S.cutAll(value, count), () => send({ t: "alone", v: value })),
     acting && !alone && target && bar(el("span", "✂️ ", S.cut(label(value)), " ", el("bdi", v.mates.find((m) => m.id === target.to).name)),

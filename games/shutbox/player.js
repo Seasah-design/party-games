@@ -30,7 +30,7 @@ const send = (msg) => ui.api.send({ ...msg, id: ui.view.id, step: ui.view.step }
 function tap(n) {
   if (!choosing() || !ui.view.open.includes(n)) return;
   if (!ui.picked.delete(n)) ui.picked.add(n);
-  ui.text.textContent = S.whatToShut;
+  ui.text.textContent = whatToShut(ui.view);
   ui.text.classList.remove("bad");
   drawPicked();
 }
@@ -56,12 +56,14 @@ function drawPicked() {
   if (confirm) confirm.disabled = !ui.picked.size;
 }
 
+const whatToShut = (v) => (v.dice.length > 1 ? S.whatToShut : S.whatToShutOne);
+
 function text(v) {
   if (v.phase === "stuck") return S.stuck;
   if (v.phase === "boxed") return S.boxShut;
   if (v.phase === "rolling") return S.rolling;
   if (!v.mine) return S.watch;
-  if (v.phase === "choose") return S.whatToShut;
+  if (v.phase === "choose") return whatToShut(v);
   return v.dice.length ? S.again : v.open.length < 9 ? S.goOn : S.yourRoll;
 }
 

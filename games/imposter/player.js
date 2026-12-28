@@ -21,7 +21,8 @@ const SCREENS = {
       // The same look for everyone: a different colour would show the imposter to anyone glancing over.
       el("button.reveal", { onclick: flip }, face),
       open && el("p.note.center", S.tapToHide),
-      el("p.center", S.starts, " ", nameTag(view.first)),
+      el("p.lead.center", S.starts, " ", nameTag(view.first)),
+      el("p.center", S.whatNow),
     ];
   },
 

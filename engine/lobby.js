@@ -10,7 +10,7 @@ import { qrCode } from "./qr.js";
 import { roomLink, shareButton } from "./share.js";
 import * as remote from "./remote.js";
 import { boardView, createWheel, finaleView, triedView } from "./wheel.js";
-import { art, cardFace, cardLook, findGame, playersMark, setTheme } from "./theme.js";
+import { art, cardFace, cardLook, findGame, playersMark, setTheme, stepsList } from "./theme.js";
 import { ask, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
@@ -492,7 +492,7 @@ export async function runHost(app) {
       el("h2.center", phase === "turn" ? S.wheel.turning : phase === "rules" ? [S.wheel.landed, " ", chosen.name] : [S.wheel.turnOf, " ", el("bdi", name || "…")]),
       el("div.wheelRow", view.node, el("div.wheelSide",
         wheelLine,
-        phase === "rules" ? el("p.wheelRules", chosen.rules) : triedView(all.filter((g) => evening.tried.includes(g.id)), all.length))),
+        phase === "rules" ? stepsList(chosen) : triedView(all.filter((g) => evening.tried.includes(g.id)), all.length))),
       el("div.row.actions",
         phase === "spin" && !who && el("button", { onclick: spin }, S.wheel.spinNow),
         phase === "rules" && el("button", { onclick: launch }, S.wheel.start),
@@ -638,7 +638,7 @@ export async function runHost(app) {
   // Touching the settings starts the countdown over.
   const touched = () => { if (counting) counting.restart(); };
   const setup = () => el("section.panel", { onpointerdown: touched, onkeydown: touched, oninput: touched },
-    el("div.setupTop", art(entry), el("div", el("h3", entry.name), el("p", entry.rules),
+    el("div.setupTop", art(entry), el("div", el("h3", entry.name), stepsList(entry),
       entry.local && el("p.noRoom", { "data-tv": true }, S.host.noRoom, " ",
         el("a.button", { href: `index.html#local-${entry.id}`, ...leave }, entry.localName || S.home.local)))),
     game.settingsView && game.settingsView(game.settings, api));

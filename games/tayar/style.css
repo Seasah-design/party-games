@@ -21,7 +21,7 @@
 .tyGet { display: inline-flex; align-items: center; gap: .2em; direction: ltr; color: var(--accent); font-weight: 800; white-space: nowrap; }
 
 /* ---------- big screen: fills the window, nothing scrolls ---------- */
-.host:has(.tyGame) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: none; padding-block: 12px; padding-inline: max(16px, 1.5vw); }
+.host:has(.tyGame) { display: flex; flex-direction: column; overflow: clip; height: 100vh; height: 100dvh; max-width: none; padding-block: 12px; padding-inline: max(16px, 1.5vw); }
 .host:has(.tyGame) > header { margin: 0 0 8px; }
 .host:has(.tyGame) > main { flex: 1; min-height: 0; }
 .host:has(.tyGame) > main > div { height: 100%; }
@@ -78,7 +78,7 @@
 }
 
 /* ---------- phone ---------- */
-.tyPhone { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.tyPhone { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .tyPhone p { margin: 0; }
 .tyMine { display: flex; align-items: center; gap: 8px; padding: 2px 16px; border-radius: 999px; background: var(--deep); font-weight: 800; }
 .tyAsk { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; }
@@ -92,21 +92,21 @@
 .tyMid > .tyIcon { height: 6rem; }
 .tyBig { font: var(--display-weight) var(--t7)/1.4 var(--display); overflow-wrap: anywhere; }
 .tyAsked { font-size: var(--t4); line-height: 1.4; }
-.tyResult { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 10px; border-radius: 14px; background: var(--deep); font-size: var(--t4); font-weight: 800; }
+.tyResult { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 6px 10px; border-radius: 14px; background: var(--deep); font-size: var(--t4); font-weight: 800; }
 .tyResult .tyIcon { height: 1.7em; }
 .tyResult.good { background: var(--accent); color: var(--on-accent); }
-.tyAnswers { display: grid; gap: 8px; width: 100%; }
-.tyAns { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0 10px; width: 100%; padding: 6px 14px; border: 3px solid var(--line); border-radius: 14px; background: var(--card); text-align: start; }
-.tyAns > b { flex: 1; overflow-wrap: anywhere; font-size: var(--t4); }
-.tyAns small { width: 100%; color: var(--mute); font-size: var(--t2); font-weight: 600; }
+.tyAnswers { display: grid; gap: 5px; width: 100%; }
+.tyAns { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0 10px; width: 100%; min-height: 0; padding: 2px 12px; border: 3px solid var(--line); border-radius: 14px; background: var(--card); text-align: start; }
+.tyAns > b { flex: 1 1 5rem; overflow-wrap: anywhere; font-size: var(--t4); }
+.tyAns small { max-width: 60%; line-height: 1.35; text-align: end; color: var(--mute); font-size: var(--t2); font-weight: 600; }
 .tyAns.won { border-color: var(--accent); }
 .tyAns.me > b::after { content: " ●"; color: var(--accent); font-size: .6em; }
 .tyAns[aria-pressed=true] { outline: 4px solid var(--ink); }
 .tyNext { position: sticky; bottom: 0; z-index: 2; width: 100%; padding: 6px 0 max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
 .tyNext .go { margin: 0; min-height: 56px; font-size: var(--t4); }
-.tyList { display: grid; gap: 4px; width: 100%; }
-.tyList h3 { margin: 6px 0 0; font-size: var(--t4); }
-.tyList > div { display: flex; align-items: center; gap: 8px; padding: 3px 14px; border-radius: 10px; background: var(--deep); font-weight: 800; }
+.tyList { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 100%; font-size: var(--t2); }
+.tyList h3 { display: none; }
+.tyList > div { display: flex; align-items: center; gap: 6px; padding: 1px 10px; border-radius: 10px; background: var(--deep); font-weight: 800; }
 .tyList bdi { flex: 1; text-align: start; }
 .tyList b { color: var(--accent); }
 .tyList .me { box-shadow: 0 0 0 2px var(--accent); }

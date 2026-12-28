@@ -31,12 +31,11 @@
 .arCheck input { flex: none; width: 28px; min-height: 28px; accent-color: var(--accent); }
 /* On a big screen it all fits: the times and turns side by side, and the categories wait until everyone chooses theirs. */
 @media (min-width: 900px) {
-  .ready .panel > div:has(> .arHow) { display: grid; grid-template-columns: 1fr 1.5fr 1.4fr; gap: 0 14px; }
-  .ready .panel > div:has(> .arHow) > :not(.field) { grid-column: 1 / -1; }
-  .ready .arHow, .ready .arCheck { margin-top: .6rem; }
-  .ready .arHow div { padding: 6px 10px; }
-  .ready .arHow ~ .field select { font-size: var(--t2); }
-  .ready .arHow ~ .note { margin: 0; }
+  .ready .arSetup { display: grid; grid-template-columns: 1fr 1.5fr 1.4fr; gap: 0 14px; }
+  .ready .arSetup > :not(.field) { grid-column: 1 / -1; }
+  .ready .arCheck { margin-top: .6rem; }
+  .ready .arSetup .field select { font-size: var(--t2); }
+  .ready .arSetup .note { margin: 0; }
   .ready .arCats { display: none; }
 }
 
@@ -195,7 +194,7 @@
 .arAnswers .ok:disabled:not(.sel) { opacity: 1; }
 
 /* ---------- phone ---------- */
-.arPhone { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 150px); }
+.arPhone { display: flex; flex-direction: column; gap: 12px; }
 .arBar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 14px; background: #0005; font-weight: 800; }
 .arBar .arTime { margin-inline-start: auto; min-width: 2.6em; padding: 0 .5em; border-radius: 8px; background: var(--sand); color: var(--on-accent); font-size: var(--t4); text-align: center; }
 .arBar .arTime.low { background: var(--red); color: #fff; }
@@ -204,13 +203,17 @@
 .arBody p { margin: 0; color: var(--mute); }
 .arBody .arCat { align-self: center; }
 .arEmoji { font-size: var(--t9); line-height: 1.1; }
-.arGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.arGrid button { display: flex; gap: .4em; justify-content: flex-start; min-height: 52px; padding: 4px 10px; font-size: var(--t2); line-height: 1.2; text-align: start; }
-.arGrid button b { font-size: var(--t5); }
+.arGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.arBody:has(> .arGrid) { justify-content: flex-start; gap: 8px; }
+.arBody:has(> .arGrid) p { font-size: var(--t2); line-height: 1.4; }
+.arBody:has(> .arGrid) .arMine { flex-wrap: nowrap; }
+.arBody:has(> .arGrid) .arCat { display: block; padding: 0 .6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t2); }
+.arGrid button { display: flex; gap: .25em; justify-content: flex-start; min-height: 40px; padding: 1px 4px; font-size: .78rem; line-height: 1.15; text-align: start; }
+.arGrid button b { flex: none; font-size: var(--t3); }
 .arMine { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .arGrid .taken { border-color: var(--c); opacity: .4; text-decoration: line-through; }
 .arGrid .sel, .arAnswers .sel { border-color: var(--sand); background: var(--sand); color: var(--on-accent); }
-.arStick { position: sticky; bottom: 0; display: grid; padding-block: 8px; background: var(--bg); }
+.arStick { position: sticky; bottom: 0; display: grid; padding-block: 4px 0; background: var(--bg); }
 .arStick button { padding-inline: 8px; }
 .arPick { --side: min(calc((100vw - 56px) / var(--cols)), 84px); display: grid; justify-content: center; gap: 3px;
   grid-template-columns: repeat(var(--cols), var(--side)); grid-template-rows: repeat(var(--rows), var(--side)); }
@@ -243,3 +246,4 @@
   .arWas { animation-duration: 1ms; }
   .arTile.got::before, .arTile.all, .arCell { animation: none; }
 }
+main:has(> .arPhone) { display: grid; grid-template-columns: minmax(0, 1fr); } /* as high as what is left */

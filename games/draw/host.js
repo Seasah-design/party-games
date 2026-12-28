@@ -1,7 +1,7 @@
 // ارسم وخمّن (Draw and Guess) - the big screen. The rules are in rules.js.
 //
 // The secret word lives on this computer, but this screen only shows it while
-// someone holds the "peek" button, and only the drawer's phone is ever sent it.
+// someone opens it with the "peek" button, and only the drawer's phone is ever sent it.
 import strings from "../../strings.js";
 import { ask, el, nameTag, shuffle } from "../../engine/ui.js";
 import { drawBoard, ICONS } from "./board.js";
@@ -271,13 +271,13 @@ const button = (spec, label, msg) => el(`button${spec}`, { onclick: () => press(
 function peekButton(st) {
   const face = el("span", S.peek);
   const node = el("button.peek", face);
+  let open = false;
   const show = (on) => {
+    open = on;
     node.classList.toggle("on", on);
     face.replaceChildren(...(on ? [el("b", st.word), el("small", st.note)] : [S.peek]));
   };
-  node.addEventListener("pointerdown", (e) => { e.preventDefault(); show(true); });
-  for (const name of ["pointerup", "pointerleave", "pointercancel"]) node.addEventListener(name, () => show(false));
-  node.addEventListener("contextmenu", (e) => e.preventDefault());
+  node.addEventListener("click", () => show(!open));
   node.peek = show;
   return node;
 }
