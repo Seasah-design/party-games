@@ -130,6 +130,25 @@ export default {
     goOn: "نكمل اللعب",
   },
 
+  offer: { // the big screen was closed and opened again
+    title: "نكمل السهرة؟",
+    players: (n) => (n === 1 ? "كان معكم لاعب واحد." : n === 2 ? "كنتم لاعبَين." : n <= 10 ? `كنتم ${n} لاعبين.` : `كنتم ${n} لاعبًا.`),
+    stopped: (game) => `توقفتم عند «${game}».`,
+    go: "نكمل",
+    fresh: "نبدأ من جديد",
+    note: "إذا بدأتم من جديد، تُمسح النقاط.",
+  },
+
+  account: { // of the host, see engine/account.js
+    button: "حساب المضيف",
+    scan: "امسح الرمز بهاتفك لتدخل",
+    number: "يظهر هذا الرقم على هاتفك أيضًا.",
+    wait: "لحظة…",
+    failed: "لم ينجح الاتصال.",
+    hello: "أهلًا",
+    out: "خروج من الحساب",
+  },
+
   share: { // the way into the room, for other devices
     button: "مشاركة الرابط",
     copied: "نُسخ الرابط ✓",

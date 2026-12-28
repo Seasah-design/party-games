@@ -94,9 +94,9 @@ export function leadControls(send, code) {
   const end = el("button", { onclick: () => send({ a: "end" }) }, S.evening.end);
   const menu = el("div", wheel, el("p.lead", S.lead.menu), cards, el("div.leadEnd", shareButton(code, "button"), end));
 
-  // ---------- the end of the evening ----------
+  // ---------- the end of the evening, or whether to continue the last one ----------
   const choices = el("div.leadChoices"), drawChoices = drawer(choices, send);
-  const finale = el("div.panel", el("h3", S.evening.over), choices);
+  const asked = el("h3"), note = el("p.note", S.offer.note), finale = el("div.panel", asked, choices, note);
 
   // ---------- settings and start ----------
   const top = el("div.leadTop"), items = el("div.leadItems"), start = el("div.leadStart");
@@ -154,7 +154,9 @@ export function leadControls(send, code) {
     if (before !== now.stage) { shut(sheet); scrollTo(0, 0); }
     const main = now.items.filter((x) => x.main), others = now.items.filter((x) => !x.main);
     const playing = now.stage === "game" || now.stage === "wheel"; // the phone shows the game, or whose turn it is to spin
-    if (now.stage === "finale") {
+    if (now.stage === "finale" || now.stage === "offer") {
+      note.hidden = now.stage !== "offer";
+      asked.textContent = now.stage === "offer" ? S.offer.title : S.evening.over;
       drawChoices(now.items.map((x) => ({ ...x, g: 0 })));
       if (finale.parentNode !== lobby) lobby.replaceChildren(finale);
     }
