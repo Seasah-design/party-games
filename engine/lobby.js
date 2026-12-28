@@ -98,7 +98,7 @@ export async function runHost(app) {
     const running = round && game.save;
     const data = {
       code: room.code, nextId, leader, game: entry && entry.id,
-      players: present().map(({ id, key, typed, name }) => ({ id, key, typed, name })),
+      players: present().map(({ id, key, typed, name, far }) => ({ id, key, typed, name, far })),
       round: running ? [...round] : null, state: running ? game.save() : null,
     };
     const json = JSON.stringify(data);
@@ -188,6 +188,7 @@ export async function runHost(app) {
     if (msg.t === "leave") { remove(id); return; }
     if (msg.t === "l") { if (id === leader) onLead(msg); return; }
     if (msg.t === "w") { onWheel(id, msg); return; }
+    if (msg.t === "far") { players.get(id).far = msg.on === true; refresh(); return; } // whether they can't see this screen
     if (msg.t !== "g" || !round || !round.has(id)) return;
     if (!msg.m || typeof msg.m !== "object" || Array.isArray(msg.m)) return;
     if (game.onMessage(id, msg.m) !== false) refresh(); // false: nothing changed
@@ -260,7 +261,8 @@ export async function runHost(app) {
 
   const api = {
     root: gameRoot,
-    players: () => [...players.values()].map(({ id, name, online: on, left }) => ({ id, name, online: !!on && !left, left: !!left, leader: id === leader })),
+    players: () => [...players.values()].map(({ id, name, online: on, left, far }) => ({ id, name, online: !!on && !left, left: !!left, leader: id === leader, far: !!far })),
+    live: (id, m) => { if (round && round.has(id) && !players.get(id).bot) room.send(id, { t: "live", m }); }, // to one phone at once, without a new view
     refresh,
     start,
     toLobby: () => { countStopped(); toLobby(); },
@@ -653,7 +655,7 @@ export async function runHost(app) {
         title: S.host.kick(p.name),
         "aria-label": S.host.kick(p.name),
         onclick: async () => { if (await ask(S.host.confirmKick(p.name))) remove(p.id, { t: "kick" }); },
-      }, p.id === leader && "👑 ", el("bdi", p.name), el("span.x", " ×")))
+      }, p.id === leader && "👑 ", el("bdi", p.name), p.far && el("small", ` (${S.far.mark})`), el("span.x", " ×")))
       : [el("span.note", S.host.nobody)]));
     const boss = players.get(leader);
     chips.classList.toggle("crowd", list.length > 9);
@@ -662,7 +664,8 @@ export async function runHost(app) {
     const missing = !game || online().length < game.minPlayers;
     startButton.disabled = missing;
     wheelButton.disabled = !canSpin();
-    startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : "";
+    const away = entry && !entry.far ? list.filter((p) => p.far).map((p) => p.name) : [];
+    startNote.textContent = game && missing ? S.host.needPlayers(game.minPlayers) : away.length ? S.far.cantSee(away.join("، ")) : "";
     drawAuto();
   }
 

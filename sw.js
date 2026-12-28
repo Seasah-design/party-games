@@ -28,7 +28,7 @@ const FILES = [
   "games/songs/art.svg", "games/songs/style.css", "games/songs/host.js", "games/songs/player.js", "games/songs/deck.js", "games/songs/bank.js", "games/songs/test.js", "games/songs/songs.csv", "games/songs/files.js", "games/songs/names.js", "games/songs/telegram.js", "games/songs/library.js", "games/songs/practice.js",
   "games/draw/art.svg", "games/draw/style.css", "games/draw/local.js", "games/draw/host.js", "games/draw/player.js", "games/draw/bot.js",
   "games/draw/rules.js", "games/draw/board.js", "games/draw/deck.js", "games/draw/words.js", "games/draw/fun.js", "games/draw/parts.js",
-  "games/draw/ink.js", "games/draw/sound.js", "games/draw/hints.js", "games/draw/hints.json",
+  "games/draw/ink.js", "games/draw/far.js", "games/draw/sound.js", "games/draw/hints.js", "games/draw/hints.json",
 ];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
