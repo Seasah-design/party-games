@@ -2,11 +2,11 @@
 // and holds an open line (WebSocket) to every phone and screen that is looking at it.
 //
 //   page -> house   {t: "phone", k: phone's key}   {t: "join", n: name}   {t: "do", a: what, id: whom}
-//                   {t: "screen", o: owner's key, r: room of the other games}  {t: "plan", p: how long} {t: "end"} {t: "new"} {t: "kick", id}   (a phone may send "new" too, after the end)
+//                   {t: "screen", o: owner's key, r: room of the other games, b: 1 if it has a start button}  {t: "plan", p: how long} {t: "start"} {t: "end"} {t: "new"} {t: "kick", id}   (a phone may send "new" too, after the end)
 //   house -> page   {t: "view", v: {...}}   {t: "no", r: reason}
 import { DurableObject } from "cloudflare:workers";
 import { ROOM_RE as RELAY_ROOM_RE } from "./relay.js";
-import { act, deleteAt, join, newHunt, nextEvent, phoneView, screenView, setPlan, tick } from "./rules.js";
+import { act, begin, deleteAt, join, newHunt, nextEvent, phoneView, screenView, setPlan, tick } from "./rules.js";
 import { CHOICES, cleanPlan } from "./time.js";
 
 export { Relay } from "./relay.js";
@@ -28,6 +28,7 @@ export class House extends DurableObject {
       this.owner = await ctx.storage.get("owner");
       this.used = (await ctx.storage.get("used")) || [];
       this.plan = (await ctx.storage.get("plan")) || null;
+      this.manual = !!(await ctx.storage.get("manual"));
       this.hunt = (await ctx.storage.get("hunt")) || null;
     });
   }
@@ -59,6 +60,11 @@ export class House extends DurableObject {
       if (m.o !== this.owner) { ws.send(JSON.stringify({ t: "no", r: "owner" })); return; }
       const room = ROOM_RE.test(m.r) ? m.r : "";
       ws.serializeAttachment({ o: true, room, at: now });
+      if (m.b && !this.manual) { // this page has a start button; one from before would leave everybody waiting
+        this.manual = true;
+        await this.ctx.storage.put("manual", true);
+        if (this.hunt && !this.hunt.dealt) { this.hunt.manual = true; await this.save(now); }
+      }
       if (room) this.showAll(); else this.show(ws);
       return;
     }
@@ -75,6 +81,7 @@ export class House extends DurableObject {
       if (!name) return;
       if (!this.hunt) {
         this.hunt = newHunt(now, this.used);
+        this.hunt.manual = this.manual;
         if (this.plan) setPlan(this.hunt, this.plan, now);
       }
       const joined = !!join(this.hunt, who.k, name, now);
@@ -86,6 +93,7 @@ export class House extends DurableObject {
       this.hunt = null; // a phone may start the next hunt, but only once this one is over
       changed = true;
     } else if (who.o && this.hunt) {
+      if (m.t === "start") changed = begin(this.hunt, this.plan, now) || changed;
       if (m.t === "end" && this.hunt.dealt && !this.hunt.ended) { this.hunt.ended = true; this.hunt.last = now; changed = true; }
       if (m.t === "new") { this.hunt = null; changed = true; }
       if (m.t === "kick") {

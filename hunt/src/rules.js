@@ -5,13 +5,16 @@
 import { schedule } from "./time.js";
 import { CHALLENGES, isSeen, timesOf } from "./challenges.js";
 
-export const MIN = 4;          // the first secrets go out when this many are here
+export const MIN = 4;          // the secrets can go out when this many are here
 export const MAX = 40;
 export const SWAPS = 2;        // for the whole hunt, not for each target
 export const GUESSES = 2;      // wrong ones, for the whole hunt
 const KEEP = 12 * 3600 * 1000; // a hunt is deleted this long after its end, or after the last press
 
 export const newHunt = (now, used = []) => ({ start: now, last: now, dealt: false, ended: false, next: 1, players: [], log: [], spots: [], used, end: 0, night: null, woke: false });
+
+/** People gather, and nothing counts or runs out until the host presses "start". Without `manual` it begins by itself at MIN. */
+const gathering = (h) => !!h.manual && !h.dealt && !h.ended;
 
 const alive = (h) => h.players.filter((p) => p.in);
 const byId = (h, id) => h.players.find((p) => p.id === id);
@@ -86,7 +89,7 @@ const busy = (h, p) => (p.done || 0) + (p.claim || (byId(h, p.target) || {}).cau
 function repair(h) {
   const list = shuffle(alive(h));
   if (!h.dealt) {
-    if (list.length < MIN) return;
+    if (h.manual || list.length < MIN) return;
     h.dealt = true;
   } else if (list.length < 2) {
     if (h.night && !h.woke) list.forEach((p) => { p.target = 0; p.challenge = ""; startOver(p); }); // the others come back in the morning
@@ -169,9 +172,18 @@ export function setPlan(h, plan, now) {
   if (h.dealt) repair(h);
 }
 
+/** The host pressed "start": everybody here gets a target now, and the time runs from here. Later guests just join. */
+export function begin(h, plan, now) {
+  if (h.ended || h.dealt || alive(h).length < MIN) return false;
+  Object.assign(h, { manual: false, start: now, last: now, end: 0, night: null, woke: false });
+  if (plan) setPlan(h, plan, now);
+  repair(h);
+  return true;
+}
+
 /** What happens by itself as time goes by. Returns whether anything did. */
 export function tick(h, now) {
-  if (h.ended) return false;
+  if (h.ended || gathering(h)) return false;
   let changed = false;
   if (h.night && !h.woke && now >= h.night.to) { // a fresh start: whoever was caught is back, and keeps their points
     h.woke = changed = true;
@@ -187,9 +199,10 @@ export function tick(h, now) {
 }
 
 /** When to look again, and when to delete it. */
-export const deleteAt = (h) => Math.max(h.last, h.ended && h.end > h.last + KEEP ? 0 : h.end || 0) + KEEP;
+const GATHER = 3 * 24 * 3600 * 1000; // the link may go out days before
+export const deleteAt = (h) => gathering(h) ? h.last + GATHER : Math.max(h.last, h.ended && h.end > h.last + KEEP ? 0 : h.end || 0) + KEEP;
 export function nextEvent(h, now) {
-  const times = h.ended ? [] : [h.end, ...(h.night ? [h.night.from, h.night.to] : [])];
+  const times = h.ended || gathering(h) ? [] : [h.end, ...(h.night ? [h.night.from, h.night.to] : [])];
   return Math.min(deleteAt(h), ...times.filter((t) => t > now));
 }
 
@@ -287,7 +300,7 @@ function results(h) {
 }
 
 /** When it ends, how long the truce still is, and whether people come back in the morning. */
-const clock = (h, now) => ({ now, end: h.end || 0, night: isNight(h, now) ? h.night.to : 0, back: !!h.night && !h.woke });
+const clock = (h, now) => gathering(h) ? { now, end: 0, night: 0, back: false } : ({ now, end: h.end || 0, night: isNight(h, now) ? h.night.to : 0, back: !!h.night && !h.woke });
 
 /** Everything one phone may know. Nothing else is ever sent to it. */
 export function phoneView(h, key, now = 0) {
@@ -296,7 +309,7 @@ export function phoneView(h, key, now = 0) {
   if (h.ended) return { s: "end", name: p.name, ...results(h) };
   const me = { name: p.name, count: count(h, p.id), ...clock(h, now) };
   if (!p.in) return { s: "out", ...me };
-  if (!h.dealt) return { s: "wait", ...me, need: MIN - alive(h).length };
+  if (!h.dealt) return { s: "wait", ...me, need: Math.max(0, MIN - alive(h).length) };
   if (!p.target) return { s: "alone", ...me };
   const target = byId(h, p.target);
   const claim = alive(h).filter((x) => x.target === p.id && x.claim).sort((a, b) => a.claim - b.claim)[0];
@@ -313,7 +326,7 @@ export function phoneView(h, key, now = 0) {
 
 /** The big screen: no secrets, and no names of hunters and victims, until the end. */
 export function screenView(h, now = 0) {
-  if (!h) return { s: "empty", players: [] };
+  if (!h) return { s: "empty", players: [], need: MIN };
   const players = h.players.filter((p) => !p.left).map((p) => ({ id: p.id, name: p.name }));
   if (h.ended) return { s: "end", players, ...results(h) };
   return { ...clock(h, now), s: h.dealt ? "hunt" : "wait", players, need: Math.max(0, MIN - alive(h).length), caught: h.log.length };
