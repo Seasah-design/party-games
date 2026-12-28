@@ -19,7 +19,7 @@ const ROUNDS = [3, 5, 7], TIMES = [20, 30, 45];
 const SETTINGS = "jiran-settings-v1", USED = "jiran-used-v1";
 
 // st = {id, phase, move (goes up with every step, so that late messages are refused), ends, total, paused: ms left or 0,
-//   rounds, time, n (question number), q: {q, a}, teams: [[ids], [ids]], ready: {id: true}, score: [,], last: [id of who answered last, per team],
+//   rounds, time, n (question number), q: {q, source, a}, teams: [[ids], [ids]], ready: {id: true}, score: [,], last: [id of who answered last, per team],
 //   open: {row: true}, broken (pots), pot (points to win), side: the team that has the board, who: whose turn, steal: true while the other team tries,
 //   face: {ids: [,], ans: [,], order: [sides], tries, rows: [,], won: side}, draft, again: {n, a} (an answer that is open already),
 //   guess: {side, id, a, row, told}, missed: [{side, a}], gain: {side, points, stolen}}
@@ -284,7 +284,7 @@ const game = {
     Object.assign(view, { q: st.q.q, n: st.n, double: double() === 2, broken: st.broken, rows: st.q.a.map(([text], row) => (show || st.open[row] ? [text, points(st.q, row), !!st.open[row]] : null)) });
     if (phase === "face") return { ...view, me: st.face.ids[side] === id, names: st.face.ids.map(nameOf), sent: st.face.order.includes(side) };
     if (phase === "faceShow") return { ...view, names: st.face.ids.map(nameOf), ans: st.face.ans, hit: st.face.rows.map((row) => row >= 0), won: st.face.won };
-    if (show) return { ...view, gain: st.gain, ready: !!st.ready[id], leads: leads(id), missed: st.missed };
+    if (show) return { ...view, source: st.q.source, gain: st.gain, ready: !!st.ready[id], leads: leads(id), missed: st.missed };
     const active = st.steal ? 1 - st.side : st.side;
     Object.assign(view, { me: st.who === id, name: nameOf(st.who), active, steal: st.steal, pot: st.pot * double() });
     if (phase === "check") return { ...view, me: false, guess: { a: st.guess.a, ok: st.guess.told ? st.guess.row >= 0 : null } };
@@ -428,7 +428,7 @@ const STATUS = {
       el("p.jiSmall", el("bdi", nameOf(g.id))), line(g.a ? el("bdi", g.a) : S.timeUp, g.told && (g.row >= 0 ? " ✓" : " ✗"))), potPoints()];
   },
   show: (here) => [el("div.jiNow", line(st.gain.points ? [team(st.gain.side), " ", S.gain(st.gain.points, st.gain.stolen)] : S.noGain),
-    el("p.jiSmall", S.ready(here.filter((p) => st.ready[p.id]).length, here.length)))],
+    el("p.jiSmall", S.ready(here.filter((p) => st.ready[p.id]).length, here.length), st.q.source && [" · ", el("span.jiSource", S.source(st.q.source))]))],
 };
 
 function corner() {

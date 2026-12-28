@@ -832,6 +832,7 @@ export default {
     gain: (n, stolen) => (stolen ? `سرق ${n} نقطة!` : `ربح ${n} نقطة!`),
     noGain: "لا نقاط هذه المرة.",
     ready: (i, n) => `جاهزون للتالي: ${i} من ${n}`,
+    source: (who) => `📊 ترتيب حقيقي: ${who}`,
     pause: "توقّف",
     resume: "أكمل",
     paused: "اللعبة متوقفة",

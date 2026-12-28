@@ -95,6 +95,7 @@ const SCREENS = {
     return [el("h2", v.q),
       el("p.jiBig", v.gain.points ? [team(v.gain.side), " ", S.gain(v.gain.points, v.gain.stolen)] : S.noGain),
       board(v),
+      v.source && el("p.jiSource", S.source(v.source)),
       v.leads && closed && v.missed.length > 0 && el("details.jiFix", { open: chosen !== null }, el("summary", S.unfair),
         el("p.jiSmall", miss ? S.fixRow : S.fixMiss),
         miss ? v.rows.map((r, row) => !r[2] && el("button", { onclick: () => { chosen = null; send({ t: "fix", i: v.missed.indexOf(miss), row }); } }, r[0]))
