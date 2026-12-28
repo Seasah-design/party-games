@@ -185,7 +185,6 @@ button.gameCard:hover { transform: translateY(-4px); }
   .ready .actions button { min-height: 48px; padding: .25em 1.4em; font-size: var(--t4); }
   .ready .auto { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-bottom: .4rem; }
   .ready .auto h3 { margin: 0; font-size: var(--t4); }
-  .ready .numbers { flex: 1; width: auto; padding-block: 4px; font-size: var(--t3); }
   .ready .auto .note { flex-basis: 100%; margin: 0; }
   .ready .chips { gap: 6px; margin: .3rem 0 0; }
   .ready .chip { min-height: 0; padding: .1rem .7rem; border-width: 2px; font-size: var(--t3); }
@@ -193,7 +192,11 @@ button.gameCard:hover { transform: translateY(-4px); }
   .ready .crowd .chip { display: block; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); line-height: 1.4; }
 }
 /* How many players will join. */
-.numbers { min-width: 7rem; min-height: 44px; font-size: var(--t4); }
+.numbers { display: inline-flex; direction: ltr; gap: 6px; }
+.numbers button { width: 48px; min-height: 48px; padding: 0; font-size: 1.5rem; line-height: 1; }
+.numbers input { width: 4rem; min-height: 48px; padding: 0; text-align: center; font-weight: 800; appearance: textfield; }
+.numbers input::-webkit-inner-spin-button { display: none; }
+.leadNumber { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .auto .note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .auto.soon .note { color: var(--ink); font-size: var(--t4); font-weight: 800; }
 @media (max-width: 899px) { .lobby, .lobby.choosing { grid-template-columns: 1fr; } }
