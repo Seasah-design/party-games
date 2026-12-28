@@ -195,3 +195,4 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 var(--t3)/1.
 .guess { display: flex; gap: 8px; }
 .guess input { flex: 1; min-width: 0; margin: 0; }
 .guess button { flex: none; }
+.padWord.on small { display: none; } /* no room for it beside the clock */

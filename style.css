@@ -338,6 +338,11 @@ html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px,
 .spinPanel { text-align: center; }
 .spinPanel { padding: 12px; }
 .spinPanel .wheel { width: min(19rem, 100%, calc(100dvh - 21rem)); margin: 8px auto; display: block; }
+/* The one who spins needs the wheel and its button on one page. Their place comes back while it turns. */
+@media (max-height: 760px) {
+  .spinPanel:has(.spinButton) + .myPlace { display: none; }
+  .leadBar:not([hidden]) + main .spinPanel .wheel { width: min(19rem, 100%, calc(100dvh - 25rem)); }
+}
 .spinButton { width: 100%; min-height: 4.2rem; font: var(--display-weight) var(--t7)/1.2 var(--display); }
 .gameCard.chosen { padding-bottom: 14px; }
 .chosen .art { max-width: 5rem; }
