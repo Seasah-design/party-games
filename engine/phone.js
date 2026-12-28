@@ -62,12 +62,13 @@ export function runPhone(app) {
     let ahead = 0; // how far the host's clock is ahead of this one
     let view = null;
     let leads = false; // this phone controls the big screen
-    const lead = leadControls((m) => net.send({ ...m, t: "l" }), code);
+    const farLead = el("div.farBar"); // the leader finds it in the window with everything else
+    const lead = leadControls((m) => net.send({ ...m, t: "l" }), code, farLead);
     let inGame = false; // what is on the screen was drawn by a game
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);
-    const how = el("button.howButton", { hidden: true, "aria-label": S.common.how, title: S.common.how, onclick: () => showSteps(findGame(view.g)) }, "؟"); // the leader has it under "control"
+    const how = el("button.howButton", { hidden: true, "aria-label": S.common.how, title: S.common.how, onclick: () => showSteps(findGame(view.g), (close) => el("div.farBar", farParts(close))) }, "؟"); // the leader has it under "control"
     const body = el("main", message(S.play.connecting, ""));
     const farBar = el("aside.farBar", { hidden: true });
     const remember = () => {
@@ -96,7 +97,7 @@ export function runPhone(app) {
           const before = leads;
           leads = lead.show(msg);
           showHow();
-          if (leads !== before && view && !view.g) draw();
+          if (leads !== before && view && !view.g) draw(); else if (view) drawFar();
         }
         if (msg.t === "view") { view = msg; showHow(); draw(); }
         if (msg.t === "live" && live && view && view.g) live(msg.m);
@@ -136,13 +137,17 @@ export function runPhone(app) {
         me.gain > 0 && from && el("p.note", S.evening.gained(S.evening.points(me.gain), from.name)));
     }
 
-    /** Under the game: for whoever can't see the big screen, where the running game can do without it. */
-    function drawFar() {
+    /** For whoever can't see the big screen: whether the game can do without it, and the button to switch this on or off. */
+    function farParts(close = () => {}) {
       const entry = view && findGame(view.g || view.pick);
-      farBar.hidden = !view || (!!view.g && !far && !(entry && entry.far));
-      farBar.replaceChildren(...(far
-        ? [entry && !entry.far ? el("p.note", S.far.needsScreen) : view && !view.g && el("p.note", S.far.on), el("button", { onclick: () => setFar(false) }, S.far.off)].filter(Boolean)
-        : [el("button", { onclick: () => setFar(true) }, S.far.ask)]));
+      const button = el("button", { onclick: () => { close(); setFar(!far); } }, far ? S.far.off : S.far.ask);
+      return far ? [el("p.note", entry && !entry.far ? S.far.needsScreen : S.far.on), button] : [button];
+    }
+    /** Under the waiting page only: a game needs the whole page, so there it stands behind "؟", and for the leader under "control". */
+    function drawFar() {
+      farBar.hidden = !view || !!view.g || !!view.w || leads;
+      farBar.replaceChildren(...farParts());
+      farLead.replaceChildren(...farParts());
     }
 
     let live = null; // where the running game takes what comes between two views, such as a drawing

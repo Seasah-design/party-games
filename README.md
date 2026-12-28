@@ -52,7 +52,7 @@ Some things stay on the computer: editing word lists, hiding pictures, the songs
 
 ## Players in another place
 
-Whoever can't see the big screen ticks that when joining, or presses "لا ترى الشاشة الكبيرة؟" later. The others hear them in a voice call; the site itself sends no sound. The big screen marks them as far away, and their phone then shows what they need, in games that can do that (`far: true` in `games/index.js`): ارسم وخمّن and مع التيّار. In the other games it says that a video call is needed.
+Whoever can't see the big screen ticks that when joining, or presses "لا ترى الشاشة الكبيرة؟" later: on the waiting page, behind "؟" during a game, and for the leader under 👑. The others hear them in a voice call; the site itself sends no sound. The big screen marks them as far away, and their phone then shows what they need, in games that can do that (`far: true` in `games/index.js`): ارسم وخمّن, مع التيّار and حكي الجيران. In the other games it says that a video call is needed.
 
 In ارسم وخمّن such a phone shows the board and the drawing while it is made. The player types a guess, or speaks it with the microphone of the phone's own keyboard, and the game checks it: a right one ends the turn at once, a wrong one is shown on the big screen and to whoever draws. Only those who may guess in this turn get the field, and the word itself never goes to their phone before the turn is over. While someone is far away, the drawing is always made on a phone or on the big screen, not on a real board.
 

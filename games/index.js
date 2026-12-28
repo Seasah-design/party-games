@@ -131,6 +131,7 @@ const games = [
   },
   {
     id: "jiran",
+    far: true,
     ...S.jiran.card,
     wheel: { from: 2, to: 20, color: "#66751f", card: "#59661b" },
     art: "games/jiran/art.svg",

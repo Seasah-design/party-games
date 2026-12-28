@@ -28,10 +28,10 @@ export function playersMark({ players }) {
 export const stepsList = ({ steps, rules }) => (steps
   ? el("ol.steps", steps.map(([icon, text]) => el("li", el("b", { "aria-hidden": "true" }, icon), el("span", text)))) : el("p", rules));
 
-/** The same in a window, for whoever forgot in the middle of a game. */
-export function showSteps(game) {
+/** The same in a window, for whoever forgot in the middle of a game. `more(close)` gives what else stands in it. */
+export function showSteps(game, more = () => []) {
   const box = el("dialog.howBox", { "data-tv": true, onclose: () => box.remove() }, // the leader's phone doesn't press this
-    el("h3", S.common.how), stepsList(game), el("button.go.wide", { onclick: () => box.close() }, S.common.gotIt));
+    el("h3", S.common.how), stepsList(game), more(() => box.close()), el("button.go.wide", { onclick: () => box.close() }, S.common.gotIt));
   document.body.append(box);
   if (box.showModal) box.showModal(); else box.setAttribute("open", "");
 }
