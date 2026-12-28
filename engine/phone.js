@@ -21,8 +21,8 @@ export function runPhone(app) {
   const valid = (r) => r && isCode(r.code) && cleanName(r.name) && (!isCode(linked) || linked === r.code);
   const active = store.get("party-active", session()); // set while in a room
   const last = store.get("party-room");                // the same, but it survives closing the browser
-  if (valid(active)) play(active.code, cleanName(active.name), true);
-  else if (isCode(linked) && valid(last)) play(linked, cleanName(last.name), true);
+  if (valid(active)) play(active.code, cleanName(active.name), true, active.far === true);
+  else if (isCode(linked) && valid(last)) play(linked, cleanName(last.name), true, linked === last.code && last.far === true);
   else form("", isCode(linked) ? linked : valid(last) ? last.code : "");
   window.addEventListener("hashchange", () => location.reload()); // another QR code in the same tab
 
@@ -36,6 +36,7 @@ export function runPhone(app) {
     const nameInput = el("input", {
       id: "name", maxLength: 16, autocomplete: "off", enterKeyHint: "go", value: store.get("party-name") || "",
     });
+    const farBox = el("input", { type: "checkbox" });
     const errorLine = el("p.err", { role: "alert" }, error);
     const onsubmit = (e) => {
       e.preventDefault();
@@ -44,18 +45,20 @@ export function runPhone(app) {
       if (!isCode(c)) { errorLine.textContent = S.errors.code; codeInput.focus(); return; }
       if (!n) { errorLine.textContent = S.errors.name; nameInput.focus(); return; }
       store.set("party-name", n);
-      play(c, n, false);
+      play(c, n, false, farBox.checked);
     };
     app.replaceChildren(el("div.phone",
       el("header.top", el("h2", S.join.title), el("a.button", { href: "index.html#menu" }, S.common.back)),
       el("form", { onsubmit, noValidate: true },
         el("label", { htmlFor: "code" }, S.join.code), codeInput,
         el("label", { htmlFor: "name" }, S.join.name), nameInput,
+        el("label.leadCheck.farCheck", farBox, el("span", S.far.join)),
         errorLine,
         el("button.go.wide", S.join.submit))));
   }
 
-  function play(code, name, resume) {
+  function play(code, name, resume, startsFar) {
+    let far = startsFar; // this player can't see the big screen: this phone shows what they need
     let ahead = 0; // how far the host's clock is ahead of this one
     let view = null;
     let leads = false; // this phone controls the big screen
@@ -65,17 +68,23 @@ export function runPhone(app) {
     const title = el("h2", el("bdi", name));
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);
     const body = el("main", message(S.play.connecting, ""));
+    const farBar = el("aside.farBar", { hidden: true });
+    const remember = () => {
+      store.set("party-active", { code, name, far }, session());
+      store.set("party-room", { code, name, far });
+    };
+    const setFar = (on) => { far = on; remember(); net.send({ t: "far", on }); drawFar(); if (view && !view.g) draw(); };
     app.replaceChildren(el("div.phone",
       el("header.top", title, lead.button, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
-      banner, lead.bar, body));
+      banner, lead.bar, body, farBar));
 
     const net = joinRoom(code, {
       key, name, resume,
       onStatus(status) {
         banner.hidden = status === "online";
         if (status !== "online") return;
-        store.set("party-active", { code, name }, session());
-        store.set("party-room", { code, name });
+        remember();
+        if (far) net.send({ t: "far", on: true });
       },
       onMessage(msg) {
         if (msg.t === "hi") {
@@ -88,6 +97,7 @@ export function runPhone(app) {
           if (leads !== before && view && !view.g) draw();
         }
         if (msg.t === "view") { view = msg; draw(); }
+        if (msg.t === "live" && live && view && view.g) live(msg.m);
       },
       onEnd(reason) {
         lead.close();
@@ -122,9 +132,20 @@ export function runPhone(app) {
         me.gain > 0 && from && el("p.note", S.evening.gained(S.evening.points(me.gain), from.name)));
     }
 
+    /** Under the game: for whoever can't see the big screen, where the running game can do without it. */
+    function drawFar() {
+      const entry = view && findGame(view.g || view.pick);
+      farBar.hidden = !view || (!!view.g && !far && !(entry && entry.far));
+      farBar.replaceChildren(...(far
+        ? [entry && !entry.far ? el("p.note", S.far.needsScreen) : view && !view.g && el("p.note", S.far.on), el("button", { onclick: () => setFar(false) }, S.far.off)].filter(Boolean)
+        : [el("button", { onclick: () => setFar(true) }, S.far.ask)]));
+    }
+
+    let live = null; // where the running game takes what comes between two views, such as a drawing
     async function draw() {
       const turn = ++drawn;
       const entry = findGame(view.g || view.pick);
+      drawFar();
       setTheme(entry);
       if (!view.g) inGame = false;
       if (view.w) {
@@ -137,7 +158,7 @@ export function runPhone(app) {
       if (!view.g && leads && !view.wait) { if (lead.lobby.parentNode !== body) body.replaceChildren(lead.lobby); return; }
       if (!view.g) {
         const [heading, text] = view.wait ? [S.play.waitTitle, S.play.waitText]
-          : [S.play.joinedTitle, entry ? (view.need ? S.play.joinedAuto(view.here, view.need) : S.play.joinedText) : S.play.choosing];
+          : [S.play.joinedTitle, entry ? (view.need ? S.play.joinedAuto(view.here, view.need) : far ? S.far.joined : S.play.joinedText) : far ? S.far.choosing : S.play.choosing];
         body.replaceChildren(...[view.over ? message(S.evening.over, S.wheel.look) : entry ? waiting(entry, heading, text) : message(heading, text), myPlace()].filter(Boolean));
         return;
       }
@@ -146,7 +167,9 @@ export function runPhone(app) {
       if (turn !== drawn) return;
       if (!inGame) body.replaceChildren(); // after a refresh of the big screen the same view comes again: an empty page tells the game to draw it
       inGame = true;
-      game.playerView(view.v, { root: body, send: (m) => net.send({ t: "g", m }), now: () => Date.now() + ahead });
+      const api = { root: body, send: (m) => net.send({ t: "g", m }), now: () => Date.now() + ahead };
+      live = game.live ? (m) => game.live(m, api) : null;
+      game.playerView(view.v, api);
     }
   }
 

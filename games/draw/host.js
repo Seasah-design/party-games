@@ -9,7 +9,8 @@ import { COLORS, ORDER, resetWords, saveWords, wordsText } from "./deck.js";
 import { TWISTS } from "./fun.js";
 import { hintFor, isHidden, loadHints, pictures, toggleHidden } from "./hints.js";
 import { Ink, Pad } from "./ink.js";
-import { category, dice, dot, ring, twistCard } from "./parts.js";
+import { cleanText } from "../letters/content.js";
+import { category, dice, dot, ring, saidNames, twistCard } from "./parts.js";
 import * as rules from "./rules.js";
 import { play, sound } from "./sound.js";
 
@@ -19,7 +20,9 @@ const MAX_TEAMS = 6;
 let api = null;
 let manual = false;  // the host wants to judge from this screen
 let frame = null;    // what is on the screen: {root, parts: {name: {node, key}}}
-let sheet = null;    // the running drawing: {key, ink, pad}
+let sheet = null;    // the running drawing: {key, ink, pad, n: how many changes were passed on to players far away}
+let said = { key: "", list: [], at: {} }; // the wrong guesses that players far away typed in this turn: [[name, guess]]
+const saidLine = el("p.said", { hidden: true, role: "status" });
 
 // Alone, the piece and the drawer are the same person, except at the end of playing together.
 const namesDrawer = (st) => !st.solo || rules.player(st.drawer).team !== st.turn;
@@ -58,6 +61,8 @@ const game = {
       if (playerId === st.drawer && st.phase === "draw" && st.pad === "phone") receiveInk(st, msg);
       return false;
     }
+    if (msg.t === "sheet") { sendSheet(st, playerId); return false; }
+    if (msg.t === "say") return typed(st, playerId, msg.w);
     return rules.act(msg, playerId);
   },
 
@@ -65,7 +70,8 @@ const game = {
   viewFor(playerId) {
     const st = rules.current();
     const me = rules.player(playerId);
-    const view = { phase: st.phase, key: turnKey(st), solo: st.solo };
+    const far = rules.isFar(playerId);
+    const view = { phase: st.phase, key: turnKey(st), solo: st.solo, ...(far && { far }) };
     if (st.phase === "pick") {
       if (st.solo) return { ...view, color: me.color, colors: rules.TEAM_COLORS.map((c) => ({ c, taken: rules.colorTaken(c, playerId) })) };
       return { ...view, team: me.team, teams: st.teams.map((t, i) => ({ name: t.name, color: t.color, names: rules.members(i).map((p) => p.name) })) };
@@ -84,6 +90,9 @@ const game = {
     Object.assign(view, {
       isDrawer, mine: me.team === st.turn, named: namesDrawer(st), team: { name: team.name, color: team.color }, drawer: rules.player(st.drawer).name,
     });
+    if (far && !onPaper(st)) view.board = { teams: st.teams.map(({ name, color, pos }) => ({ name, color, pos })), turn: st.turn, length: st.length };
+    if (far) Object.assign(view, { paper: onPaper(st), type: rules.mayType(playerId) });
+    if (far && st.phase === "moving") view.roll = st.roll;
     if (["roll", "rolling", "moving"].includes(st.phase)) return view;
     Object.assign(view, { cat: st.cat, level: st.level, twist: twistText(st) });
     if (st.phase === "draw") Object.assign(view, { end: st.end, time: st.time, over: st.over });
@@ -92,6 +101,7 @@ const game = {
       view.word = st.word;
       view.pad = st.pad === "phone";
       view.limits = limits(st);
+      view.mustPad = st.players.some((p) => rules.isFar(p.id));
       if (st.asked) view.hint = { note: st.note, ...hintFor(st.word) };
       if (st.phase === "who") view.guessers = rules.guessers().map(({ id, name }) => ({ id, name }));
     }
@@ -116,6 +126,7 @@ const game = {
     }
     const names = LAYOUTS[st.phase] || ["table", "side", "tools"];
     frame.root.dataset.layout = names.join(" ");
+    showSaid(st);
     const nodes = names.map((name) => {
       // A part is only drawn again when something in it changed, so that a phone
       // can't swallow a click, or interrupt someone who is peeking.
@@ -161,8 +172,8 @@ function sheetFor(st) {
   const key = turnKey(st);
   if (!sheet || sheet.key !== key) {
     if (sheet && sheet.pad) sheet.pad.close();
-    const pad = st.pad === "here" ? new Pad(key, () => true, limits(st)) : null;
-    sheet = { key, pad, fresh: !!pad, ink: pad ? pad.ink : new Ink() };
+    const pad = st.pad === "here" ? new Pad(key, (msg) => { passOn(st, msg.ops); return true; }, limits(st)) : null;
+    sheet = { key, pad, n: 0, fresh: !!pad, ink: pad ? pad.ink : new Ink() };
   }
   return sheet;
 }
@@ -171,7 +182,53 @@ function receiveInk(st, msg) {
   if (!Array.isArray(msg.ops) || msg.ops.length > 400) return;
   const { ink } = sheetFor(st);
   if (Number.isFinite(msg.ratio) && Math.abs(msg.ratio - ink.ratio) > 0.01 && msg.ratio >= 0.5 && msg.ratio <= 3) ink.setRatio(msg.ratio);
-  msg.ops.forEach((op) => ink.apply(op));
+  passOn(st, msg.ops.filter((op) => ink.apply(op)));
+}
+
+// Players far away see the drawing on their own phone. They get every change, numbered; a phone that
+// missed one, or has just come in, asks for the whole drawing ("sheet").
+function passOn(st, ops) {
+  if (!ops.length || !sheet) return;
+  sheet.n++;
+  tell(st, { n: sheet.n, ratio: sheet.ink.ratio, ops });
+}
+const tell = (st, m, all) => { for (const p of st.players) if (rules.isFar(p.id) || all) if (api.live) api.live(p.id, { ...m, key: turnKey(st) }); };
+
+const PART = 400; // changes in one message: a connection doesn't take messages of any size
+function sendSheet(st, id) {
+  if (!api.live || !rules.isFar(id) || !onPaper(st)) return;
+  const { ink, n, asked = {} } = sheetFor(st);
+  if (Date.now() - (asked[id] || 0) < 900) return; // it asks again by itself
+  sheet.asked = { ...asked, [id]: Date.now() };
+  const ops = [["c"]];
+  for (const { c, p } of ink.lines) {
+    ops.push(["n", c, p[0], p[1]]);
+    for (let i = 2; i < p.length; i += 80) ops.push(["p", ...p.slice(i, i + 80)]);
+  }
+  for (let i = 0; i < ops.length; i += PART) api.live(id, { key: turnKey(st), n, ratio: ink.ratio, ops: ops.slice(i, i + PART), whole: i ? "more" : "first" });
+  if (said.key === turnKey(st)) api.live(id, { key: turnKey(st), said: said.list });
+}
+
+// ---------- guesses from far away ----------
+
+function typed(st, id, text) {
+  if (typeof text !== "string" || !rules.mayType(id)) return false;
+  const guess = cleanText(text, 40);
+  if (said.key !== turnKey(st)) said = { key: turnKey(st), list: [], at: {} };
+  if (!guess || Date.now() - (said.at[id] || 0) < 500) return false;
+  said.at[id] = Date.now();
+  if (rules.isRight(guess)) { rules.typedRight(id); return true; }
+  said.list = [...said.list, [rules.player(id).name, guess]].slice(-3);
+  showSaid(st);
+  tell(st, { said: said.list }, true); // not in the view: that would interrupt whoever draws or types
+  return false;
+}
+
+/** On the big screen, so that everyone there hears from them. */
+function showSaid(st) {
+  const list = said.key === turnKey(st) && st.phase === "draw" ? said.list : [];
+  saidLine.hidden = !list.length;
+  saidLine.replaceChildren(...saidNames(list));
 }
 
 // ---------- the parts of the screen ----------
@@ -302,6 +359,7 @@ const SIDES = {
     st.over ? el("div.stage", S.timeUp) : ring(st.end, st.time, st.cat, Date.now),
     el("p.lead", S.categories[st.cat], " ", "★".repeat(st.level)),
     twistCard(twistText(st)),
+    saidLine,
     controls(st) && [
       peekButton(st),
       el("div.row", button(".go", `✓ ${S.guessed}`, { t: "yes" }), button("", `✗ ${S.nobody}`, { t: "no" })),

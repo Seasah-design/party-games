@@ -181,3 +181,18 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 var(--t3)/1.
 .padScreen .tools { gap: 6px; }
 .padScreen .pen { width: 46px; height: 46px; min-height: 0; }
 .timeUp { color: #ffa3c8; }
+
+/* ---------- a phone far away from the big screen ---------- */
+.said { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; font-size: var(--t3); }
+.host .said { font-size: var(--t5); }
+.said[hidden] { display: none; }
+.drawPhone .board { flex: none; width: 100%; height: auto; }
+.farDraw header { display: flex; align-items: center; gap: 12px; }
+.farDraw header h3, .farDraw header .note { margin: 0; }
+.farDraw .ring { flex: none; width: 60px; margin: 0; }
+.farDraw .ring b { font-size: var(--t5); }
+.farPaper { display: grid; place-items: center; }
+.farPaper canvas { width: min(100%, 42vh * var(--ratio)); background: #fff; border-radius: 14px; } /* leaves room for the keyboard */
+.guess { display: flex; gap: 8px; }
+.guess input { flex: 1; min-width: 0; margin: 0; }
+.guess button { flex: none; }

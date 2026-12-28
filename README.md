@@ -37,6 +37,14 @@ The first to join is the leader. The big screen keeps showing the games, the set
 
 Some things stay on the computer: editing word lists, hiding pictures, the songs' folder and bot, full screen, and the versions without phones. Browsers allow no sound and no full screen until someone presses something on the page itself, so the big screen asks for that once: any key gives both, a click beside it only sound. There is also a full screen button while the page does not fill the screen.
 
+## Players in another place
+
+Whoever can't see the big screen ticks that when joining, or presses "لا ترى الشاشة الكبيرة؟" later. The others hear them in a voice call; the site itself sends no sound. The big screen marks them as far away, and their phone then shows what they need, in games that can do that (`far: true` in `games/index.js`): ارسم وخمّن and مع التيّار. In the other games it says that a video call is needed.
+
+In ارسم وخمّن such a phone shows the board and the drawing while it is made. The player types a guess, or speaks it with the microphone of the phone's own keyboard, and the game checks it: a right one ends the turn at once, a wrong one is shown on the big screen and to whoever draws. Only those who may guess in this turn get the field, and the word itself never goes to their phone before the turn is over. While someone is far away, the drawing is always made on a phone or on the big screen, not on a real board.
+
+For a game: `api.players()` says who is `far`. `api.live(id, data)` on the big screen sends something small to one phone at once, without a new view; `player.js` receives it in `live(data, api)`.
+
 ## Test mode
 
 `test.html` shows the big screen and 3 to 8 phones on one page, without a network. It works for every game, because each frame is the real page: only PeerJS is replaced, by `engine/localnet.js`. `test.html#mic` opens one game directly. The keys 1 to 8 press a phone's main button, the element with `data-main`. A game can add its own buttons there, through `test` in `games/index.js`: the letters game fills the phones with sample answers.
@@ -195,6 +203,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | `games/draw/rules.js` | Draw and Guess: turns, board and awards |
 | `games/draw/board.js` | the winding street, and where its obstacles are |
 | `games/draw/host.js`, `player.js`, `local.js` | its big screen, phone, and mode without phones |
+| `games/draw/far.js` | the phone of someone who can't see the big screen |
 | `games/draw/ink.js` | drawing, and sending it to the big screen |
 | `games/draw/words.js`, `deck.js` | the words, and drawing them without repeating |
 | `games/draw/fun.js` | jokes, funny rules and awards |
@@ -243,5 +252,6 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | 2026-12-22 | Chromium, Windows | 3 simulated phones in all ten games, 8 in Shut the Box, shared fonts and sizes, plum menu, olive game with evening pictures | Works: nothing cut off and no errors on the screens reached; the olive game played through to its results, a frame takes about 10 ms. Not tried on a real TV or phone |
 | 2026-12-26 | Chromium, Linux | 6 and 12 simulated phones, the wheel and the ranking | Works: a game's end leading to the wheel, spinning, skipping, a turn passing on, the wheel turning and the next game starting by themselves, the end of the evening, points from every game's end; not yet on real phones |
 | 2026-12-27 | Chromium, Linux | 3, 4 and 7 simulated phones in test mode, and one phone without a room, مكتوب عالجبين | Works: teams and alone, buttons, made-up tilt sensor values, correcting a word, guesser's phone reloaded mid-turn, ending early; fits 1280×720 and phones at 360×640. Real phone sensors, and refreshing the big screen, not tested |
+| 2026-12-28 | Chromium, Linux | 3 and 4 simulated phones, one of them far away, ارسم وخمّن, directly and through the relay | Works: the same drawing on both screens, also after the phone reloaded while someone drew; right and wrong guesses; no field for the other team; the word not on the far phone before the end. Not yet on real phones or from another house |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

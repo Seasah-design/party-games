@@ -371,6 +371,10 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
 .leadItems > h3 { margin-top: 10px; }
 .leadItems button { min-width: 48px; padding-inline: 14px; }
 .leadCheck { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px; border: 3px solid var(--line); border-radius: 12px; }
+.phone form > .farCheck { display: flex; margin: 14px 0; font-weight: 800; }
+.farCheck input { flex: none; }
+.farBar { margin-top: 1rem; text-align: center; }
+.farBar button { min-height: 44px; font-size: var(--t2); }
 .leadCheck input { width: 22px; min-height: 22px; margin: 0; }
 .leadText { flex: 1 1 9rem; width: auto; }
 .leadGap { flex: 0 0 100%; }
