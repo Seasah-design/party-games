@@ -29,6 +29,18 @@ Only games that fit the number of players are on the wheel. Games that were play
 
 The ranking of the evening counts every game the same: 3 points for the first, 2 for the second, 1 for the third, nothing for the last. Everyone in a team gets the team's points. In من المندسّ؟ each innocent gets 1 when the imposter is caught, and an imposter who escapes gets 2. When everyone plays together there are no points, and none for a game that was stopped. Points belong to a phone, so they survive a lost connection. They are kept in the big screen's browser until the leader ends the evening, or 6 hours pass without a game.
 
+## Continue or start new
+
+A refresh of the big screen goes on by itself. When its page was closed (or the browser or computer stopped) and is opened again within 6 hours, it asks: continue, or start new. The question can be answered on the big screen or on the leader's phone. The room is already open again with its old code, so phones that are still trying come back by themselves; the others scan the code and are the same players as before.
+
+"Continue" brings back the players, the points and the game, and the running round of every game that has `save()` and `restore()`. "Start new" wipes the points and lets go of everybody who isn't connected. After closing the room with the exit button only the points can be continued. A second tab never gets the question while the first one still has its room.
+
+## Accounts for hosts
+
+Built, but switched off, so nobody sees it. Guests never need an account. The host signs in on their own phone, with a fingerprint, face or screen lock (a passkey) or with Google; the big screen shows a QR code and the phone lets it in, because a TV has neither a keyboard nor a fingerprint reader, and Google refuses to sign in inside the Android app. An account can't do anything yet: it has a `plan`, which is `free`, for the day something costs money.
+
+It runs in the Cloudflare Worker of the secret game (`hunt/src/accounts.js`), without another service. To switch it on, in `hunt/wrangler.jsonc`: set `ACCOUNTS` to `on`, and for Google also `GOOGLE_CLIENT_ID`. That is a public number, made in the Google Cloud console for a "Web application" with the Worker's address as the authorized JavaScript origin. Google's client secret is not needed; never put it here. Passkeys belong to one web address: after moving to another domain, hosts have to add theirs again, so choose the domain first.
+
 ## The leader's phone
 
 On a computer or TV the site opens a room at once, with the QR code and the games. On a phone the same address is the join form. (The first page is still at `index.html#menu`.)
@@ -176,6 +188,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | `engine/remote.js` | the big screen's half of the leader's controls |
 | `engine/lead.js` | the leader's phone's half |
 | `engine/evening.js` | points across the games, and what is on the wheel; only counting |
+| `engine/account.js` | the host's account on the big screen, hidden while accounts are off |
 | `engine/wheel.js` | how the wheel, the ranking and the winners look |
 | `engine/full.js` | full screen, and a phone as the big screen |
 | `engine/phone.js` | the phone's join form and reconnecting |
@@ -219,7 +232,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 ## Known limits
 
 - The big screen's browser is the server, so that computer knows the secret word. It only shows it while someone holds the button, and only sends it to the drawer's phone. The same goes for the key in فك الشيفرة: it stays in that browser's memory, is never shown there before the end, and is only sent to the leaders' phones.
-- If the host tab closes or the laptop sleeps, the game ends. After a refresh, the room and its players come back with the same code. التقط المايك, the letters game, عامل حالو فاهم, الساحة and مولّد الحارة also keep their game; the other games return to the lobby.
+- While the host tab is closed or the laptop sleeps, the game stands still; see "Continue or start new". After a refresh, the room and its players come back with the same code. التقط المايك, the letters game, عامل حالو فاهم, الساحة and مولّد الحارة also keep their game; the other games return to the lobby.
 - Some networks (work, school, hotels, some mobile operators) block direct connections between devices. So does some home Wi-Fi, for some phones only. Such a phone sends its messages through a relay instead, a small Cloudflare Worker (`hunt/src/relay.js`, its address is `RELAY_URL` in `engine/net.js`). It needs no key and is used only when there is no direct connection after 3 seconds. If the relay is down or its free daily limit is used up, only those phones are affected: they say they could not reach the big screen. Add `?relay` to a phone's address (`play.html?relay`) to force it through the relay, to test it.
 - Rooms are found through the free public PeerJS server. If it is down, nobody can join, but a running game continues.
 - The modes without a room work without internet, but only on a device that has opened the site before. Rooms always need the internet.
@@ -243,5 +256,6 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | 2026-12-22 | Chromium, Windows | 3 simulated phones in all ten games, 8 in Shut the Box, shared fonts and sizes, plum menu, olive game with evening pictures | Works: nothing cut off and no errors on the screens reached; the olive game played through to its results, a frame takes about 10 ms. Not tried on a real TV or phone |
 | 2026-12-26 | Chromium, Linux | 6 and 12 simulated phones, the wheel and the ranking | Works: a game's end leading to the wheel, spinning, skipping, a turn passing on, the wheel turning and the next game starting by themselves, the end of the evening, points from every game's end; not yet on real phones |
 | 2026-12-27 | Chromium, Linux | 3, 4 and 7 simulated phones in test mode, and one phone without a room, مكتوب عالجبين | Works: teams and alone, buttons, made-up tilt sensor values, correcting a word, guesser's phone reloaded mid-turn, ending early; fits 1280×720 and phones at 360×640. Real phone sensors, and refreshing the big screen, not tested |
+| 2026-12-28 | Chromium, Linux | 4 simulated phones over PeerJS, continue after closing the big screen | Works: closed and opened again an hour later by its clock in all games except من أول ثانية: 8 went on with their round, من المندسّ؟, فك الشيفرة and ارسم وخمّن returned to the lobby; start new, a second tab, a refresh, only points left. Accounts: a simulated passkey, signing in, letting in the big screen from the live address, signing out, deleting, forged requests refused; Google only with made-up keys, real phones not yet |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

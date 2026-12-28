@@ -304,6 +304,10 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
   padding: 8px 20px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--t4); white-space: nowrap;
 }
 .led .afterBar:has(b[hidden]) { display: none; } /* only its buttons are left, and those are on the leader's phone */
+.offered .panel { align-self: center; text-align: center; }
+.offerGame { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.offerGame .art { width: 4rem; height: 4rem; }
+.offerButtons { display: grid; gap: 14px; max-width: 26rem; margin: 1.4rem auto 1rem; }
 .finale { text-align: center; }
 .finale h1 { font-size: 3.6rem; }
 .podium { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin: 1.4rem auto 1rem; }
@@ -327,7 +331,7 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 
 /* ---------- the leader's phone controls the big screen: engine/remote.js and lead.js ---------- */
 /* On the big screen what can be pressed disappears, except what shows something (names, cards, the chosen settings) or has to stay. */
-.led .host :is(button, a.button):not([data-tv], [data-tv] *, .chip, .gameCard, .swatch, [aria-pressed]),
+.led .host :is(button, a.button):not([data-tv], [data-tv] *, .chip, .both, .gameCard, .swatch, [aria-pressed]),
 .led body > dialog:not([data-tv]) button, .led body > dialog.ask, .led .host form, .led .host .chip .x { display: none; }
 .led body > dialog.ask::backdrop { display: none; }
 .led .host select { appearance: none; }
@@ -345,6 +349,10 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 /* With a leader and in full screen there are no buttons at the top, so the games can use the space beside the title. */
 @media (min-width: 900px) { .led .host:not(:has(.full:not([hidden]))) .lobby.choosing > section:last-child { margin-top: -3.4rem; } }
 .elsewhere a { color: inherit; }
+.elsewhere .link { display: inline; min-height: 0; margin-inline-start: .6em; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: underline; }
+.account { text-align: center; }
+.account .qr { width: 15rem; }
+.accountNumber { margin: 0; font: var(--display-weight) var(--t9)/1.2 var(--display); color: var(--accent); }
 .full { margin-inline-start: auto; }
 .phone .full { margin: 0; min-width: 48px; padding-inline: 0; }
 .phone > .top h2 { flex: 1; }
