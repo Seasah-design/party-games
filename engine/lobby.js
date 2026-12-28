@@ -540,17 +540,19 @@ export async function runHost(app) {
     const from = Math.max(1, game.minPlayers), to = Math.min(MAX_PLAYERS, game.maxPlayers || MAX_PLAYERS);
     const line = el("span", { role: "status" });
     const stop = el("button", { onclick: () => { expect(null); refresh(); } }, S.host.autoStop);
-    const choice = el("select.numbers", { "aria-label": S.host.howMany, onchange: () => { showError(""); expect(Number(choice.value) || null); refresh(); } },
-      el("option", { value: "" }, S.host.pickNumber),
-      Array.from({ length: to - from + 1 }, (_, i) => el("option", { value: String(from + i) }, String(from + i))));
+    const pick = (n) => { showError(""); expect(n ? Math.min(to, Math.max(from, n)) : null); field.value = expected || ""; refresh(); };
+    // The first press starts at the players who are here already. Every press starts the countdown over.
+    const step = (by) => pick(expected ? (expected + by < from ? null : expected + by) : by > 0 ? Math.max(from, online().length) : null);
+    const field = el("input", { type: "number", inputMode: "numeric", min: from, max: to, placeholder: "؟", "aria-label": S.host.howMany, onchange: () => pick(Math.round(Number(field.value))) });
+    const stepper = el("div.numbers", { role: "group", "aria-label": S.host.howMany },
+      el("button", { "aria-label": S.host.fewer, onclick: () => step(-1) }, "−"), field, el("button", { "aria-label": S.host.more, onclick: () => step(1) }, "+"));
     auto.replaceChildren(el("h3", S.host.howMany),
-      choice,
+      stepper,
       el("p.note", line, stop));
     auto.show = (text, canStop) => {
       line.textContent = text;
       stop.hidden = !canStop;
       auto.classList.toggle("soon", canStop);
-      choice.value = String(expected || "");
     };
   }
 

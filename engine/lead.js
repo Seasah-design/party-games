@@ -19,6 +19,12 @@ function drawer(root, send) {
       return el("label.field", item.l, el("select", { value: item.v, disabled: item.off, onchange: (e) => send({ ...id, v: e.target.value }) },
         item.o.map(([value, text]) => el("option", { value }, text))));
     }
+    if (item.k === "n") { // the big screen counts, so quick presses don't get lost
+      return el("div.field.leadNumber", item.l, el("div.numbers",
+        el("button", { "aria-label": item.w[0], onclick: () => send({ ...id, v: "-" }) }, "−"),
+        el("input", { type: "number", inputMode: "numeric", min: item.min, max: item.max, value: item.v, placeholder: "؟", "aria-label": item.l, onchange: (e) => send({ ...id, v: e.target.value }) }),
+        el("button", { "aria-label": item.w[1], onclick: () => send({ ...id, v: "+" }) }, "+")));
+    }
     if (item.k === "c") {
       return el("label.leadCheck", el("input", { type: "checkbox", checked: item.on, disabled: item.off, onchange: (e) => send({ ...id, v: e.target.checked }) }), " ", item.l);
     }
@@ -48,6 +54,7 @@ function drawer(root, send) {
       const json = JSON.stringify(rest), old = drawn.get(item.id);
       let node = old && old.json === json ? old.node : null;
       if (!node && old && ["p", "e"].includes(item.k) && old.k === item.k) { node = old.node; node.textContent = item.l; }
+      if (!node && old && item.k === "n" && old.k === "n") node = old.node; // the same buttons, only the number changes below
       if (!node) {
         node = build(item);
         if (old) old.node.replaceWith(node);
