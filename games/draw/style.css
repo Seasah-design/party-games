@@ -196,3 +196,7 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 var(--t3)/1.
 .guess input { flex: 1; min-width: 0; margin: 0; }
 .guess button { flex: none; }
 .padWord.on small { display: none; } /* no room for it beside the clock */
+@media (min-width: 900px) { .ready .teamRows:has(> :last-child:nth-child(3)) { grid-template-columns: 1fr 1fr auto; } .ready .teamRows > button { min-height: 44px; padding-block: 4px; } 
+  .ready .teamRows:has(> :nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ready .teamRows:has(> :nth-child(4)) .swatch { width: 40px; height: 40px; min-height: 0; } .ready .teamRows:has(> :nth-child(4)) .teamRow { gap: 6px; }
+  .ready .teamRow button:last-child { min-height: 44px; padding: 0 .55rem; } .ready .teamRows:has(> :nth-child(4)) input { padding-inline: 8px; }
+  .ready:has(.teamRows > :nth-child(4)) .noRoom { display: none; } } /* two teams and "+ team" in one row; more teams take the line about playing without phones */

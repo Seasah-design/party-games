@@ -119,6 +119,6 @@
 .jiDuel > div { display: grid; padding: 8px; border: 3px solid var(--team); border-radius: 14px; background: var(--card); overflow-wrap: anywhere; }
 .jiFix { width: 100%; }
 .jiFix summary { min-height: 48px; padding: 8px; color: var(--mute); font-weight: 800; cursor: pointer; }
-.jiFix button { margin: 6px 4px 0; }
+.jiFix button { min-height: 44px; margin: 4px 3px 0; padding: 2px 12px; font-size: var(--t2); }
 .jiNext { position: sticky; bottom: 0; z-index: 2; width: 100%; padding: 6px 0 max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
 .jiPhone:has(.jiFix[open]) .jiRows { display: none; } /* the leader sees what they can accept instead */
