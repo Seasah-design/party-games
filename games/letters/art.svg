@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
   <circle cx="150" cy="150" r="148" fill="#2a1a4f"/>
-  <circle cx="150" cy="40" r="120" fill="#7ac7ff" opacity=".18"/>
-  <g font-family="Tahoma, Arial, sans-serif" font-weight="700" font-size="78" text-anchor="middle" fill="#2a1a40">
-    <g transform="rotate(-8 80 150)"><rect x="34" y="104" width="92" height="92" rx="20" fill="#a8977a"/><rect x="34" y="98" width="92" height="92" rx="20" fill="#fff6ea"/><text x="80" y="170">ف</text></g>
-    <g><rect x="104" y="80" width="92" height="92" rx="20" fill="#a8977a"/><rect x="104" y="74" width="92" height="92" rx="20" fill="#fff6ea"/><text x="150" y="146">ر</text></g>
-    <g transform="rotate(7 220 150)"><rect x="174" y="104" width="92" height="92" rx="20" fill="#a8977a"/><rect x="174" y="98" width="92" height="92" rx="20" fill="#fff6ea"/><text x="220" y="170">ح</text></g>
-  </g>
-  <g transform="rotate(-35 150 240)" stroke="#120a1f" stroke-width="6" stroke-linejoin="round">
-    <rect x="70" y="222" width="150" height="34" rx="6" fill="#ffc94d"/>
-    <path d="M220 222l40 17-40 17Z" fill="#f0d9b5"/>
-    <rect x="52" y="222" width="22" height="34" rx="6" fill="#ff3d7f"/>
+  <circle cx="150" cy="150" r="124" fill="#7ac7ff" opacity=".16"/>
+  <!-- the letters are shapes, so that they look the same on every device -->
+    <g transform="rotate(-6 70 122)"><rect x="34" y="90" width="72" height="76" rx="16" fill="#a8977a" stroke="#120a1f" stroke-width="6"/><rect x="34" y="86" width="72" height="72" rx="16" fill="#fff6ea" stroke="#120a1f" stroke-width="6"/><path d="M63.9 139.9Q58.4 139.9 54.7 138.4Q50.9 136.9 48.9 134Q47 131.2 47 126.9Q47 125.7 47.1 124.4Q47.3 123.1 47.5 122Q47.7 120.8 47.9 119.8Q48.1 118.9 48.2 118.4L55.6 119.9Q55.5 120.6 55.2 121.8Q55 123 54.8 124.3Q54.6 125.6 54.6 126.8Q54.6 128.8 55.3 130Q55.9 131.3 57.1 132Q58.4 132.8 60.2 133.1Q62 133.3 64.4 133.3H87.2L85.4 134.9V120.1L86.9 121.4H81.4Q79.5 121.4 78.4 121.9Q77.2 122.4 76.8 123.7Q76.3 125 76.3 127.4Q76.3 130 76.8 131.3Q77.2 132.5 78.4 132.9Q79.5 133.3 81.4 133.3V139.4Q77.2 139.4 74.4 138.2Q71.5 137 70.1 134.3Q68.7 131.6 68.7 127.4Q68.7 123.3 70.1 120.6Q71.5 117.8 74.4 116.3Q77.2 114.8 81.4 114.8H93V139.9ZM78.3 110.2V104.1H85.9V110.2Z" fill="#2a1a40"/></g>
+    <g transform="rotate(6 230 122)"><rect x="194" y="90" width="72" height="76" rx="16" fill="#a8977a" stroke="#120a1f" stroke-width="6"/><rect x="194" y="86" width="72" height="72" rx="16" fill="#fff6ea" stroke="#120a1f" stroke-width="6"/><path d="M239 137.1 240.3 143.9Q237.8 144.4 235.5 144.7Q233.2 145 231.1 145Q226.4 145 222.9 143.5Q219.4 141.9 217.4 139.1Q215.5 136.3 215.5 132.3Q215.5 128.4 217.4 125.6Q219.4 122.7 222.9 121.2Q226.4 119.7 231.1 119.7H236V126.9H231.1Q227.4 126.9 225.7 128.3Q224 129.6 224 132.3Q224 135.1 225.7 136.4Q227.4 137.7 231.1 137.7Q232.4 137.7 234.4 137.6Q236.3 137.4 239 137.1ZM219.1 107.1 218.3 100.5Q220.9 99.8 223.4 99.4Q225.9 99 228.4 99Q233.1 99 236.7 100.7Q240.3 102.4 242.4 105.5Q244.5 108.6 244.5 112.9V126.9H236V112.9Q236 109.7 234 108Q231.9 106.3 227.5 106.3Q226.2 106.3 224 106.5Q221.8 106.7 219.1 107.1Z" fill="#2a1a40"/></g>
+    <g transform="rotate(0 150 122)"><rect x="114" y="90" width="72" height="76" rx="16" fill="#a8977a" stroke="#120a1f" stroke-width="6"/><rect x="114" y="86" width="72" height="72" rx="16" fill="#fff6ea" stroke="#120a1f" stroke-width="6"/><path d="M160 106q10 34-26 34" fill="none" stroke="#2a1a40" stroke-width="13"/></g>
+  <g transform="rotate(-16 150 218)" stroke="#120a1f" stroke-width="7" stroke-linejoin="round">
+    <path d="M198 201l42 17-42 17Z" fill="#f0d9b5"/>
+    <path d="M227 213l13 5-13 5Z" fill="#120a1f" stroke-width="4"/>
+    <rect x="82" y="201" width="116" height="34" rx="5" fill="#ffc94d"/>
+    <rect x="62" y="201" width="24" height="34" rx="7" fill="#ff3d7f"/>
   </g>
 </svg>
