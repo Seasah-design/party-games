@@ -41,7 +41,7 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
 .top:has(> .eyes:not([hidden])) { gap: 8px; }
 .crownWord { display: none; }
 .eyesSheet { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); }
-.eyesSheet iframe { position: absolute; bottom: 0; width: 100%; height: 88%; border: 0; border-top: 3px solid #c08fb4; border-radius: 24px 24px 0 0; background: #43254f; }
+.eyesSheet iframe { position: absolute; bottom: 0; width: 100%; height: 95%; border: 0; border-top: 3px solid #c08fb4; border-radius: 24px 24px 0 0; background: #43254f; }
 .eyesSheet:not(.open) { visibility: hidden; pointer-events: none; }
 .huntPanel { margin: 14px 0; }
 .huntSwitch { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; }

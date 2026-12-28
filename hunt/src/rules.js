@@ -3,7 +3,7 @@
 // hunter takes over that person's target, with a new challenge.
 // A target who spots the hunter gets a point too, and the hunter goes on with another target.
 import { schedule } from "./time.js";
-import { CHALLENGES, timesOf } from "./challenges.js";
+import { CHALLENGES, isSeen, timesOf } from "./challenges.js";
 
 export const MIN = 4;          // the first secrets go out when this many are here
 export const MAX = 40;
@@ -301,7 +301,7 @@ export function phoneView(h, key, now = 0) {
   const target = byId(h, p.target);
   const claim = alive(h).filter((x) => x.target === p.id && x.claim).sort((a, b) => a.claim - b.claim)[0];
   return {
-    s: "hunt", ...me, target: target.name, challenge: p.challenge, swaps: swapsLeft(h, p),
+    s: "hunt", ...me, target: target.name, challenge: p.challenge, see: isSeen(p.challenge), swaps: swapsLeft(h, p),
     times: timesOf(p.challenge), done: done(p), ready: mayClaim(h, p),
     guesses: p.guesses ?? GUESSES, suspects: suspects(h, p).map((x) => ({ id: x.id, name: x.name })), // the living, never who it is
     mayAdmit: mayAdmit(h, p), news: p.news || null,
