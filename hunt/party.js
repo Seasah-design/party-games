@@ -47,6 +47,9 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
 .huntSwitch { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; }
 .huntPanel summary { cursor: pointer; padding: 10px 4px; font-weight: 800; }
 .huntPanel .wide { margin-top: 10px; }
+.huntGo { display: flex; gap: 8px; margin-top: 10px; }
+.huntGo > * { flex: 1 1 0; padding-inline: 4px; font-size: var(--t2); text-align: center; }
+.huntGo:not(:has(> :not([hidden]))) { display: none; }
 .huntMore { display: grid; gap: 10px; padding-bottom: 6px; }
 .huntMore .note { margin: 0; }
 .huntMore select { width: auto; }
