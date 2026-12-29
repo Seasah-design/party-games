@@ -154,6 +154,7 @@ export default {
   onJoin(player),                // optional: lets people in while the game runs
   result(),                      // null until the game is over, then {id: of this round, sides: [{ids, score}]}, see below
   fit(count),                    // optional: before the wheel starts it, make the settings fit this many players
+  stop(),                        // optional: clean up when the game leaves the screen, finished or not
   save(), restore(data, api),    // optional: plain JSON, so the game survives a refresh of the big screen
 }
 ```
@@ -180,6 +181,10 @@ Two rules:
 A game can also have a version without a room: `local.js` with `runLocal(root, part)`, and `local` in `games/index.js`. Add `wide: true` if it is made for a big screen.
 
 `onMessage` and `viewFor` are only called for players in the current round. Others see a "wait for the next round" screen.
+
+### Leaving a game
+
+The engine does this for every game. During a game the exit button, on the big screen and on the leader's phone, offers another game (same room, players and points) or leaving; so does the 👑 button. When everyone has left, the big screen goes back to the games by itself. If all phones are only offline, it waits ten minutes.
 
 ### Buttons on the leader's phone
 

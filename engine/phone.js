@@ -83,7 +83,7 @@ export function runPhone(app) {
     };
     const setFar = (on) => { if (!on) camera.stop(); far = on; remember(); net.send({ t: "far", on }); drawFar(); if (view && !view.g) draw(); };
     app.replaceChildren(el("div.phone",
-      el("header.top", camera.view, title, lead.button, how, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
+      el("header.top", camera.view, title, lead.button, how, !testNet && fullButton(S.common.full), el("button", { onclick: () => lead.exit(() => net.leave()) }, S.common.exit)),
       banner, lead.bar, body, farBar));
 
     const net = joinRoom(code, {
