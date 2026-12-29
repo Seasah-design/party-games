@@ -111,6 +111,12 @@
 .letBadge.dup { background: #7ac7ff33; color: var(--sky); }
 .letBadge.solo { background: #ffc94d33; color: var(--gold); }
 .letBadge.letter, .letBadge.rej, .letBadge.empty { background: #ff5a5a22; color: var(--red); }
+/* From 7 players on the answers stand in two columns, so that nobody's is hidden. */
+@media (min-width: 900px) {
+  .letList:has(> :nth-child(7)) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; width: min(1080px, 100%); max-height: 56cqh; }
+  .letList:has(> :nth-child(7)) .letRow { grid-template-columns: minmax(0, 6em) minmax(0, 1fr) auto; gap: 10px; padding: 2px 12px; }
+  .letList:has(> :nth-child(13)) { grid-template-columns: 1fr 1fr 1fr; }
+}
 .letFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 20px; }
 .letFoot .note { margin: 0; }
 
@@ -122,6 +128,15 @@
 .letTable td:last-child { border-radius: 12px 0 0 12px; color: var(--gold); font-size: var(--t5); font-weight: 800; }
 .letCell b { display: block; font-size: var(--t4); }
 .letCell small { display: block; max-width: 7em; margin: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mute); font-size: var(--t1); }
+@media (min-width: 900px) {
+  .letTable:has(tr:nth-child(7)) { border-spacing: 0 3px; }
+  .letTableBox:has(tr:nth-child(7)) { max-height: 71cqh; }
+  .letTable:has(tr:nth-child(7)) td { padding: 0 8px; line-height: 1.15; }
+  .letTable:has(tr:nth-child(7)) :is(td:last-child, td.letGot, .letCell b) { font-size: var(--t3); }
+  .letTable:has(tr:nth-child(7)) small { line-height: 1.35; margin-top: -.1em; }
+  .letProg:has(> :nth-child(8)) { gap: 4px; }
+  .letProg:has(> :nth-child(8)) .letProgRow { padding-block: 3px; }
+}
 .letCell.zero b { color: var(--mute); }
 .letGot { color: var(--green); font-weight: 800; }
 
