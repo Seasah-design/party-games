@@ -12,6 +12,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Build;
@@ -116,7 +117,12 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) dress(((ViewGroup) v).getChildAt(i));
     }
 
-    private void show(AlertDialog.Builder dialog) { dress(dialog.show().getWindow().getDecorView()); }
+    private void show(AlertDialog.Builder dialog) { 
+        AlertDialog shown = dialog.show();
+        shown.getWindow().setBackgroundDrawable(new InsetDrawable(box(false), dp(20)));
+        shown.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        dress(shown.getWindow().getDecorView());
+    }
 
     private TextView button(int text, boolean main, View.OnClickListener onClick) {
         TextView b = new TextView(this);
@@ -138,6 +144,7 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(getColor(R.color.night));
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL); // whatever the language of the phone
 
         bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -182,7 +189,9 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
 
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.icon_front);
-        page.addView(logo, new LinearLayout.LayoutParams(dp(150), dp(150)));
+        logo.setScaleX(1.9f); // the picture of the icon has a wide empty edge
+        logo.setScaleY(1.9f);
+        page.addView(logo, new LinearLayout.LayoutParams(dp(160), dp(160)));
         TextView title = label(R.string.app_name);
         title.setTypeface(getResources().getFont(R.font.lalezar));
         title.setTextSize(38);

@@ -27,3 +27,5 @@ gradle assembleRelease
 ```
 
 The app is in `app/build/outputs/apk/release/`. To sign it with the real key, put a `key.properties` here with `storeFile=` and `password=`. Never put the key in this repository. Android only installs an update that has the same key and a higher `versionCode` (`app/build.gradle`).
+
+The letters are Cairo and Lalezar, both under the SIL Open Font License, the same as on the site.
