@@ -209,3 +209,29 @@
 /* titles, like h1 to h3 */
 .letTile, .letBig, .letSecs, .letHead h2, .letOver, .letPodium span, .letSay, .letTime { font-family: var(--display); font-weight: 400; }
 main:has(> .letPhone) { display: grid; grid-template-columns: minmax(0, 1fr); } /* as high as what is left */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .letStage { --u: min(1.6cqw, 1.1cqh); }
+  .letBoard { flex-wrap: wrap; gap: 5px; overflow: visible; padding: 6px; border-radius: 14px; }
+  .letScore { flex: 1 1 40%; min-width: 0; max-width: none; min-height: 32px; padding: 0 8px; border-radius: 10px; font-size: var(--t2); }
+  .letScore b { font-size: var(--t3); }
+  .letBoard:has(> :nth-child(8)) .letScore { flex-basis: 28%; min-height: 24px; gap: 4px; padding: 0 5px; font-size: var(--t1); }
+  .letWriteTv { gap: 1.6cqh; }
+  .letWriteTv .letBig { font-size: min(18cqw, 12cqh); }
+  .letProg { gap: 3px; max-height: 60cqh; }
+  .letProgHead { font-size: var(--t1); }
+  .letProgRow { padding: 1px 8px; border-radius: 8px; font-size: var(--t2); }
+  .letDot { height: 11px; }
+  .letTableBox { max-height: 76cqh; }
+  .letTable { border-spacing: 0 3px; }
+  .letTable th { padding: 0 2px; font-size: var(--t1); }
+  .letTable td { padding: 2px; font-size: var(--t2); }
+  .letTable td:last-child { font-size: var(--t4); }
+  .letCell b { font-size: var(--t3); line-height: 1.3; }
+  .letCell small { max-width: 4.6em; font-size: .7rem; line-height: 1.3; }
+  .letList { max-height: 60cqh; gap: 5px; }
+  .letRow { padding: 2px 10px; border-radius: 12px; }
+  .ready .letSuggest { flex-wrap: nowrap; overflow-x: auto; } /* one row, swiped sideways */
+  .ready .letSuggest button { flex: none; min-height: 40px; }
+}

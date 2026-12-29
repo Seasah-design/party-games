@@ -25,3 +25,10 @@
 .bar bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar i { display: block; height: 1.6rem; background: var(--mute); border-radius: 8px; }
 .bar.imp i { background: var(--accent); }
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  [data-theme="imposter"] .host .stage { font-size: min(3rem, 13vw); }
+  .bar { grid-template-columns: 5em 1fr 1.4em; gap: 8px; margin: .15rem 0; line-height: 1.4; }
+  .bar i { height: 1.1rem; }
+}

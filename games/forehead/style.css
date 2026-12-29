@@ -101,3 +101,24 @@
 .hbButtons .hbNo { background: var(--no); }
 .hbPlay:is(.yes, .no) .hbButtons { visibility: hidden; }
 .hbPhone > .hbList ~ .go { position: sticky; bottom: 12px; } /* in reach, also after a long list */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .hbGame { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+  .hbStage h1, .hbStage .stage { font-size: min(var(--t9), 15vw); }
+  .hbStage .hbSides { gap: 10px; }
+  .hbStage .hbSide { padding: 10px 6px; }
+  .hbStage .hbSide h2 { font-size: var(--t4); }
+  .hbLine { font-size: var(--t4); }
+  .hbSteps { gap: 6px; margin-top: .4rem; }
+  .hbSteps div { padding: 6px; border-radius: 14px; font-size: var(--t2); }
+  .hbSteps b { font-size: var(--t7); }
+  .hbStage .hbItem, .hbStage .hbList:has(> :nth-child(19)) .hbItem { min-height: 0; padding: 0 8px; border-width: 2px; font-size: var(--t2); }
+  .hbStage .hbList { max-height: 70%; gap: 5px; }
+  .hbSideBar { gap: 4px; }
+  .hbSideBar h3 { display: none; }
+  .hbSideBar .hbScores { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .hbSideBar .hbScores > div { padding-block: 0; font-size: var(--t2); }
+  .hbSideBar .hbScores:has(> :nth-child(9)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hbSideBar p { font-size: var(--t2); text-align: center; }
+}

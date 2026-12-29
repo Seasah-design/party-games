@@ -7,17 +7,14 @@ const top = framed ? window.parent : window; // the page that fills the screen
 const page = top.document.documentElement;
 const canFill = () => !!page.requestFullscreen && top.document.fullscreenEnabled;
 const filled = () => !!top.document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches; // also with F11
-async function fill(sideways) {
+async function fill() {
   if (!canFill() || filled()) return;
-  try {
-    await page.requestFullscreen();
-    if (sideways) await top.screen.orientation.lock("landscape");
-  } catch (e) { /* the browser said no */ }
+  try { await page.requestFullscreen(); } catch (e) { /* the browser said no */ } // a phone stays the way it is held
 }
 
 /** The button for full screen. It is there only while the page doesn't fill the screen. `big`: this is the big screen. */
 export function fullButton(text, big) {
-  const button = el("button.full", { "data-tv": true, "aria-label": text, title: text, onclick: () => fill(big && isPhone()) }, big ? `⛶ ${text}` : "⛶");
+  const button = el("button.full", { "data-tv": true, "aria-label": text, title: text, onclick: fill }, "⛶", big && el("span.fullWord", ` ${text}`));
   const show = () => { button.hidden = !canFill() || filled(); };
   top.document.addEventListener("fullscreenchange", show);
   addEventListener("resize", show);
@@ -29,6 +26,7 @@ export function fullButton(text, big) {
 export function firstPress(textFull, textTouch, textSound) {
   const active = navigator.userActivation;
   if (!active || active.hasBeenActive) return;
+  if (isPhone() && innerWidth < innerHeight) return; // no room for it there: the button at the top does it, and any press gives sound
   const ask = el("button.firstPress", { "data-tv": true }, canFill() && !filled() ? `⛶ ${isPhone() ? textTouch : textFull}` : `🔊 ${textSound}`);
   const stop = () => {
     removeEventListener("keydown", key, true);
@@ -40,12 +38,12 @@ export function firstPress(textFull, textTouch, textSound) {
     e.preventDefault(); // this press is only for this
     e.stopPropagation();
     stop();
-    fill(isPhone());
+    fill();
     document.body.click(); // the games wake their sound at a click
   }
   function click(e) {
     if (!e.isTrusted) return; // the leader's phone pressed something
-    if (ask.contains(e.target)) fill(isPhone());
+    if (ask.contains(e.target)) fill();
     stop();
   }
   addEventListener("keydown", key, true);
@@ -54,8 +52,8 @@ export function firstPress(textFull, textTouch, textSound) {
 }
 
 /**
- * A phone can be the big screen too, for example mirrored to a TV. All games are laid out for a TV, so held
- * sideways the page sits in a frame that is 720 high and made smaller to fit. (The usual way, a wider
+ * A phone can be the big screen too. Held upright it has its own layout, see style.css. Held sideways, for
+ * example mirrored to a TV, the page sits in a frame that is 720 high and made smaller to fit. (The usual way, a wider
  * "viewport", is ignored by Android as soon as the page is in full screen.) Returns whether it made the frame.
  */
 export function phoneFrame() {
