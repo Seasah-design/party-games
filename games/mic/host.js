@@ -11,7 +11,7 @@
 // to the team, a wrong song puts the whole team out of the word, and only the other teams vote.
 import strings from "../../strings.js";
 import { el, shuffle, store } from "../../engine/ui.js";
-import { LISTS, openEditor, words } from "./lists.js";
+import { LISTS, drawWord, openEditor, words } from "./lists.js";
 import { sounds, wake } from "./sound.js";
 
 const S = strings.mic;
@@ -43,8 +43,6 @@ const SETTINGS = "catchmic-settings-v1";
 // A side is what plays for points: a player, or with teams the number of a team.
 let st = null;
 let api = { players: () => [] };
-let used = new Set(); // words of this evening, so that a new game brings new ones
-let had = [];         // the word lists that had their turn
 
 // ---------- players ----------
 
@@ -103,17 +101,7 @@ function enter(phase, ms) {
 const pool = (lists) => [...new Set(lists.flatMap((k) => words[k] || []))];
 
 function nextWord() {
-  const { lists } = game.settings, all = pool(lists);
-  const isFresh = (w) => !used.has(w);
-  if (!all.some(isFresh)) used = new Set([st.word]);
-  // The chosen lists take turns, in a random order: a long list must not crowd out a short one.
-  const able = lists.filter((k) => words[k].some(isFresh));
-  let next = able.filter((k) => !had.includes(k));
-  if (!next.length) { had = []; next = able; }
-  const [list] = shuffle(next);
-  if (list) had.push(list);
-  const [word] = shuffle(list ? words[list].filter(isFresh) : all.length ? all : [st.word]);
-  used.add(word);
+  const word = drawWord(game.settings.lists, st.word);
   Object.assign(st, { word, round: st.round + 1, singer: null, votes: {}, cheat: {}, note: null, out: {}, frozen: {} });
   enter("countdown", COUNTDOWN);
 }
@@ -323,11 +311,10 @@ const game = {
   },
 
   // After a refresh of the big screen: the scores stay, and a new word comes.
-  save: () => ({ st, used: [...used] }),
+  save: () => ({ st }),
   restore(data, hostSide) {
     if (!data || !data.st || !data.st.scores) return false;
     st = { time: {}, sang: 0, min: 0, ...data.st };
-    used = new Set(data.used);
     api = hostSide;
     if (st.phase === "teams") enter("teams", 0);
     else if (st.phase !== "end") {
