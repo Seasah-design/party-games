@@ -55,20 +55,16 @@
 .arena .paper { flex: 1; width: 100%; }
 .board { flex: 1; width: 100%; min-height: 0; font-family: var(--display); }
 .board text { text-anchor: middle; dominant-baseline: central; fill: #14123a; }
-.flag { fill: #ffc629; }
 .board .icon { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
-.board polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.kerb { stroke: #7d77e6; }
-.road { stroke: #37308c; }
-.way { fill: #fff; opacity: .75; }
-.square rect { stroke: rgba(0, 0, 0, .28); stroke-width: 3; }
-.square.back rect { stroke: #ff5d73; stroke-width: 5; }
-.square.back text { fill: #ff8a9a; }
+.snail .body { fill: #f3c9a0; }
+.snail .shell { fill: #4a3f9e; }
+.snail .groove { fill: none; stroke: #6f64cf; stroke-width: 6; stroke-linecap: round; }
+.snail .stalk { fill: none; stroke: #f3c9a0; stroke-width: 18; stroke-linecap: round; }
+.snail .eye { fill: #fff; }
+.snail .pupil { fill: #14123a; }
+.snail .smile { fill: none; stroke: #14123a; stroke-width: 6; stroke-linecap: round; }
+.square.back text { fill: #fff; }
 .square .number { font-family: Cairo, sans-serif; font-weight: 800; }
-.square.challenge rect { stroke: #fff; stroke-width: 5; stroke-dasharray: 12 7; }
-.square.hard rect { stroke: #14123a; stroke-width: 5; }
-.square .sign { fill: #14123a; stroke: none; }
-.square .signText { fill: #fff; }
 .pawn { stroke: #fff; stroke-width: 3.5; paint-order: stroke; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .5)); }
 .pawn.now { animation: bob .6s ease-in-out infinite alternate; }
 @keyframes bob { to { transform: translateY(-9px); } }
@@ -87,7 +83,7 @@
 .turnOf h2 { font-size: var(--t7); overflow-wrap: anywhere; }
 .mini { display: flex; gap: 10px; justify-content: center; grid-column: 1 / -1; }
 .mini button { gap: .4em; padding: 2px 14px; font-size: var(--t2); }
-.peek { width: 100%; min-height: 4.4rem; border-style: dashed; -webkit-user-select: none; user-select: none; touch-action: none; }
+.peek { width: 100%; min-height: 4.4rem; border-style: dashed; -webkit-user-select: none; user-select: none; }
 .peek.on { background: #fff; color: #14123a; }
 .peek b { display: block; font: 400 var(--t7)/1.1 var(--display); }
 .peek small { display: block; }
@@ -181,3 +177,44 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 var(--t3)/1.
 .padScreen .tools { gap: 6px; }
 .padScreen .pen { width: 46px; height: 46px; min-height: 0; }
 .timeUp { color: #ffa3c8; }
+.peek small { font-size: var(--t1); font-weight: 600; }
+.peek.on small { color: #55508a; }
+.phone:has(> main .drawPhone :is(.rollButton, .go)) > .leadBar { display: none; } /* the same button is on this page */
+
+/* ---------- a phone far away from the big screen ---------- */
+.said { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; font-size: var(--t3); }
+.host .said { font-size: var(--t5); }
+.said[hidden] { display: none; }
+.drawPhone .board { flex: none; width: 100%; height: auto; }
+.farDraw header { display: flex; align-items: center; gap: 12px; }
+.farDraw header h3, .farDraw header .note { margin: 0; }
+.farDraw .ring { flex: none; width: 60px; margin: 0; }
+.farDraw .ring b { font-size: var(--t5); }
+.farPaper { display: grid; place-items: center; }
+.farPaper canvas { width: min(100%, 42vh * var(--ratio)); background: #fff; border-radius: 14px; } /* leaves room for the keyboard */
+.guess { display: flex; gap: 8px; }
+.guess input { flex: 1; min-width: 0; margin: 0; }
+.guess button { flex: none; }
+.padWord.on small { display: none; } /* no room for it beside the clock */
+@media (min-width: 900px) { .ready .teamRows:has(> :last-child:nth-child(3)) { grid-template-columns: 1fr 1fr auto; } .ready .teamRows > button { min-height: 44px; padding-block: 4px; } 
+  .ready .teamRows:has(> :nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ready .teamRows:has(> :nth-child(4)) .swatch { width: 40px; height: 40px; min-height: 0; } .ready .teamRows:has(> :nth-child(4)) .teamRow { gap: 6px; }
+  .ready .teamRow button:last-child { min-height: 44px; padding: 0 .55rem; } .ready .teamRows:has(> :nth-child(4)) input { padding-inline: 8px; }
+  .ready:has(.teamRows > :nth-child(4)) .noRoom { display: none; } } /* two teams and "+ team" in one row; more teams take the line about playing without phones */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .host > main > div:has(> .drawGame) { height: 100%; }
+  .drawGame { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+  .drawGame > .pick, .drawGame > .award { flex: 1; min-height: 0; }
+  .drawGame > .pick { overflow: hidden; }
+  .drawGame > .pick { gap: 8px; }
+  .drawGame > .pick .stage { font-size: var(--t6); }
+  .drawGame > .pick .panel { padding: 8px 12px; }
+  .drawGame .mini button { min-height: 44px; padding: 2px 8px; }
+  .arena { flex: 1 1 0; }
+  .arena .legend { display: none; } /* also behind the ? button */
+  .drawGame > .side { flex: none; gap: .4rem; padding: 8px 10px; border-radius: 16px; }
+  .side .stage { font-size: var(--t7); }
+  .turnOf h2 { font-size: var(--t5); }
+  .side .ring { width: 6rem; }
+}

@@ -29,9 +29,13 @@
 .seat.red { --seat: var(--red); } .seat.blue { --seat: var(--blue); } .seat.green { --seat: var(--green); }
 .seat > div { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .seat .empty { color: var(--mute); }
-.cipherJoin { display: flex; flex-direction: column; gap: 14px; }
+.cipherJoin { display: flex; flex-direction: column; gap: 8px; }
 .cipherJoin h3, .cipherJoin .note { margin: 0; text-align: center; }
-button.seat { width: 100%; min-height: 72px; text-align: start; }
+button.seat { width: 100%; min-height: 56px; text-align: start; }
+.cipherJoin .seat { padding-block: 5px; line-height: 1.4; }
+.cipherJoin .seat > b { flex: none; }
+.cipherJoin .seat > span { font-size: var(--t2); text-align: end; }
+.phone:has(.cipherPlay, .cipherJoin) > .top .howButton { display: none; } /* this game has its own */
 button.seat[aria-pressed="true"] { background: var(--seat); }
 
 /* ---------- popups ---------- */
@@ -111,6 +115,7 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .phone .cipherPlay { display: flex; flex-direction: column; gap: 6px; height: 100%; }
 .phone .boardBox { flex: 1; }
 .warning { margin: 0; text-align: center; color: var(--accent); font-size: 14px; font-weight: 800; line-height: 1.4; }
+.clueHow { margin: 0; text-align: center; font-size: var(--t2); font-weight: 800; line-height: 1.4; }
 .clueForm { flex: 1; display: grid; gap: 6px; }
 .clueRow { display: flex; gap: 6px; align-items: center; }
 .clueRow input { flex: 1; min-height: 48px; }
@@ -133,3 +138,16 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .card:has(.votes) > span { transform: translateY(-22%); }
 .foot .stop[aria-pressed="true"] { background: var(--accent); }
 .foot .confirm { gap: .4em; font-size: var(--t4); }
+.phone:has(> main .cipherJoin .go) > .leadBar { display: none; } /* the same button is on this page */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .cipherSeats > section:first-child .note { margin: 4px 0 0; line-height: 1.35; }
+  .cipherSeats .lead { margin: 0; font-size: var(--t3); }
+  .cipherSeats h2 { font-size: var(--t5); }
+  .seatList { gap: 8px; margin: 0; }
+  .host .seat { padding: 6px 12px; font-size: var(--t3); line-height: 1.5; }
+  .cipherSeats .note { margin: 0; }
+  .host .cipherSeats .actions { gap: 6px; margin: 0; }
+  .cipherSeats .actions button { flex: 1 1 40%; min-height: 44px; padding: 2px 6px; font-size: var(--t3); }
+}

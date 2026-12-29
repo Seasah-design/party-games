@@ -16,9 +16,6 @@
 }
 
 /* --c is a player's colour */
-.soHow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 1rem; }
-.soHow div { padding: 10px; border-radius: 14px; background: #0004; font-size: var(--t2); line-height: 1.5; }
-.soHow b { display: block; font-size: var(--t6); }
 .soTag { display: inline-block; padding: .05em .7em; border-radius: 99px; background: var(--c); color: #10181c; font-weight: 800; }
 @keyframes soPop { from { transform: scale(.7); opacity: 0; } }
 @keyframes soTurn { to { transform: rotate(360deg); } }
@@ -66,7 +63,7 @@
 .soRow.out, .soRow.off { opacity: .45; }
 
 /* ---------- phone ---------- */
-.soPhone { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 150px); text-align: center; }
+.soPhone { display: flex; flex-direction: column; gap: 12px; text-align: center; }
 .soBar { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 12px; border-radius: 12px; border-inline-start: 8px solid var(--c); background: #0004; color: var(--mute); font-size: var(--t2); }
 .soBar b { color: var(--accent); }
 .soTime { min-width: 2ch; font-weight: 800; color: var(--ink); }
@@ -107,3 +104,15 @@
 .soBot ol { margin: .4rem 0; padding-inline-start: 1.4em; }
 .soBot .row { flex-wrap: nowrap; }
 .soBot .row button { flex: none; }
+main:has(> .soPhone) { display: grid; grid-template-columns: minmax(0, 1fr); } /* as high as what is left */
+.soSetup { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.soSetup > :not(.field) { grid-column: 1 / -1; }
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .soMain { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+  .soStage, .soStage > * { --u: min(2cqw, 1.2cqh); }
+  .soSide { flex-flow: row wrap; }
+  .soRow { flex: 1 1 40%; min-width: 0; padding-block: 0; font-size: var(--t2); }
+  .soSide:has(> :nth-child(9)) .soRow { flex-basis: 28%; border-inline-start-width: 5px; font-size: var(--t1); }
+}

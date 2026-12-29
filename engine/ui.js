@@ -103,6 +103,20 @@ export const store = {
 function localStorage_() { try { return window.localStorage; } catch (e) { return null; } }
 export function session() { try { return window.sessionStorage; } catch (e) { return null; } }
 
+/**
+ * Whether this is the only page of the site open under this name. `wait`: a refresh, so the page before is just closing.
+ * The name is given back when the page closes. Without `https` browsers can't tell; then the answer is yes.
+ */
+export function claim(name, wait) {
+  if (!navigator.locks) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    navigator.locks.request(name, wait ? {} : { ifAvailable: true }, (lock) => {
+      resolve(!!lock);
+      return lock && new Promise(() => {}); // held as long as the page is open
+    }).catch(() => resolve(true));
+  });
+}
+
 /** Saves a copy of the site on this computer, for when the internet fails: see sw.js. */
 export function keepCopy() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { /* no copy, fine */ });

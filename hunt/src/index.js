@@ -2,13 +2,15 @@
 // and holds an open line (WebSocket) to every phone and screen that is looking at it.
 //
 //   page -> house   {t: "phone", k: phone's key}   {t: "join", n: name}   {t: "do", a: what, id: whom}
-//                   {t: "screen", o: owner's key, r: room of the other games}  {t: "plan", p: how long} {t: "end"} {t: "new"} {t: "kick", id}   (a phone may send "new" too, after the end)
+//                   {t: "screen", o: owner's key, r: room of the other games, b: 1 if it has a start button}  {t: "plan", p: how long} {t: "start"} {t: "scores", start: of which hunt, list: see board in rules.js} {t: "end"} {t: "new"} {t: "kick", id}   (a phone may send "new" too, after the end)
 //   house -> page   {t: "view", v: {...}}   {t: "no", r: reason}
 import { DurableObject } from "cloudflare:workers";
+import { accountCall } from "./accounts.js";
 import { ROOM_RE as RELAY_ROOM_RE } from "./relay.js";
-import { act, deleteAt, join, newHunt, nextEvent, phoneView, screenView, setPlan, tick } from "./rules.js";
+import { act, begin, deleteAt, join, newHunt, nextEvent, phoneView, screenView, setPlan, tick } from "./rules.js";
 import { CHOICES, cleanPlan } from "./time.js";
 
+export { Account } from "./accounts.js";
 export { Relay } from "./relay.js";
 
 const HOUSE_RE = /^[a-z2-9]{20}$/;
@@ -28,6 +30,8 @@ export class House extends DurableObject {
       this.owner = await ctx.storage.get("owner");
       this.used = (await ctx.storage.get("used")) || [];
       this.plan = (await ctx.storage.get("plan")) || null;
+      this.scores = (await ctx.storage.get("scores")) || null;
+      this.manual = !!(await ctx.storage.get("manual"));
       this.hunt = (await ctx.storage.get("hunt")) || null;
     });
   }
@@ -48,7 +52,7 @@ export class House extends DurableObject {
   }
 
   async webSocketMessage(ws, raw) {
-    if (typeof raw !== "string" || raw.length > 500) return;
+    if (typeof raw !== "string" || raw.length > 6000) return;
     let m;
     try { m = JSON.parse(raw); } catch (e) { return; }
     if (!m || typeof m !== "object") return;
@@ -59,10 +63,23 @@ export class House extends DurableObject {
       if (m.o !== this.owner) { ws.send(JSON.stringify({ t: "no", r: "owner" })); return; }
       const room = ROOM_RE.test(m.r) ? m.r : "";
       ws.serializeAttachment({ o: true, room, at: now });
+      if (m.b && !this.manual) { // this page has a start button; one from before would leave everybody waiting
+        this.manual = true;
+        await this.ctx.storage.put("manual", true);
+        if (this.hunt && !this.hunt.dealt) { this.hunt.manual = true; await this.save(now); }
+      }
       if (room) this.showAll(); else this.show(ws);
       return;
     }
+    if (raw.length > 500 && !(who.o && m.t === "scores")) return;
     let changed = !!this.hunt && tick(this.hunt, now);
+    if (who.o && m.t === "scores" && this.hunt && m.start === this.hunt.start && Array.isArray(m.list)) {
+      const list = m.list.slice(0, 60).filter((x) => x && Number.isInteger(x.p) && x.p >= 0 && x.p < 10000)
+        .map((x) => ({ ...(Number.isInteger(x.i) ? { i: x.i } : { n: cleanName(x.n) }), p: x.p, k: String(x.k || "").slice(0, 30) })).filter((x) => x.i || x.n);
+      this.scores = { start: m.start, list };
+      await this.ctx.storage.put("scores", this.scores);
+      changed = true;
+    }
     const plan = who.o && m.t === "plan" && cleanPlan(m.p);
     if (plan) {
       this.plan = plan;
@@ -75,6 +92,7 @@ export class House extends DurableObject {
       if (!name) return;
       if (!this.hunt) {
         this.hunt = newHunt(now, this.used);
+        this.hunt.manual = this.manual;
         if (this.plan) setPlan(this.hunt, this.plan, now);
       }
       const joined = !!join(this.hunt, who.k, name, now);
@@ -86,6 +104,7 @@ export class House extends DurableObject {
       this.hunt = null; // a phone may start the next hunt, but only once this one is over
       changed = true;
     } else if (who.o && this.hunt) {
+      if (m.t === "start") changed = begin(this.hunt, this.plan, now) || changed;
       if (m.t === "end" && this.hunt.dealt && !this.hunt.ended) { this.hunt.ended = true; this.hunt.last = now; changed = true; }
       if (m.t === "new") { this.hunt = null; changed = true; }
       if (m.t === "kick") {
@@ -129,7 +148,7 @@ export class House extends DurableObject {
     const who = ws.deserializeAttachment();
     if (!who) return;
     const now = Date.now();
-    const v = who.o ? { ...screenView(this.hunt, now), plan: this.plan, choices: CHOICES } : { ...phoneView(this.hunt, who.k, now), room: this.room() };
+    const v = who.o ? { ...screenView(this.hunt, now, this.scores), plan: this.plan, choices: CHOICES } : { ...phoneView(this.hunt, who.k, now, this.scores), room: this.room() };
     try { ws.send(JSON.stringify({ t: "view", v })); } catch (e) { /* it is closing */ }
   }
 
@@ -146,6 +165,7 @@ export default {
     const [, api, id, what] = url.pathname.split("/");
     if (api !== "api") return env.ASSETS.fetch(request);
     if (id === "ok") return Response.json({ ok: true });
+    if (id === "account") return accountCall(request, env); // hosts, for all games
     // Other sites may use this one: the live games are at another address.
     if (id === "relay" && request.headers.get("Upgrade") === "websocket") {
       if (!RELAY_ROOM_RE.test(what || "")) return new Response("bad room", { status: 400 });

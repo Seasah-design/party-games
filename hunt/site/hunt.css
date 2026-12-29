@@ -11,21 +11,21 @@
 .phone { max-width: 30rem; margin: 0 auto; }
 .phone main { display: grid; gap: 14px; }
 .phone form { display: grid; gap: 8px; }
-.secret {
-  flex-direction: column; gap: 6px; width: 100%; min-height: 15rem; padding: 18px; text-align: center;
-  border-radius: 24px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
-}
-.secret .big { font-size: var(--t7); }
-.secret .mid { font-size: var(--t5); }
+.secret { flex-direction: column; justify-content: center; gap: 4px; width: 100%; min-height: 11.5rem; padding: 12px; text-align: center; line-height: 1.35; border-radius: 24px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.secret .big { font-size: var(--t6); }
+.secret .mid { font-size: var(--t4); }
 .secret .small { font-size: var(--t2); color: var(--mute); }
+.secret .task { font-size: var(--t3); font-weight: 600; }
+.secret .mid { color: var(--accent); }
+.secret .last { margin-top: 6px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pair > div { display: grid; gap: 10px; align-content: start; }
 .pair .huge { padding-inline: 6px; }
-.count { margin: 0; text-align: center; font-size: var(--t4); }
-.dots { display: flex; justify-content: center; gap: 12px; }
-.dot { width: 1.8rem; height: 1.8rem; border: 3px solid var(--line); border-radius: 50%; }
+.dots { display: flex; gap: 6px; }
+.dot { width: 1.4rem; height: 1.4rem; border: 3px solid var(--line); border-radius: 50%; }
 .dot.on { background: var(--accent); border-color: var(--accent); }
-.counter .quiet { margin-top: 10px; }
+.counter { display: flex; align-items: center; gap: 10px; }
+.counter .quiet { font-size: var(--t4); }
 .clock { margin: 0 0 12px; font-weight: 800; color: var(--mute); }
 .host .clock { margin: 0; font-size: var(--t4); }
 .clock.soon { color: var(--accent); }
@@ -33,22 +33,76 @@
 .plan .row + .row { margin-top: 10px; }
 .plan .field { display: inline-flex; align-items: center; gap: 8px; }
 .plan select { width: auto; }
-/* Over another game: see eyes.js. */
-.inside .wrap { padding-top: 14px; padding-bottom: 20px; }
-.inside[data-theme] { background: radial-gradient(110% 46rem at 50% 0, #7c4166, transparent) no-repeat, var(--bg); }
-.inside .top { margin-bottom: 8px; }
-.inside .brand .logo { width: 3rem; }
-.inside .secret { min-height: 10rem; padding: 12px; }
-.inside .phone main { gap: 10px; }
+/* The phone: everything on one page, without scrolling. The secret takes the room that is left. */
+.guest { --top: 0px; }
+.guest[data-theme] { background: radial-gradient(110% 46rem at 50% 0, #7c4166, transparent) no-repeat, var(--bg); }
+.guest .wrap { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.guest .phone { display: flex; flex-direction: column; min-height: calc(100vh - 20px); min-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+.guest main { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.guest .top { margin-bottom: 10px; gap: 8px; }
+.guest .top .brand { flex: 1; min-width: 0; gap: 8px; }
+.guest .top .logo { width: 2.8rem; }
+.guest .top h2 { margin: 0; font-size: var(--t5); line-height: 1.25; }
+.guest .clock { margin: 0; font-size: var(--t1); line-height: 1.4; }
+.guest .points { display: grid; min-height: 44px; padding: 2px 10px; border-width: 2px; border-radius: 12px; font-size: var(--t2); line-height: 1.3; }
+.guest .points small { font-size: var(--t1); font-weight: 600; }
+.guest .top:has(.points ~ button) h2 { display: none; } /* inside another game: the way back needs the room, the logo is enough */
+.guest .secret { flex: 1; }
+.guest main:has(.alert) .secret { min-height: 6.5rem; }
+.guest .panel { padding: 12px 14px; }
+.guest .panel :is(h3, p) { margin: 0 0 8px; }
+.guest .panel p:last-child { margin: 0; }
+.guest .alert .row { flex-wrap: nowrap; }
+.toGames { width: 100%; }
+.guest .alert .row button { padding-inline: 6px; }
+.hello b { font-size: var(--t4); }
+.hello ol { margin: 4px 0 0; padding-inline-start: 1.3rem; }
+.hello li + li { margin-top: 4px; }
+.foot { display: flex; gap: 8px; margin-top: auto; }
+.foot button { flex: 1 1 auto; padding-inline: 4px; }
+.guest .huge { min-height: 56px; }
+.guest :is(.pair, .pair > div) { gap: 8px; }
+.rules { max-height: 88dvh; overflow-y: auto; }
+.rules ul { font-size: var(--t2); margin: 0; padding-inline-start: 1.2rem; }
+@media (max-height: 640px) {
+  .guest .huge { min-height: 48px; }
+  .guest .top .logo { width: 2.5rem; }
+  .guest .top { margin-bottom: 4px; }
+  .guest .top h2:has(+ .clock:not([hidden])) { display: none; } /* the logo says it, and the points need the room */
+  .guest .secret { min-height: 9.4rem; padding: 6px 8px; gap: 1px; }
+  .guest .secret .last { margin-top: 0; }
+  .guest .panel { padding: 8px 12px; }
+  .guest .toGames, .guest .counter button { min-height: 44px; padding-block: 4px; }
+  .guest main, .guest .pair, .guest .pair > div { gap: 6px; }
+}
+.board h3 { margin: 0 0 4px; }
+.board .left { margin: 0 0 6px; font-weight: 800; color: var(--accent); }
+.board .names { display: flex; flex-wrap: wrap; gap: 8px; }
+.board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 2rem; }
+.board li { display: flex; align-items: center; gap: 8px; min-height: 40px; border-top: 2px solid var(--line); text-align: start; }
+.board li bdi { font-weight: 800; }
+.board li b { margin-inline-start: auto; font-size: var(--t4); }
+.board .place { flex: none; width: 1.8rem; text-align: center; }
+.board .gone { opacity: .55; }
+.board .gone bdi { text-decoration: line-through; }
+.host > main > .board { font-size: var(--t4); }
+.host > main > .board h3 { font-size: var(--t7); }
+.host > main > .board .left { font-size: var(--t5); }
+.host .result .board ol { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+.host .result .board .note { display: none; }
+dialog:has(> .board) { width: calc(100% - 24px); max-width: 30rem; max-height: calc(100dvh - 24px); padding: 14px; }
+dialog > .board .note { margin: 0; }
+dialog > .board li { min-height: 34px; }
+dialog > .board ~ .go { position: sticky; bottom: 0; margin-top: 10px; } /* with many people the list scrolls, the button stays */
+.host > main > .board ol { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
 .codePage { display: grid; justify-items: center; gap: 12px; text-align: center; }
 .codePage .logo { width: 7rem; }
 .codePage .qr { width: min(70vw, 20rem); height: auto; }
 .pick { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
-.side { margin: 6px 0 0; font-weight: 800; }
+.side { margin: 0; font-weight: 800; }
 .alert { border-color: var(--accent); margin: 0; }
 .quiet { min-height: 44px; font-size: var(--t2); border-width: 2px; background: none; }
-summary { cursor: pointer; font-weight: 800; padding: 10px 0; }
-details ul { margin: 0; padding-inline-start: 1.2rem; }
+
 .winner { margin: 0; font: var(--display-weight) var(--t8)/1.3 var(--display); color: var(--accent); }
 .number { margin: 0; font: var(--display-weight) var(--t10)/1.1 var(--display); color: var(--accent); }
 .result { text-align: center; }

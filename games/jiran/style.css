@@ -1,0 +1,137 @@
+/* حكي الجيران - an old stone building in the evening light, with blue shutters. */
+[data-theme="jiran"] {
+  color-scheme: dark;
+  --bg: #33241d;
+  --ink: #fff6e6;
+  --card: #523b2e;
+  --line: #94705a;
+  --mute: #e8cdb4;
+  --accent: #ffc94d;
+  --on-accent: #2b1700;
+  --top: 0px;
+  --red: #ff9a8a;
+  --shutter: #2b7da6;
+  --shutter-dark: #1c5b7c;
+  --stone: #dcb988;
+  --pattern:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80'%3E%3Cpath d='M0 1h160M0 41h160M40 1v40M120 1v40M0 41v39M80 41v39' fill='none' stroke='%23ffe0b0' stroke-opacity='.07' stroke-width='3'/%3E%3C/svg%3E"),
+    linear-gradient(#7a4a34, #33241d 75%) no-repeat;
+}
+.jiChoices { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.jiTeamName { color: var(--team); }
+.jiPots { display: flex; gap: .2em; }
+.jiPot { width: auto; height: 1em; }
+.jiSecs { min-width: 1.5em; color: var(--accent); font: var(--display-weight) 1em/1.1 var(--display); text-align: center; direction: ltr; }
+.jiSecs.hot { color: var(--red); }
+.jiSides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+.jiSide { padding: 14px; border: 3px solid var(--team); border-radius: 20px; background: var(--card); text-align: center; }
+.jiSide :is(h2, h3) { color: var(--team); }
+
+/* ---------- big screen: fills the window, nothing scrolls ---------- */
+.host:has(.jiStage) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: none; padding-block: 12px; padding-inline: max(16px, 1.5vw); }
+.host:has(.jiStage) > header { margin: 0 0 8px; }
+.host:has(.jiStage) > main { flex: 1; min-height: 0; }
+.host:has(.jiStage) > main > div { height: 100%; container-type: size; }
+.jiStage { --u: min(1cqw, 1.7cqh); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1.6); height: 100%; }
+.jiStage p, .jiStage h2 { margin: 0; }
+.jiStage > h2 { font-size: calc(var(--u) * 5); }
+.jiTop { display: grid; grid-template-columns: calc(var(--u) * 19) minmax(0, 1fr) calc(var(--u) * 19); gap: calc(var(--u) * 2); align-items: center; width: 100%; }
+.jiPlate { display: flex; flex-direction: column; align-items: center; padding: calc(var(--u) * .6); border: 4px solid var(--line); border-radius: 20px; background: var(--card); font-size: calc(var(--u) * 2.4); font-weight: 800; line-height: 1.4; }
+.jiPlate span { color: var(--team); }
+.jiPlate b { font: var(--display-weight) calc(var(--u) * 5.6)/1.1 var(--display); }
+.jiPlate.on { border-color: var(--team); box-shadow: 0 0 0 4px var(--team); }
+.jiAsk { text-align: center; }
+.jiAsk p { color: var(--mute); font-size: max(16px, calc(var(--u) * 2.1)); font-weight: 800; }
+.jiAsk p b { margin-inline-start: 1em; color: var(--accent); }
+.jiAsk h2 { font-size: calc(var(--u) * 4.2); line-height: 1.2; text-wrap: balance; }
+.jiWall { flex: 1; display: grid; grid: repeat(4, minmax(0, 1fr)) / auto-flow minmax(0, 1fr); gap: calc(var(--u) * 1) calc(var(--u) * 2); width: 100%; min-height: 0; max-height: calc(var(--u) * 44); padding: calc(var(--u) * 1.3) calc(var(--u) * 2); border-radius: 20px;
+  background: repeating-linear-gradient(#0000 0 calc(var(--u) * 5 - 3px), #a9835266 0 calc(var(--u) * 5)), var(--stone); }
+.jiWall:not(:has(> :nth-child(7))) { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.jiWall:not(:has(> :nth-child(5))) { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.jiWindow { position: relative; overflow: hidden; border: calc(var(--u) * .5) solid #fff4dc; border-radius: 12px; background: #3b2a20; box-shadow: 0 5px 0 #0004; }
+.jiInside { display: flex; align-items: center; justify-content: space-between; gap: .5em; height: 100%; padding-inline: 1em; color: #fff6e6; font-size: calc(var(--u) * 2.6); font-weight: 800; line-height: 1.2; }
+.jiInside b { color: var(--accent); font: var(--display-weight) 1.25em/1 var(--display); }
+.jiWindow.missed .jiInside { opacity: .62; }
+.jiShutter { position: absolute; inset-block: 0; width: 50%; border: 2px solid var(--shutter-dark); background: repeating-linear-gradient(var(--shutter) 0 calc(var(--u) * .8), var(--shutter-dark) 0 calc(var(--u) * 1.05)); }
+.jiShutter.right { right: 0; transform-origin: right; }
+.jiShutter.left { left: 0; transform-origin: left; }
+.jiWindow.open .jiShutter { transform: scaleX(.06); }
+.jiNumber { position: absolute; inset: 0; width: 1.6em; height: 1.6em; margin: auto; border-radius: 50%; background: #fff4dc; color: var(--shutter-dark); font: var(--display-weight) calc(var(--u) * 2.6)/1.6 var(--display); text-align: center; }
+.jiWindow.open .jiNumber { opacity: 0; }
+.jiStatus { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 4); width: 100%; height: calc(var(--u) * 10); }
+.jiStatus .jiPots { font-size: calc(var(--u) * 7.5); }
+.jiStatus .jiSecs { font-size: calc(var(--u) * 7); }
+.jiStage > .jiLine .jiSecs { font-size: calc(var(--u) * 6); }
+.jiNow { text-align: center; }
+.jiLine { font: var(--display-weight) calc(var(--u) * 3.8)/1.35 var(--display); }
+.jiWho { color: var(--accent); }
+.jiStage .jiSmall { color: var(--mute); font-size: max(16px, calc(var(--u) * 2.2)); font-weight: 800; }
+.jiGuess.ok .jiLine, .jiGuess.ok .jiBig { color: #9be57f; }
+.jiGuess.no .jiLine, .jiGuess.no .jiBig { color: var(--red); }
+.jiPotPoints { display: flex; flex-direction: column; align-items: center; color: var(--mute); font-size: max(16px, calc(var(--u) * 2)); font-weight: 800; line-height: 1.3; }
+.jiPotPoints b { color: var(--accent); font: var(--display-weight) calc(var(--u) * 5.4)/1.1 var(--display); }
+.jiFace { display: flex; gap: calc(var(--u) * 2); }
+.jiFace > div { display: flex; flex-direction: column; max-width: calc(var(--u) * 30); min-width: calc(var(--u) * 20); padding: calc(var(--u) * .5) calc(var(--u) * 1.5); border: 4px solid var(--team); border-radius: 16px; background: var(--card); font-size: calc(var(--u) * 2.2); font-weight: 800; line-height: 1.4; text-align: center; }
+.jiFace .jiWho { color: var(--team); }
+.jiFace .won { box-shadow: 0 0 0 4px var(--team); }
+.jiCorner { display: flex; gap: 10px; }
+.jiCorner button { min-height: 44px; padding: 2px 14px; color: var(--mute); font-size: max(15px, .8rem); }
+.jiCorner button[data-sure] { border-color: var(--accent); color: var(--ink); }
+.jiStage > .jiSides { width: min(100%, calc(var(--u) * 90)); gap: calc(var(--u) * 3); }
+.jiStage .jiSide { padding: calc(var(--u) * 2); }
+.jiStage .jiSide h2 { font-size: calc(var(--u) * 4.4); }
+.jiStage .jiSide p { font-size: calc(var(--u) * 2.4); font-weight: 800; }
+.jiNames { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1em; font-size: calc(var(--u) * 3); font-weight: 800; }
+.jiTotal { font: var(--display-weight) calc(var(--u) * 11)/1.2 var(--display); }
+.jiWinner { font-size: calc(var(--u) * 7.5); }
+
+/* ---------- phone ---------- */
+.jiPhone { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.jiPhone p { margin: 0; }
+.jiPhone h2 { font-size: var(--t6); line-height: 1.35; }
+.jiPhone .wide { margin: 0; min-height: 58px; font-size: var(--t5); }
+.jiPhone .jiSide { padding: 12px 8px; border-color: var(--line); }
+.jiPhone .jiSide.mine { border-color: var(--team); }
+.jiPhone .jiSide button { width: 100%; margin-top: 10px; padding-inline: 4px; }
+.jiScores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.jiScores > div { display: flex; justify-content: space-between; gap: 6px; padding: 2px 12px; border: 3px solid transparent; border-radius: 12px; background: var(--card); font-weight: 800; }
+.jiScores span { color: var(--team); white-space: nowrap; }
+.jiScores .mine { border-color: var(--team); }
+.jiQ { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; }
+.jiQ h2 { flex: 1; }
+.jiQ .jiSecs { font-size: var(--t7); }
+.jiForm { display: grid; gap: 10px; width: 100%; }
+.jiInput { min-height: 60px; font-size: var(--t5); font-weight: 800; }
+.jiSay { display: grid; gap: 6px; width: 100%; padding: 12px; border-radius: 16px; background: var(--card); }
+.jiBig { font: var(--display-weight) var(--t5)/1.4 var(--display); overflow-wrap: anywhere; }
+.jiSmall, .jiSource { color: var(--mute); }
+.jiPhone .jiPots { font-size: 2.6rem; }
+.jiRows { display: grid; gap: 5px; width: 100%; }
+.jiRows > div { display: flex; justify-content: space-between; min-height: 30px; padding: 1px 14px; border-radius: 10px; background: var(--shutter-dark); font-weight: 800; line-height: 28px; }
+.jiRows > .open { background: var(--card); box-shadow: inset 0 0 0 2px var(--accent); }
+.jiRows > .shown { background: var(--card); color: var(--mute); }
+.jiRows b { color: var(--accent); }
+/* From five answers on, two columns: with the keyboard field above them, one long column would not fit the page. */
+.jiRows:has(> :nth-child(5)) { grid: repeat(4, auto) / auto-flow minmax(0, 1fr); }
+.jiRows:has(> :nth-child(5)):not(:has(> :nth-child(7))) { grid-template-rows: repeat(3, auto); }
+.jiRows:has(> :nth-child(5)) > div { align-items: center; gap: 4px; padding-inline: 8px; font-size: var(--t2); line-height: 1.25; }
+.jiDuel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.jiDuel > div { display: grid; padding: 8px; border: 3px solid var(--team); border-radius: 14px; background: var(--card); overflow-wrap: anywhere; }
+.jiFix { width: 100%; }
+.jiFix summary { min-height: 48px; padding: 8px; color: var(--mute); font-weight: 800; cursor: pointer; }
+.jiFix button { min-height: 44px; margin: 4px 3px 0; padding: 2px 12px; font-size: var(--t2); }
+.jiNext { position: sticky; bottom: 0; z-index: 2; width: 100%; padding: 6px 0 max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+.jiPhone:has(.jiFix[open]) .jiRows { display: none; } /* the leader sees what they can accept instead */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .jiStage { --u: min(1.75cqw, 1.05cqh); }
+  .jiTop { grid-template-columns: 1fr 1fr; }
+  .jiTop .jiAsk { grid-column: 1 / -1; order: -1; }
+  .jiPlate { padding-block: 2px; }
+  .jiWall { max-height: none; }
+  .jiInside { padding-inline: .5em; }
+  .jiFace > div { min-width: 0; }
+  .jiStatus { flex-wrap: wrap; gap: 2px 14px; height: auto; min-height: calc(var(--u) * 14); }
+  .jiStatus .jiPots { font-size: calc(var(--u) * 5); }
+}

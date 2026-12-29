@@ -21,9 +21,6 @@
 @keyframes fhWobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 
 /* ---------- lobby ---------- */
-.fhHow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 1rem; }
-.fhHow div { padding: 10px; border-radius: 14px; background: #0003; font-size: var(--t2); line-height: 1.5; }
-.fhHow b { display: block; font-size: var(--t6); }
 .fhChoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
 
 /* ---------- big screen: fills the window, nothing scrolls ---------- */
@@ -79,7 +76,7 @@
 .fhPaused { position: absolute; inset: 0; display: grid; place-items: center; background: #0a041ebf; font-size: max(36px, calc(var(--u) * 5)); z-index: 3; }
 
 /* ---------- phone ---------- */
-.fhPhone { display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - 150px); }
+.fhPhone { display: flex; flex-direction: column; gap: 14px; }
 .fhPhone > .fhPhoneBar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 14px; background: #0004; font-size: var(--t3); }
 .fhPhone > .fhPhoneBar i { width: 14px; height: 14px; border-radius: 50%; }
 .fhPhone > .fhPhoneBar b { flex: 1; color: var(--gold); }
@@ -108,3 +105,18 @@
 
 /* titles, like h1 to h3 */
 .fhName, .fhClock, .fhPaused, .fhStage h3 { font-family: var(--display); font-weight: 400; }
+main:has(> .fhPhone) { display: grid; grid-template-columns: minmax(0, 1fr); } /* as high as what is left */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .fhStage { --u: min(1.6cqw, 1.1cqh); }
+  .fhClock { width: 48px; height: 48px; border-width: 3px; font-size: var(--t4); }
+  .fhTop { flex-wrap: wrap; gap: 4px 10px; font-size: var(--t2); }
+  .fhInfo { flex-basis: 60%; }
+  .fhControls { flex-basis: 100%; justify-content: flex-end; }
+  .led .fhControls { display: none; }
+  .fhControls button { min-height: 40px; }
+  .fhPrompt, .fhChips, .fhAnswers { max-width: 100%; }
+  .fhAnswers { gap: 8px; }
+  .fhCard { min-width: 7em; padding: .2em .7em; }
+}
