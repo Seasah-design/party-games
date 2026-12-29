@@ -309,7 +309,16 @@ html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px,
 .board > div { display: flex; align-items: center; gap: 8px; padding: 1px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 800; }
 .board > .first { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .board > .off { opacity: .55; }
-.board bdi { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .who { flex: 1; min-width: 0; line-height: 1.2; }
+.board :is(bdi, .nick) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nick { font-size: var(--t1); font-weight: 600; color: var(--accent); }
+:is(.board .first, .podium .p1) .nick { color: inherit; }
+.board.many .nick { display: none; } /* no room beside the QR code: the phones and the end of the evening have them */
+.board.all > .mine { border-color: var(--accent); }
+.board.all > div { padding-block: 3px; }
+.board.all:has(> :nth-child(8)) { gap: 3px; }
+.board.all:has(> :nth-child(8)) > div { padding-block: 0; }
+.howBox:has(> .board) .go { position: sticky; bottom: 0; }
 .board i { font-style: normal; color: #8ff0c4; }
 .board .first i { color: #0a5638; }
 .board.many { gap: 4px; font-size: var(--t2); }
@@ -351,7 +360,15 @@ html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px,
 .leadWheel { width: 100%; min-height: 60px; font-size: var(--t5); }
 .myPlace { margin-top: 10px; padding: 8px 14px; }
 .myPlace h3 { margin: 0; font-size: var(--t4); }
+.myPlace header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.myPlace header button { min-height: 40px; padding: 2px 12px; font-size: var(--t2); }
 .myPlace .note { margin: 0; }
+/* Under the steps of a game only one line of it fits: the rest is behind its button. */
+main:has(.steps) .myPlace { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 8px; padding-block: 4px; }
+main:has(.steps) .myPlace :is(h3, .note) { display: none; }
+main:has(.steps) .myPlace .lead { gap: 6px; font-size: var(--t2); }
+main:has(.steps) .bigPlace { font-size: var(--t6); }
+.myPlace .nick { font-size: inherit; font-weight: 800; }
 .myPlace .lead { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 800; }
 .bigPlace { font: var(--display-weight) var(--t9)/1 var(--display); color: var(--accent); }
 @media (max-width: 899px) { .lobby.spinning { grid-template-columns: 1fr; } .wheelRow { flex-wrap: wrap; } }

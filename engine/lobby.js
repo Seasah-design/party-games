@@ -336,8 +336,9 @@ export async function runHost(app) {
 
   /** What someone's own phone shows of it. The keys in the ranking stay here. */
   function placeOf(id) {
-    const mine = evening.games ? ranking().find((x) => x.key === players.get(id).key) : null;
-    return mine && { place: mine.place, p: mine.p, gain: mine.gain, game: evening.last && evening.last.game };
+    const list = ranking(), { key } = players.get(id);
+    const mine = evening.games ? list.find((x) => x.key === key) : null;
+    return mine && { all: list.map((x) => ({ name: x.name, p: x.p, gain: x.gain, place: x.place, here: x.here, nick: x.nick, mine: x.key === key })), nick: mine.nick, place: mine.place, p: mine.p, gain: mine.gain, game: evening.last && evening.last.game };
   }
 
   function addPoints(result) {
