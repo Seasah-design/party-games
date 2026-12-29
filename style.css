@@ -316,6 +316,8 @@ html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px,
 .board.many .nick { display: none; } /* no room beside the QR code: the phones and the end of the evening have them */
 .board.all > .mine { border-color: var(--accent); }
 .board.all > div { padding-block: 3px; }
+.board.all:has(> :nth-child(8)) { gap: 3px; }
+.board.all:has(> :nth-child(8)) > div { padding-block: 0; }
 .howBox:has(> .board) .go { position: sticky; bottom: 0; }
 .board i { font-style: normal; color: #8ff0c4; }
 .board .first i { color: #0a5638; }

@@ -94,6 +94,7 @@ export function nicknames(e, keys) {
     const seconds = mine.filter((g, i) => got[i] === 2 && !wins[i]).length;
     if (seconds > 1) wish(key, "second", 8 * seconds);
     if (got.length > 1 && !got.some(Boolean)) wish(key, "unlucky", 5 * got.length);
+    if (caught > 1) wish(key, "net", 11 * caught); // for the next best
     if (caught) wish(key, caught > 1 ? "hunter" : "quiet", caught > 1 ? 12 * caught : 11);
     else if (out) wish(key, "prey", 9);
   }
