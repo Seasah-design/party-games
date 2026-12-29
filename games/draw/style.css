@@ -199,12 +199,8 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 var(--t3)/1.
 .farPaper { display: grid; place-items: center; }
 .farPaper canvas { width: min(100%, 42vh * var(--ratio)); background: #fff; border-radius: 14px; } /* leaves room for the keyboard */
 
-/* Dark mode: dark paper; ink.js draws with lighter pens. */
-.night :is(.paper, .farPaper) canvas { background: #2b2e42; }
-.night .pen { background: var(--night-pen); }
+/* Dark mode. The drawing board stays white and the dice keep their colours. */
 .night .snail .body { fill: #a98363; } .night .snail .stalk { stroke: #a98363; }
-.night .cube { background: #343a52; box-shadow: 0 8px 0 #1c1f33; }
-.night .cube .on { background: #fff; }
 .night .peek.on { background: #343a52; color: #fff; }
 .night .peek.on small { color: #d3d5e6; }
 .night textarea { background: #23263a; color: #fff; }

@@ -69,9 +69,6 @@ button.sbFlap, .sbFlap {
 .sbFace .on { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4a2a2a, #1c0d0d); }
 .sbF1 { transform: translateZ(calc(var(--d) * .485)); }
 .sbF1 .on { background: radial-gradient(circle at 40% 35%, #ee4358, #a51228); transform: scale(1.35); }
-.night .sbFace { background: radial-gradient(circle at 40% 35%, #4a4a4a, #2c2c2c); box-shadow: inset 0 0 calc(var(--d) * .1) #000a, inset 0 0 0 calc(var(--d) * .02) #777; }
-.night .sbFace .on { background: #fff; }
-.night .sbF1 .on { background: #ff6b7c; }
 .sbF2 { transform: rotateX(90deg) translateZ(calc(var(--d) * .485)); }
 .sbF3 { transform: rotateY(90deg) translateZ(calc(var(--d) * .485)); }
 .sbF4 { transform: rotateY(-90deg) translateZ(calc(var(--d) * .485)); }
