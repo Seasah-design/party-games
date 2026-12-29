@@ -1,19 +1,25 @@
 /* مع التيّار - a river at night: deep water, light from above, orange fish. */
 [data-theme="tayar"] {
   color-scheme: dark;
-  --bg: #04202a;
-  --ink: #d0dadb;
-  --card: #093644;
-  --line: #266878;
-  --mute: #91bcc3;
-  --accent: #e6a643;
+  --bg: #06303f;
+  --ink: #f2fdff;
+  --card: #0d4b5f;
+  --line: #2f8296;
+  --mute: #a9dbe3;
+  --accent: #ffb84a;
   --on-accent: #2b1700;
   --top: 0px;
-  --red: #e68181;
-  --deep: #031d27;
+  --red: #ff8f8f;
+  --deep: #04232f;
+  --glow:
+    linear-gradient(#0f6377, #06303f 70%) no-repeat;
   --pattern:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='none' stroke='%2356c1ca' stroke-opacity='.12' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M10 30q20-12 40 0t40 0M130 90q20-12 40 0t40 0'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(#0a414f, #04202a 70%) no-repeat;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='none' stroke='%235fd6e0' stroke-opacity='.12' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M10 30q20-12 40 0t40 0M130 90q20-12 40 0t40 0'/%3E%3C/g%3E%3C/svg%3E"),
+    var(--glow);
+}
+.night[data-theme="tayar"], .night [data-theme="tayar"] {
+  --bg: #03171f; --card: #09323f; --line: #286f80; --deep: #02101699;
+  --glow: linear-gradient(#073340, #03171f 70%) no-repeat;
 }
 .tyIcon { flex: none; height: 1em; width: auto; vertical-align: -.12em; }
 .tyIcon[src*=slipper] { height: 1.4em; vertical-align: -.35em; margin-block: -.2em; }
@@ -50,7 +56,7 @@
 .tyRows.three { --r: calc(var(--u) * 2.4); grid-template-columns: repeat(3, 1fr); }
 .tyRows.four { --r: calc(var(--u) * 2.1); grid-template-columns: repeat(4, 1fr); }
 .tyRow { padding: .25em .7em .35em; border: 3px solid var(--line); border-radius: 18px; background: var(--card); font-size: var(--r); text-align: start; }
-.tyRow.won { border-color: var(--accent); background: #14566b; }
+.tyRow.won { border-color: var(--accent); background: #17627a; }
 .tyAnswer { display: flex; align-items: center; gap: .4em; font-weight: 800; }
 .tyAnswer > bdi { flex: 1; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tyWho { display: flex; flex-wrap: wrap; gap: 0 .8em; color: var(--mute); font-size: max(14px, .62em); line-height: 1.5; font-weight: 600; }

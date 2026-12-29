@@ -11,7 +11,7 @@ import { qrCode } from "./qr.js";
 import { roomLink, shareButton } from "./share.js";
 import * as remote from "./remote.js";
 import { boardView, createWheel, finaleView, triedView } from "./wheel.js";
-import { art, cardFace, cardLook, findGame, playersMark, setTheme, stepsList } from "./theme.js";
+import { art, cardFace, cardLook, findGame, nightButton, playersMark, setTheme, stepsList } from "./theme.js";
 import { ask, claim, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
@@ -67,7 +67,7 @@ export async function runHost(app) {
   const brokerLine = el("p.err", { role: "status" });
   const body = el("main", el("p.stage", S.host.creating));
   app.replaceChildren(
-    el("header.top", title, badge, !testNet && fullButton(S.common.full, true), el("button.exit", { onclick: exit }, S.common.exit)),
+    el("header.top", title, badge, nightButton(night.set, true), !testNet && fullButton(S.common.full, true), el("button.exit", { onclick: exit }, S.common.exit)),
     body, errorLine, brokerLine,
   );
   const showError = (text) => { errorLine.textContent = text || ""; };
@@ -86,6 +86,7 @@ export async function runHost(app) {
   window.addEventListener("beforeunload", (e) => {
     if (!leaving && !testNet && present().length) { e.preventDefault(); e.returnValue = ""; }
   });
+  window.addEventListener("night", () => { if (room) room.broadcast({ t: "night", on: night.on() }); });
   window.addEventListener("pagehide", () => { if (room && !leaving) room.broadcast({ t: "brb" }); });
 
   // ---------- surviving a refresh ----------
@@ -160,6 +161,7 @@ export async function runHost(app) {
     if (!p) return;
     p.online = isOnline;
     if (bots && isOnline && ![...players.values()].some((x) => x.bot)) for (const b of bots.players()) players.set(b.id, b);
+    if (isOnline) room.send(id, { t: "night", on: night.on() });
     if (isOnline) lastView.delete(id); // a new connection needs its view again
     checkLeader(id);
     if (!isOnline && wheel && wheel.phase === "spin" && wheel.who === id) passOn();
@@ -253,6 +255,7 @@ export async function runHost(app) {
     if (msg.a === "pick" && inMenu() && games.includes(findGame(msg.id))) choose(findGame(msg.id));
     if (msg.a === "kick" && other && other.id !== leader) remove(other.id, { t: "kick" });
     if (msg.a === "pass" && other && other.online && !other.left && !other.bot) { setLeader(other); refresh(); }
+    if (msg.a === "night") night.set(!!msg.on);
     if (msg.a === "close") closeRoom();
   }
 

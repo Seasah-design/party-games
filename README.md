@@ -201,6 +201,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | `engine/evening.js` | points across the games, and what is on the wheel; only counting |
 | `engine/account.js` | the host's account on the big screen, hidden while accounts are off |
 | `engine/wheel.js` | how the wheel, the ranking and the winners look |
+| `engine/night.js` | light or dark mode, dark until someone chooses; the phones follow the big screen. Dark colours: `.night[data-theme="..."]` below each theme, with `--glow` for what lies behind its pattern |
 | `engine/full.js` | full screen, and a phone as the big screen |
 | `engine/phone.js` | the phone's join form and reconnecting |
 | `engine/home.js` | the menu |

@@ -9,7 +9,7 @@ import * as rules from "./rules.js";
 import { sounds, wake } from "./sound.js";
 
 const S = strings.wires;
-const COLORS = ["#e6819f", "#61b1e6", "#6fca7c", "#dba95c", "#b594e6"]; // the players' names
+const COLORS = ["#ff8fb1", "#6cc5ff", "#7be08a", "#ffc46b", "#c9a4ff"]; // the players' names
 const LAST = rules.LEVELS.length - 1;
 
 let host = null;  // the engine's api, kept for the timers

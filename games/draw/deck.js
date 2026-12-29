@@ -3,7 +3,7 @@ import WORDS from "./words.js";
 import { pick, store } from "../../engine/ui.js";
 
 export const ORDER = ["y", "b", "o", "g", "m"]; // the order of the colours on the board
-export const COLORS = { y: "#dbaa23", b: "#297de6", o: "#e66e17", g: "#1cac5c", m: "#d73577" };
+export const COLORS = { y: "#ffc629", b: "#2e8bff", o: "#ff7a1a", g: "#1fbf66", m: "#ef3b84" };
 const LEVELS = ["سهل", "متوسط", "صعب"]; // the headings in the word editor
 
 const MINE = "party-draw-words"; // words changed in the editor: {category: text}

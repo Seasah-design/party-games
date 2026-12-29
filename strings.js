@@ -16,6 +16,8 @@ export default {
     lost: "خسرت!",
     how: "كيف نلعب؟",
     gotIt: "فهمت",
+    light: "الوضع الفاتح",
+    dark: "الوضع الداكن",
   },
 
   home: {

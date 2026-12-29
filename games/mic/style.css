@@ -2,22 +2,28 @@
 [data-theme="mic"] {
   color-scheme: dark;
   --bg: #120a1f;
-  --ink: #dbd4c9;
-  --card: #1a102c;
-  --line: #56447a;
-  --mute: #b2a6ca;
-  --accent: #c5215d;
+  --ink: #fff6ea;
+  --card: #24163d;
+  --line: #6b5599;
+  --mute: #c6b8e0;
+  --accent: #e0256a;
   --on-accent: #ffffff;
   --top: 0px;
+  --glow:
+    radial-gradient(60% 55% at 50% 0, #ff3d7f55, transparent 75%) no-repeat,
+    radial-gradient(45% 45% at 88% 100%, #ffc94d30, transparent 75%) no-repeat,
+    linear-gradient(#1d1033, #120a1f) no-repeat;
   --pattern:
-    radial-gradient(60% 55% at 50% 0, #e6377255, transparent 75%) no-repeat,
-    radial-gradient(45% 45% at 88% 100%, #dbad4230, transparent 75%) no-repeat,
-    linear-gradient(#180d2a, #120a1f) no-repeat;
-  --pink: #e63772;
-  --gold: #dbad42;
-  --green: #37c688;
-  --red: #e66060;
+    var(--glow);
+  --pink: #ff3d7f;
+  --gold: #ffc94d;
+  --green: #3ddc97;
+  --red: #ff6b6b;
   --hole: #0e0718;
+}
+.night[data-theme="mic"], .night [data-theme="mic"] {
+  --bg: #0b0613; --card: #1c1130; --line: #5c4984;
+  --glow: radial-gradient(60% 55% at 50% 0, #ff3d7f33, transparent 75%) no-repeat, linear-gradient(#130b22, #0b0613) no-repeat;
 }
 .micIcon {
   display: inline-block; width: 1em; height: 1em; background: currentColor;
@@ -29,13 +35,13 @@
 @keyframes micBeat { from { transform: scale(1.35); } 30% { transform: none; } }
 @keyframes micFlash { to { opacity: .55; } }
 @keyframes micShake { 25% { transform: translateX(-10px); } 50% { transform: translateX(10px); } 75% { transform: translateX(-6px); } }
-@keyframes micPulse { 50% { box-shadow: 0 12px 0 #6e0d30, 0 0 0 22px #e6377222, 0 20px 80px #e63772cc; } }
+@keyframes micPulse { 50% { box-shadow: 0 12px 0 #6e0d30, 0 0 0 22px #ff3d7f22, 0 20px 80px #ff3d7fcc; } }
 @keyframes micFall { to { transform: translateY(110vh) rotate(720deg); } }
 
 /* ---------- lobby ---------- */
 .micLists { display: flex; flex-wrap: wrap; gap: 8px; }
 .micLists label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 2px 14px; border: 3px solid var(--line); border-radius: 999px; background: var(--hole); cursor: pointer; }
-.micLists label:has(:checked) { border-color: var(--pink); background: #e6377233; }
+.micLists label:has(:checked) { border-color: var(--pink); background: #ff3d7f33; }
 .micLists input { width: 20px; min-height: 20px; accent-color: var(--pink); }
 .micLists small { color: var(--gold); font-weight: 800; }
 .micEdit { margin-top: 12px; }
@@ -86,7 +92,7 @@
 .micStage p, .micStage h2 { margin: 0; }
 .micStage.still, .micStage.still * { animation: none; }
 .micRound { font-size: max(18px, calc(var(--u) * 2.4)); font-weight: 800; color: var(--mute); }
-.micWordBig { max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; text-shadow: 0 0 40px #e6377299; animation: micZoom .45s cubic-bezier(.3, 1.5, .5, 1); font-size: max(34px, min(calc(var(--u) * 17), calc(150cqw / var(--n)))); }
+.micWordBig { max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; text-shadow: 0 0 40px #ff3d7f99; animation: micZoom .45s cubic-bezier(.3, 1.5, .5, 1); font-size: max(34px, min(calc(var(--u) * 17), calc(150cqw / var(--n)))); }
 .micWordSmall { max-width: 100%; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; color: var(--mute); font-size: max(24px, calc(var(--u) * 5)); }
 .micCount { font-size: max(60px, calc(var(--u) * 12)); line-height: 1.1; color: var(--gold); animation: micBeat 1s; }
 .micHint { color: var(--mute); font-size: max(16px, calc(var(--u) * 2.4)); line-height: 1.5; }
@@ -110,14 +116,14 @@
 .micPodium div { display: flex; flex-direction: column; align-items: center; width: min(30%, calc(var(--u) * 20)); }
 .micPodium b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(17px, calc(var(--u) * 3)); }
 .micPodium span { width: 100%; padding-top: 6px; border-radius: 18px 18px 0 0; color: #3a2600; font-size: max(28px, calc(var(--u) * 5)); line-height: 1.3; }
-.micPodium .p1 span { height: 38cqh; background: linear-gradient(#dbc177, var(--gold)); }
-.micPodium .p2 span { height: 27cqh; background: linear-gradient(#cdcdcd, #9999a8); }
-.micPodium .p3 span { height: 18cqh; background: linear-gradient(#d89e73, #b57347); }
+.micPodium .p1 span { height: 38cqh; background: linear-gradient(#ffe08a, var(--gold)); }
+.micPodium .p2 span { height: 27cqh; background: linear-gradient(#eeeeee, #aaaabb); }
+.micPodium .p3 span { height: 18cqh; background: linear-gradient(#f0b080, #c9804f); }
 
 .micBoard { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding: 12px; border-radius: 20px; background: #0e0718aa; }
 .micBoard h3 { margin: 0; color: var(--mute); font-size: var(--t3); }
 .micRow { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 2px 12px; border-radius: 14px; background: var(--card); font-size: var(--t4); font-weight: 800; }
-.micRow.micFirst { background: linear-gradient(90deg, #dbad4244, var(--card)); }
+.micRow.micFirst { background: linear-gradient(90deg, #ffc94d44, var(--card)); }
 .micRow.out { opacity: .5; }
 .micRow.off { opacity: .35; }
 .micPlace { color: var(--mute); }
@@ -156,26 +162,26 @@
 .micBuzz {
   flex: none; flex-direction: column; gap: 2px; width: min(74cqw, 52cqh); aspect-ratio: 1; margin-bottom: 14px; padding: 0; border: 0; border-radius: 50%;
   color: var(--ink); font-size: var(--t5); line-height: 1.3; touch-action: none; transition: transform .05s;
-  background: radial-gradient(circle at 35% 30%, #50416b, #3a2a5c 50%, #24163d); box-shadow: 0 12px 0 #140b24;
+  background: radial-gradient(circle at 35% 30%, #5b4a7a, #3a2a5c 50%, #24163d); box-shadow: 0 12px 0 #140b24;
 }
 .micBuzz .micIcon { font-size: min(22cqw, 16cqh); }
 .micBuzz span { max-width: 78%; }
 .micBuzz.idle { color: var(--mute); }
-.micBuzz.live { background: radial-gradient(circle at 35% 30%, #e66e95, #d12d64 45%, #8b123e); box-shadow: 0 12px 0 #6e0d30, 0 20px 60px #e6377288; animation: micPulse .7s infinite; }
+.micBuzz.live { background: radial-gradient(circle at 35% 30%, #ff7aa6, #e8326f 45%, #9e1446); box-shadow: 0 12px 0 #6e0d30, 0 20px 60px #ff3d7f88; animation: micPulse .7s infinite; }
 .micBuzz.frozen { background: #3a1420; box-shadow: none; transform: translateY(8px); }
 .micLock { font-size: min(18cqw, 13cqh); line-height: 1.2; }
-.micPhone.early { border-radius: 22px; background: #8f1029; animation: micShake .35s; }
-.micSay.red { color: #dbdbdb; font-size: var(--t7); }
-.micPhone.early .micSmall { color: #dbdbdb; }
-.micBuzz.won { color: #3a2600; background: radial-gradient(circle at 35% 30%, #dbce9e, var(--gold) 55%, #be8b19); box-shadow: 0 12px 0 #614400, 0 0 80px #dbad42; animation: micSway 1s ease-in-out infinite; }
+.micPhone.early { border-radius: 22px; background: #a3122f; animation: micShake .35s; }
+.micSay.red { color: #fff; font-size: var(--t7); }
+.micPhone.early .micSmall { color: #fff; }
+.micBuzz.won { color: #3a2600; background: radial-gradient(circle at 35% 30%, #fff0b8, var(--gold) 55%, #d39a1c); box-shadow: 0 12px 0 #6e4d00, 0 0 80px #ffc94d; animation: micSway 1s ease-in-out infinite; }
 .micBuzz.pressed, .micBuzz.live:active { transform: translateY(8px) scale(.97); animation: none; }
 .micVoteRow { display: flex; gap: 14px; width: 100%; max-width: 420px; margin-bottom: 14px; }
 .micVote { flex: 1; flex-direction: column; aspect-ratio: 1; max-height: 46cqh; border-radius: 28px; font-size: min(17cqw, 13cqh); line-height: 1.3; touch-action: none; }
 .micCheat { flex: none; width: 100%; max-width: 420px; min-height: 52px; margin-bottom: 14px; border-color: var(--red); border-radius: 18px; touch-action: none; }
-.micCheat[aria-pressed="true"] { background: #8f1029; color: #dbdbdb; }
+.micCheat[aria-pressed="true"] { background: #a3122f; color: #fff; }
 .micVote span { font-size: var(--t5); }
-.micVote.micYes[aria-pressed="true"] { border-color: var(--green); background: #37c68844; }
-.micVote.micNo[aria-pressed="true"] { border-color: var(--red); background: #e6515144; }
+.micVote.micYes[aria-pressed="true"] { border-color: var(--green); background: #3ddc9744; }
+.micVote.micNo[aria-pressed="true"] { border-color: var(--red); background: #ff5a5a44; }
 
 /* titles, like h1 to h3 */
 .micWordBig, .micCount, .micWinner, .micName, .micSecs, .micPlus, .micStar, .micPodium span, .micPhoneWord, .micSay { font-family: var(--display); font-weight: 400; }

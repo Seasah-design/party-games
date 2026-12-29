@@ -1,17 +1,23 @@
 /* مولّد الحارة - the neighbourhood generator: grey sheet metal, warning stripes and coloured cables. */
 [data-theme="wires"] {
   color-scheme: dark;
-  --bg: #1c1f22;
-  --ink: #dbd4c8;
-  --card: #2a2f34;
-  --line: #6c757c;
-  --mute: #afb5ba;
-  --accent: #e67c27;
+  --bg: #2a2f34;
+  --ink: #fff6e8;
+  --card: #3a4148;
+  --line: #87929b;
+  --mute: #ccd3d8;
+  --accent: #ff8a2b;
   --on-accent: #1d1206;
   --top: 16px;
+  --glow:
+    radial-gradient(ellipse at 50% 30%, #46505899, transparent 70%) no-repeat;
   --pattern:
-    repeating-linear-gradient(-45deg, #e67c27 0 14px, #131417 14px 28px) top center / 100% 12px no-repeat,
-    radial-gradient(ellipse at 50% 30%, #2e353a99, transparent 70%) no-repeat;
+    repeating-linear-gradient(-45deg, #ff8a2b 0 14px, #17191c 14px 28px) top center / 100% 12px no-repeat,
+    var(--glow);
+}
+.night[data-theme="wires"], .night [data-theme="wires"] {
+  --bg: #131619; --card: #262b30; --line: #6f7a83;
+  --glow: radial-gradient(ellipse at 50% 30%, #2a313899, transparent 70%) no-repeat;
 }
 
 /* --c is a player's colour */
@@ -25,18 +31,18 @@
 .wrBundle { display: flex; }
 button.wrWire, .wrWire {
   position: relative; display: block; flex: none; width: var(--w); height: var(--h); min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none;
-  --cable: #5e666d; --tag: #dbdbdb; --text: #14202b;
+  --cable: #6b747c; --tag: #fff; --text: #14202b;
 }
-.wrWire.num { --cable: #2a81d7; }
-.wrWire.yel { --cable: #dbac11; --tag: #dbc269; }
-.wrWire.red { --cable: #ce222d; --tag: #bb1b26; --text: #dbdbdb; }
+.wrWire.num { --cable: #2f8fef; }
+.wrWire.yel { --cable: #ffc814; --tag: #ffe27a; }
+.wrWire.red { --cable: #ea2733; --tag: #d51f2b; --text: #fff; }
 .wrCable { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .wrCable path { fill: none; stroke-linecap: butt; }
 .wrEdge { stroke: #0b0d0f; stroke-width: 13; }
 .wrRubber { stroke: var(--cable); stroke-width: 9.5; }
-.wrShine { stroke: #dbdbdb; stroke-width: 2; opacity: .45; transform: translateX(-2px); }
-.wrCable .wrCopper { stroke: #d89353; stroke-width: 2.4; stroke-linecap: round; }
-.wrScrew { fill: #be9847; stroke: #0b0d0f; stroke-width: 1.5; }
+.wrShine { stroke: #fff; stroke-width: 2; opacity: .45; transform: translateX(-2px); }
+.wrCable .wrCopper { stroke: #f0a35c; stroke-width: 2.4; stroke-linecap: round; }
+.wrScrew { fill: #d3a94f; stroke: #0b0d0f; stroke-width: 1.5; }
 /* The number is on a paper tag around the cable. Nobody knows it: no tag. */
 .wrPlate {
   position: absolute; inset: 31% 8%; display: grid; place-items: center; border-radius: 5px; background: var(--tag); color: var(--text);
@@ -52,16 +58,16 @@ button.wrWire, .wrWire {
 .wrWire.aim::after { content: "✂️"; position: absolute; top: -32%; left: 50%; font-size: calc(var(--w) * .8); line-height: 1; transform: translateX(-50%); }
 @keyframes wrAim { to { transform: scale(1.18); } }
 .wrWire.hit .wrCable { opacity: 1; }
-.wrWire.hit .wrPlate { color: #51c694; animation: wrPop .4s; }
+.wrWire.hit .wrPlate { color: #5ee6ac; animation: wrPop .4s; }
 .wrWire.hit .wrUpper { animation: wrSnapUp .45s cubic-bezier(.2, 1.8, .5, 1); }
 .wrWire.hit .wrLower { animation: wrSnapDown .45s cubic-bezier(.2, 1.8, .5, 1); }
 @keyframes wrSnapUp { from { transform: translateY(20px); } }
 @keyframes wrSnapDown { from { transform: translateY(-20px); } }
 .wrWire.hit::before { /* a spark where the pliers closed */
-  content: ""; position: absolute; z-index: 1; inset: 30% -30%; background: radial-gradient(closest-side, #dbdbdb, #dbc269 35%, #e6a32900); opacity: 0; animation: wrSpark .45s;
+  content: ""; position: absolute; z-index: 1; inset: 30% -30%; background: radial-gradient(closest-side, #fff, #ffe27a 35%, #ffb52e00); opacity: 0; animation: wrSpark .45s;
 }
 @keyframes wrSpark { 10% { opacity: 1; transform: scale(.5); } 50% { opacity: .9; transform: scale(1.5); } }
-.wrWire.miss .wrPlate { outline: 4px solid #e64545; animation: wrPop .4s; }
+.wrWire.miss .wrPlate { outline: 4px solid #ff4d4d; animation: wrPop .4s; }
 @keyframes wrPop { 40% { transform: scale(1.4); } }
 
 /* ---------- the big screen: nothing scrolls ---------- */
@@ -74,7 +80,7 @@ button.wrWire, .wrWire {
 .wrHead { grid-area: head; }
 .wrHead .stage { margin: 0; font-size: clamp(30px, 2.7rem, 9vw); }
 .wrHead .lead { margin: 0; min-height: 1.6em; font-weight: 800; }
-.wrGame.good .lead { color: #51c694; } .wrGame.bad .lead, .wrGame.blown .stage { color: #e67d73; } .wrGame.won .stage { color: #51c694; }
+.wrGame.good .lead { color: #5ee6ac; } .wrGame.bad .lead, .wrGame.blown .stage { color: #ff8b80; } .wrGame.won .stage { color: #5ee6ac; }
 .wrRacks { grid-area: racks; container-type: size; display: flex; flex-direction: column; justify-content: center; gap: .35rem; }
 .wrRack {
   --h: min(calc((100cqh / var(--rows) - 1.5rem) / var(--lines) - (var(--lines) - 1) * .2rem), 8.5rem); --w: min((100cqw - 11rem) / (var(--wires) + 1), var(--h) * .8, 4rem);
@@ -85,7 +91,7 @@ button.wrWire, .wrWire {
 .wrRack.off { opacity: .55; }
 .wrName { flex: none; width: 8rem; max-height: var(--h); overflow: hidden; line-height: 1.4; }
 .wrName b { display: block; color: var(--c); font-size: var(--t4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wrName small, .wrMate h4 small { padding: 0 .6em; border-radius: 99px; background: var(--plate, #4e575e); color: #dbdbdb; font-size: var(--t1); font-weight: 800; line-height: 1.7; }
+.wrName small, .wrMate h4 small { padding: 0 .6em; border-radius: 99px; background: var(--plate, #59636b); color: #fff; font-size: var(--t1); font-weight: 800; line-height: 1.7; }
 .wrSays { display: flex; flex-wrap: wrap; gap: .2rem .3rem; }
 .wrSide { grid-area: side; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
 .wrButtons { display: grid; gap: .5rem; }
@@ -96,19 +102,19 @@ button.wrWire, .wrWire {
 .wrNumber b { display: block; font: 400 var(--t5)/1.2 var(--display); }
 .wrNumber span { display: flex; justify-content: center; gap: 3px; }
 .wrNumber i { width: .6rem; height: .6rem; border-radius: 50%; background: #0006; }
-.wrNumber i.on { background: #37c688; }
+.wrNumber i.on { background: #3ddc97; }
 .wrNumber.all { opacity: .5; }
 .wrGap { display: flex; justify-content: center; gap: 3px; width: 2rem; }
-.wrSpot { width: .6rem; border-radius: 99px; background: #dbb536; }
-.wrSpot.red { background: #d83039; }
+.wrSpot { width: .6rem; border-radius: 99px; background: #ffd23f; }
+.wrSpot.red { background: #f0353f; }
 .wrLegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6rem; font-size: var(--t2); font-weight: 600; color: var(--mute); }
-.wrLegend .yel { color: #dbbb51; } .wrLegend .red { color: #e68c85; }
+.wrLegend .yel { color: #ffd95e; } .wrLegend .red { color: #ff9b94; }
 
 /* ---------- the generator: redder, shakier and smokier as it heats up ---------- */
 .wrGenerator { position: relative; padding-top: 2.6rem; }
 .wrBody {
   display: grid; justify-items: center; padding: .5rem; border: 5px solid #17191c; border-radius: 16px;
-  background: color-mix(in srgb, #c51b1b calc(var(--heat) * 100%), #e68d37); color: #1d1206;
+  background: color-mix(in srgb, #e01f1f calc(var(--heat) * 100%), #ff9d3d); color: #1d1206;
   animation: wrShake .12s infinite alternate;
 }
 .wrBody span { font-size: var(--t9); line-height: 1.2; }
@@ -116,13 +122,13 @@ button.wrWire, .wrWire {
 @keyframes wrShake { from { transform: translate(calc(var(--heat) * -4px), 0); } to { transform: translate(calc(var(--heat) * 4px), calc(var(--heat) * -2px)); } }
 .wrMeter { display: flex; gap: 4px; margin-bottom: 6px; }
 .wrMeter i { flex: 1; height: 1.1rem; border-radius: 5px; background: #0006; }
-.wrMeter i.on { background: #e63d31; }
-.wrSmoke i { position: absolute; top: 1.6rem; inset-inline-start: 1.6rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #bec2c5; opacity: 0; animation: wrSmoke 2.4s infinite linear; }
+.wrMeter i.on { background: #ff4436; }
+.wrSmoke i { position: absolute; top: 1.6rem; inset-inline-start: 1.6rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #dde2e5; opacity: 0; animation: wrSmoke 2.4s infinite linear; }
 .wrSmoke i:nth-child(2) { animation-delay: .8s; } .wrSmoke i:nth-child(3) { animation-delay: 1.6s; }
 @keyframes wrSmoke { 20% { opacity: calc(var(--heat) * .8); } to { opacity: 0; transform: translate(1.2rem, -2.6rem) scale(1.7); } }
-.wrGenerator.dead .wrBody { background: #17191c; color: #dbdbdb; animation: wrBang .6s; }
-@keyframes wrBang { 20% { transform: scale(1.5); background: #dbdbdb; } }
-.wrGenerator.cool .wrBody { background: linear-gradient(#a4c9db, #61b1e6); animation: none; }
+.wrGenerator.dead .wrBody { background: #17191c; color: #fff; animation: wrBang .6s; }
+@keyframes wrBang { 20% { transform: scale(1.5); background: #fff; } }
+.wrGenerator.cool .wrBody { background: linear-gradient(#bfeaff, #6cc5ff); animation: none; }
 .wrGenerator.cool .wrSmoke { display: none; }
 .wrGame.blown { animation: wrQuake .5s; }
 @keyframes wrQuake { 20%, 60% { transform: translate(-12px, 8px); } 40%, 80% { transform: translate(12px, -8px); } }
@@ -139,7 +145,7 @@ button.wrWire, .wrWire {
 .wrTop h3 { margin: 0; overflow-wrap: anywhere; }
 .wrHeat { display: flex; align-items: center; gap: 3px; flex: none; }
 .wrHeat i { width: 11px; height: 18px; border-radius: 4px; background: #0006; }
-.wrHeat i.on { background: #e63d31; }
+.wrHeat i.on { background: #ff4436; }
 .wrText { margin: .2rem 0 0; font-weight: 800; }
 .wrPhone .wrBundles { flex-direction: column; gap: 8px; }
 .wrPhone .wrBundle { flex-wrap: wrap; row-gap: 4px; }
@@ -150,7 +156,7 @@ button.wrWire, .wrWire {
 .wrMate { --h: 52px; border-inline-start: 6px solid var(--c); }
 .wrPhone:has(.wrMate:nth-of-type(5)) .wrMate { --h: 43px; } /* five players */
 .wrMate h4 { color: var(--c); }
-.wrPhone button.wrWire[aria-pressed="true"] { --cable: var(--accent); --tag: var(--accent); --text: var(--on-accent); background: #dbdbdb2e; box-shadow: inset 0 0 0 3px #dbdbdb; }
+.wrPhone button.wrWire[aria-pressed="true"] { --cable: var(--accent); --tag: var(--accent); --text: var(--on-accent); background: #ffffff2e; box-shadow: inset 0 0 0 3px #fff; }
 .wrBar { position: fixed; inset: auto 0 0; z-index: 5; padding: 8px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(transparent, var(--bg) 25%); }
 .wrBar button { display: flex; max-width: 460px; min-height: 58px; margin: 0 auto; font-size: var(--t4); line-height: 1.3; }
 
