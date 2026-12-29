@@ -9,9 +9,15 @@
   --accent: #ffc629;
   --on-accent: #14123a;
   --top: 16px;
+  --glow:
+    radial-gradient(ellipse at 70% 0, rgba(98, 78, 230, .55), transparent 65%) no-repeat;
   --pattern:
     linear-gradient(90deg, #ffc629 20%, #2e8bff 0 40%, #ff7a1a 0 60%, #1fbf66 0 80%, #ef3b84 0) top center / 160px 14px repeat-x,
-    radial-gradient(ellipse at 70% 0, rgba(98, 78, 230, .55), transparent 65%) no-repeat;
+    var(--glow);
+}
+.night[data-theme="draw"], .night [data-theme="draw"] {
+  --bg: #0c0a26; --card: #1b1748; --line: #625cc4;
+  --glow: radial-gradient(ellipse at 70% 0, #3a2f8a66, transparent 65%) no-repeat;
 }
 
 /* ---------- pieces ---------- */
@@ -192,6 +198,12 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 var(--t3)/1.
 .farDraw .ring b { font-size: var(--t5); }
 .farPaper { display: grid; place-items: center; }
 .farPaper canvas { width: min(100%, 42vh * var(--ratio)); background: #fff; border-radius: 14px; } /* leaves room for the keyboard */
+
+/* Dark mode. The drawing board stays white and the dice keep their colours. */
+.night .snail .body { fill: #a98363; } .night .snail .stalk { stroke: #a98363; }
+.night .peek.on { background: #343a52; color: #fff; }
+.night .peek.on small { color: #d3d5e6; }
+.night textarea { background: #23263a; color: #fff; }
 .guess { display: flex; gap: 8px; }
 .guess input { flex: 1; min-width: 0; margin: 0; }
 .guess button { flex: none; }

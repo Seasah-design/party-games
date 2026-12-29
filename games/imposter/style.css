@@ -1,6 +1,6 @@
-/* من المندسّ؟ - yellow by day, aubergine by night, and a red suspect. */
+/* من المندسّ؟ - yellow by day, nearly black by night, and a red suspect. */
 [data-theme="imposter"] {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #ffd23f;
   --ink: #1c1020;
   --card: #fff8e6;
@@ -9,10 +9,16 @@
   --accent: #e8344e;
   --on-accent: #fff;
   --top: 0px;
-  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%23b07a00' stroke-opacity='.17' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M34 36a15 15 0 1 1 22 13c-6 4-8 7-8 14M48 78v1' transform='matrix(-1 0 0 1 96 0)'/%3E%3Cpath d='M34 36a15 15 0 1 1 22 13c-6 4-8 7-8 14M48 78v1' transform='translate(176 84) rotate(14) scale(-1 1)'/%3E%3C/svg%3E") 0 0 / 180px;
+  --glow:
+    linear-gradient(#0000, #0000);
+  --pattern:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%23c08a10' stroke-opacity='.16' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M34 36a15 15 0 1 1 22 13c-6 4-8 7-8 14M48 78v1' transform='matrix(-1 0 0 1 96 0)'/%3E%3Cpath d='M34 36a15 15 0 1 1 22 13c-6 4-8 7-8 14M48 78v1' transform='translate(176 84) rotate(14) scale(-1 1)'/%3E%3C/svg%3E") 0 0 / 180px,
+    var(--glow);
 }
-@media (prefers-color-scheme: dark) {
-  [data-theme="imposter"] { --bg: #1c1020; --ink: #fff1d0; --card: #2b1a31; --line: #fff1d0; --mute: #c9b48f; }
+.night[data-theme="imposter"], .night [data-theme="imposter"] {
+  color-scheme: dark;
+  --bg: #17100a; --card: #2c2012; --line: #b98d2c; --ink: #fff1d0; --mute: #d3bd8c;
+  --glow: linear-gradient(#0000, #0000);
 }
 
 .cats { display: flex; flex-wrap: wrap; gap: 8px; }

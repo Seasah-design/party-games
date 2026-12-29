@@ -9,16 +9,22 @@
   --accent: #ffc94d;
   --on-accent: #3a2600;
   --top: 0px;
-  --pattern:
+  --glow:
     radial-gradient(60% 50% at 50% -10%, #7ac7ff2a, transparent 70%) no-repeat,
     radial-gradient(40% 40% at 85% 110%, #ffc94d22, transparent 70%) no-repeat,
     linear-gradient(#1d1033, #120a1f) no-repeat;
+  --pattern:
+    var(--glow);
   --pink: #ff3d7f;
   --gold: #ffc94d;
   --green: #3ddc97;
   --red: #ff6b6b;
   --sky: #7ac7ff;
   --hole: #0e0718;
+}
+.night[data-theme="letters"], .night [data-theme="letters"] {
+  --bg: #0b0613; --card: #1c1130; --line: #523f7a;
+  --glow: linear-gradient(#130b22, #0b0613) no-repeat;
 }
 @keyframes letPop { from { transform: scale(.3); opacity: 0; } }
 @keyframes letZoom { from { transform: scale(.4); opacity: 0; } }
@@ -29,6 +35,7 @@
   background: linear-gradient(#fff6ea, #e9dcc6); color: #2a1a40; line-height: 1;
   box-shadow: 0 .08em 0 #a8977a, 0 .2em .5em #0006;
 }
+.night .letTile { background: linear-gradient(#4b4258, #3a3246); color: #fff; box-shadow: 0 .08em 0 #1d1826, 0 .2em .5em #0006; }
 
 /* ---------- lobby ---------- */
 .letCats { display: flex; flex-wrap: wrap; gap: 8px; }
