@@ -1,6 +1,6 @@
 // The phone. h.html#<house>, from the printed code.
 import S from "./words.js";
-import { ask, clockLine, el, logo, nameTag, openLine, pick, randomKey, results, store, tab } from "./common.js";
+import { ask, board, clockLine, el, logo, nameTag, openLine, pick, randomKey, results, store, tab } from "./common.js";
 
 document.title = S.title;
 const T = S.phone;
@@ -23,7 +23,8 @@ const clock = clockLine();
 const tell = (m) => { if (inside) parent.postMessage(m, location.origin); };
 if (inside) document.documentElement.classList.add("inside");
 document.documentElement.classList.add("guest");
-const points = el("p.points", { hidden: true });
+const points = el("button.points", { hidden: true, onclick: () => showBoard() }); // opens the leaderboard
+let showBoard = () => {};
 app.replaceChildren(el("div.phone", el("header.top", el("div.brand", logo(), el("div", el("h2", S.title), clock.line)), points, inside && el("button", { onclick: () => tell({ hunt: "close" }) }, S.back)), banner, body));
 
 if (!/^[a-z2-9]{20}$/.test(house)) body.append(el("p.lead", T.noHouse));
@@ -42,7 +43,7 @@ function start() {
       if (v.s === "new") {
         const name = store.get("hunt-name");
         if (name && (auto || (before && before.s === "end"))) { auto = false; send({ t: "join", n: name }); return; }
-        form();
+        if (!body.querySelector("#name")) form(); // someone else came: what is being typed here stays
         return;
       }
       auto = false;
@@ -57,7 +58,7 @@ function start() {
   function report() {
     if (!inside || !view) return;
     const soon = clock.soon() && view.s === "hunt" && !warned;
-    tell({ hunt: "state", news: !!(view.news || view.asked || view.no || (view.admits && !view.claim) || soon || (view.s === "new" && !opened) || (view.s === "end" && !sawEnd)) });
+    tell({ hunt: "state", id: view.id || 0, news: !!(view.news || view.asked || view.no || (view.admits && !view.claim) || soon || (view.s === "new" && !opened) || (view.s === "end" && !sawEnd)) });
   }
   if (inside) {
     setInterval(report, 10000);
@@ -102,6 +103,13 @@ function start() {
     document.body.append(dialog);
     dialog.showModal();
     dialog.scrollTop = 0; // the browser goes to the button
+  };
+  let table = null;
+  showBoard = () => {
+    const dialog = table = el("dialog.rules", { onclose: () => { dialog.remove(); table = null; } }, board(view), el("button.go.wide", { onclick: () => dialog.close() }, S.ok));
+    document.body.append(dialog);
+    dialog.showModal();
+    dialog.scrollTop = 0;
   };
   const foot = (v) => el("div.foot", v && v.swaps > 0 && !v.claim && el("button.quiet", { onclick: sure(T.swapAsk(v.swaps), "swap") }, T.swap(v.swaps)), el("button.quiet", { onclick: rules }, T.how), el("button.quiet", { onclick: sure(T.leaveAsk, "leave") }, T.leave));
 
@@ -151,8 +159,12 @@ function start() {
   };
   function draw() {
     if (!view || !SCREENS[view.s]) return;
-    points.hidden = view.count == null || view.s === "wait" || view.s === "end";
-    points.replaceChildren(T.count, " ", el("b", String(view.count)));
+    points.hidden = !view.board || view.s === "end";
+    if (!points.hidden) {
+      const left = view.board.filter((p) => p.in).length;
+      points.replaceChildren(...(view.s === "wait" ? [el("b", `${S.board.here}: ${left}`)] : [el("b", `🏆 ${T.count} ${(view.board.find((p) => p.id === view.id) || view).p ?? view.count}`), el("small", S.board.left(left, view.board.filter((p) => p.in !== null).length))]));
+    }
+    if (table) table.firstChild.replaceWith(board(view)); // it is open: keep it up to date
     body.replaceChildren(...[!busy(view) && games(view), ...SCREENS[view.s](view)].filter(Boolean));
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && held) { hide(); draw(); } });
