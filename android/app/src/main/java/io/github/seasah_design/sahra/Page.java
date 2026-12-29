@@ -27,11 +27,12 @@ class Page extends WebView {
         + "  if (tag) { watch.disconnect(); tag.content = 'width=1280'; }"
         + "}).observe(document, { childList: true, subtree: true });";
 
-    // The host's own phone. The way back to the site's menu leads nowhere here, and the host is where the big screen is.
+    // The host's own phone. The way back to the site's menu leads nowhere here, the host is where the big screen is,
+    // and leaves with the app's own button. Not in frames: the secret game's page needs its button to go back.
     private static final String ON_PHONE =
-        "addEventListener('DOMContentLoaded', () => {"
+        "if (window === top) addEventListener('DOMContentLoaded', () => {"
         + "  const s = document.createElement('style');"
-        + "  s.textContent = '.top a[href^=\\'index.html\\'], .farCheck { display: none !important; }';"
+        + "  s.textContent = '.top a[href^=\\'index.html\\'], .farCheck, .phone > .top > button:last-child { display: none !important; }';"
         + "  document.head.append(s);"
         + "});";
 
