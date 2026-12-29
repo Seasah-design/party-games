@@ -334,3 +334,18 @@ test("with a start button nothing begins or runs out until the host presses it",
   assert.equal(phoneView(h, "late", evening).s, "hunt");
   assert.equal(begin(h, plan, evening), false);
 });
+
+test("the leaderboard shows who is still in and the points, never who hunts whom", () => {
+  const h = party(5), a = h.players[0], victim = h.players.find((p) => p.id === a.target);
+  fill(h, a);
+  act(h, a.key, "got", 1);
+  act(h, victim.key, "caught", 2);
+  const { board } = phoneView(h, "k3", 3);
+  assert.deepEqual(board[0], { id: a.id, name: a.name, in: true, n: 1, p: 1 });
+  assert.deepEqual(board.at(-1), { id: victim.id, name: victim.name, in: false, n: 0, p: 0 });
+  assert.deepEqual(screenView(h, 3).board, board);
+  assert.ok(board.every((p) => Object.keys(p).join() === "id,name,in,n,p"));
+  const scores = { start: h.start, list: [{ i: victim.id, p: 5 }, { n: "Guest", p: 3 }] };
+  assert.deepEqual(phoneView(h, "k3", 3, scores).board.slice(0, 3).map((p) => [p.name, p.in, p.p]), [[victim.name, false, 5], ["Guest", null, 3], [a.name, true, 1]]);
+  assert.deepEqual(phoneView(h, "k3", 3, { ...scores, start: 77 }).board, board); // of another hunt
+});
