@@ -180,18 +180,18 @@ export function tellRoom(room, changed, failed, points) {
     const people = points.people(), rows = view.board.filter((x) => x.id);
     const keyOf = (x) => ([...hunters].find(([, id]) => id === x.id) || [])[0]
       || (people.find((p) => p.name === x.name && !hunters.has(p.key)) || {}).key || `hunt:${view.start}:${x.id}`;
-    const keys = new Map(rows.map((x) => [keyOf(x), x])), give = {};
+    const keys = new Map(rows.map((x) => [keyOf(x), x])), give = {}, out = [...keys].filter(([, x]) => x.in === false).map(([key]) => key);
     for (const [key, x] of keys) if (x.n) give[key] = x.n;
-    const e = points.evening(), old = e.hunt && e.hunt.start === view.start ? e.hunt.give : {};
-    if (JSON.stringify(old) !== JSON.stringify(give)) {
+    const e = points.evening(), mine = !!e.hunt && e.hunt.start === view.start, old = mine ? e.hunt.give : {};
+    if (JSON.stringify([old, mine ? e.hunt.out : []]) !== JSON.stringify([give, out])) {
       for (const [key, n] of Object.entries(old)) if (e.people[key]) e.people[key].p -= n;
       for (const [key, n] of Object.entries(give)) (e.people[key] = e.people[key] || { name: keys.get(key).name, p: 0 }).p += n;
-      e.hunt = { start: view.start, give };
+      e.hunt = { start: view.start, give, out };
       e.at = Date.now();
       points.keep(); // comes back here
       return;
     }
-    const list = points.ranking().map((x) => ({ ...(keys.has(x.key) ? { i: keys.get(x.key).id } : { n: x.name }), p: x.p - (give[x.key] || 0) })).filter((x) => x.p > 0);
+    const list = points.ranking().map((x) => ({ ...(keys.has(x.key) ? { i: keys.get(x.key).id } : { n: x.name }), p: x.p - (give[x.key] || 0), k: x.nick })).filter((x) => x.p > 0 || (x.i && x.k));
     const m = JSON.stringify({ t: "scores", start: view.start, list });
     if (m !== sent && ws && ws.readyState === 1) { sent = m; ws.send(m); }
   }

@@ -75,7 +75,7 @@ export class House extends DurableObject {
     let changed = !!this.hunt && tick(this.hunt, now);
     if (who.o && m.t === "scores" && this.hunt && m.start === this.hunt.start && Array.isArray(m.list)) {
       const list = m.list.slice(0, 60).filter((x) => x && Number.isInteger(x.p) && x.p >= 0 && x.p < 10000)
-        .map((x) => (Number.isInteger(x.i) ? { i: x.i, p: x.p } : { n: cleanName(x.n), p: x.p })).filter((x) => x.i || x.n);
+        .map((x) => ({ ...(Number.isInteger(x.i) ? { i: x.i } : { n: cleanName(x.n) }), p: x.p, k: String(x.k || "").slice(0, 30) })).filter((x) => x.i || x.n);
       this.scores = { start: m.start, list };
       await this.ctx.storage.put("scores", this.scores);
       changed = true;

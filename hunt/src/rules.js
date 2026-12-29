@@ -289,15 +289,15 @@ export const count = (h, id) => h.log.filter((l) => l.hunter === id).length + sp
 
 /**
  * The ranking of the evening, for everybody to see: who is here, who is still in, the points of the hunt (n),
- * and all points together (p). Never who hunts whom. `scores` = {start, list}: what the other games gave, from
- * the big screen, for a hunter ({i: id, p}) or for someone who only plays those ({n: name, p}).
+ * all points together (p), and a nickname (k). Never who hunts whom. `scores` = {start, list}: what the other games gave, from
+ * the big screen, for a hunter ({i: id, p, k}) or for someone who only plays those ({n: name, p, k}).
  */
 function board(h, scores) {
   const list = scores && scores.start === h.start ? scores.list : [];
-  const more = (id) => (list.find((x) => x.i === id) || { p: 0 }).p;
-  return h.players.map((p) => ({ id: p.id, name: p.name, in: p.in, n: count(h, p.id), p: count(h, p.id) + more(p.id) }))
+  const more = (id) => list.find((x) => x.i === id) || { p: 0 };
+  return h.players.map((p) => ({ id: p.id, name: p.name, in: p.in, n: count(h, p.id), p: count(h, p.id) + more(p.id).p, ...(more(p.id).k && { k: more(p.id).k }) }))
     .filter((x) => x.p || !byId(h, x.id).left)
-    .concat(list.filter((x) => x.n).map((x) => ({ name: x.n, in: null, n: 0, p: x.p })))
+    .concat(list.filter((x) => x.n).map((x) => ({ name: x.n, in: null, n: 0, p: x.p, ...(x.k && { k: x.k }) })))
     .sort((a, b) => b.p - a.p || (b.in === true) - (a.in === true));
 }
 
