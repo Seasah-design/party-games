@@ -122,3 +122,16 @@
 .jiFix button { min-height: 44px; margin: 4px 3px 0; padding: 2px 12px; font-size: var(--t2); }
 .jiNext { position: sticky; bottom: 0; z-index: 2; width: 100%; padding: 6px 0 max(8px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
 .jiPhone:has(.jiFix[open]) .jiRows { display: none; } /* the leader sees what they can accept instead */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .jiStage { --u: min(1.75cqw, 1.05cqh); }
+  .jiTop { grid-template-columns: 1fr 1fr; }
+  .jiTop .jiAsk { grid-column: 1 / -1; order: -1; }
+  .jiPlate { padding-block: 2px; }
+  .jiWall { max-height: none; }
+  .jiInside { padding-inline: .5em; }
+  .jiFace > div { min-width: 0; }
+  .jiStatus { flex-wrap: wrap; gap: 2px 14px; height: auto; min-height: calc(var(--u) * 14); }
+  .jiStatus .jiPots { font-size: calc(var(--u) * 5); }
+}

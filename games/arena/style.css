@@ -36,8 +36,8 @@
   .ready .arCheck { margin-top: .6rem; }
   .ready .arSetup .field select { font-size: var(--t2); }
   .ready .arSetup .note { margin: 0; }
-  .ready .arCats { display: none; }
 }
+@media (min-width: 900px), (max-width: 599px) { .ready .arCats { display: none; } }
 
 /* ---------- shared bits ---------- */
 .arDot { display: inline-block; flex: none; width: .8em; height: .8em; border-radius: 50%; background: var(--c); }
@@ -247,3 +247,30 @@
   .arTile.got::before, .arTile.all, .arCell { animation: none; }
 }
 main:has(> .arPhone) { display: grid; grid-template-columns: minmax(0, 1fr); } /* as high as what is left */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .arTop { min-height: 48px; }
+  .arTimer { width: 48px; height: 48px; }
+  .arTimer b { font-size: var(--t4); }
+  .arInfo { font-size: var(--t2); }
+  .arShares { height: 30px; font-size: var(--t2); }
+  .arShares b { font-size: var(--t4); }
+  .arFoot { min-height: 48px; padding: 4px 12px; font-size: var(--t3); }
+  .arSay b { font-size: var(--t4); }
+  .arStage { --u: min(1.8cqw, 1.1cqh); }
+  .arMap { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .arBoard { --side: min(calc(100cqw / (var(--cols) + .2)), calc(58cqh / (var(--rows) + .2))); }
+  .arMap:has(.arTable) .arBoard { --side: min(calc(100cqw / (var(--cols) + .2)), calc(38cqh / (var(--rows) + .2))); }
+  .arTile small { font-size: calc(var(--side) * .13); }
+  .arPanel { font-size: calc(var(--u) * 3); }
+  .arPanel .arVs { flex-direction: row; }
+  .arPanel .arBigCat { display: flex; align-items: center; justify-content: center; gap: .4em; }
+  .arPanel .arBigCat b { font-size: calc(var(--u) * 6); }
+  .arCentre .arHow { grid-template-columns: 1fr; width: 100%; }
+  .arCentre .arHow div { display: flex; align-items: center; gap: 1em; font-size: calc(var(--u) * 3.2); text-align: start; }
+  .arDraft { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .arDraft > div { min-height: 0; padding: 2px; font-size: min(calc(var(--u) * 2.4), 2.3cqh); line-height: 1.2; }
+  .arQuestion { padding-inline: 0; }
+  .arVotes { gap: .1em .5em; }
+}

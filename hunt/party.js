@@ -60,6 +60,16 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
   .choosing .huntMore .row { margin: 0; }
   .choosing .codes .code { font-size: 2.6rem; letter-spacing: .04em; padding-inline: .2em .16em; } /* wide letters like WM fit too */
 }
+/* The big screen on an upright phone: the options open as a card over the page. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .host .huntPanel { margin: 4px 0; }
+  .host .huntSwitch { min-height: 44px; padding-block: 2px; }
+  .host .huntGo { margin-top: 5px; }
+  .host .huntGo > * { min-height: 42px; padding-block: 2px; }
+  .host .huntPanel summary { padding: 3px 4px; font-size: var(--t2); }
+  .host .huntMore { position: fixed; z-index: 5; inset: auto 8px 8px; max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; background: #2b1838; border: 3px solid var(--accent); border-radius: 18px; }
+  .choosing:has(.huntPanel:not([hidden])) :is(.leadLine, .elsewhere) { display: none; }
+}
 .huntSwitch svg { width: 38px; height: 22px; flex: none; }
 .huntSwitch b { flex: 1; }
 .huntSwitch i { flex: none; box-sizing: border-box; width: 48px; height: 28px; padding: 3px; border-radius: 14px; background: #0006; }

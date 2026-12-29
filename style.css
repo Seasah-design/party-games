@@ -443,3 +443,109 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
   .leadGames { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .leadGames .cardTitle { font-size: var(--t2); }
 }
+
+/* ---------- the big screen on an upright phone: every page fits without scrolling ---------- */
+.setupMore { display: none; }
+@media (max-width: 599px) and (orientation: portrait) {
+  .host { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: calc(8px + var(--top) + env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); }
+  .host > main { flex: 1; min-height: 0; }
+  html[data-theme="lobby"]:has(.host) { --top: 24px; background-size: 120px 32px, auto; }
+  .host > .top { gap: 8px; margin-bottom: 8px; }
+  .host > .top h2 { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t5); line-height: 1.5; }
+  .host > .top button { min-height: 44px; padding: 2px 12px; }
+  .host > .top .full { min-width: 44px; margin: 0; padding: 0; }
+  .host > .top .badge { flex: none; font-size: var(--t4); }
+  .fullWord { display: none; }
+
+  .lobby, .lobby.choosing, .lobby.spinning { display: flex; flex-direction: column; align-items: stretch; gap: 8px; height: 100%; }
+  .lobby > section { min-width: 0; }
+  .lobby > section:last-child { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; }
+  /* how to get in: the letters and the address beside the QR code */
+  .joinInfo { position: relative; padding-inline-end: 106px; min-height: 96px; }
+  .joinInfo .lead { margin: 0; font-size: var(--t2); line-height: 1.3; }
+  .joinInfo .address { margin: 0; font-size: min(var(--t3), calc(170cqi / var(--len))); line-height: 1.5; }
+  .joinInfo .codes { gap: 0; margin: 4px 0 0; }
+  .joinInfo .codeSide { display: flex; align-items: center; gap: 8px; }
+  .joinInfo .codes .code { flex: none; font-size: 2.2rem; border-radius: 12px; }
+  .joinInfo .codeSide button { min-height: 44px; padding: 2px 10px; font-size: var(--t1); line-height: 1.3; }
+  .joinInfo .qr { position: absolute; top: 0; inset-inline-end: 0; width: 96px; border-radius: 10px; }
+  .lobby .leadLine { margin: 4px 0 0; font-size: var(--t2); }
+  .lobby .leadLine.known { display: none; } /* the crown beside the name says it */
+  .lobby section > h3 { margin: 4px 0 0; font-size: var(--t3); line-height: 1.4; }
+  .lobby .chips, .lobby .joinInfo + h3 ~ .chips { gap: 4px; max-height: none; margin: 2px 0 0; overflow: visible; }
+  .lobby .chip, .lobby .joinInfo + h3 ~ .chips .chip { min-height: 32px; padding: 0 10px; border-width: 2px; font-size: var(--t2); }
+  .lobby .chips .note { display: none; } /* nobody yet: the title says 0 */
+  .lobby .chips.crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lobby .chips.crowd .chip { display: block; min-height: 26px; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; font-size: var(--t1); line-height: 1.7; }
+  .lobby .board { gap: 3px; margin: 2px 0 0; font-size: var(--t2); }
+  .lobby .board > div { padding-block: 0; line-height: 1.5; }
+  .lobby .board.many { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: var(--t1); }
+  .lobby .board.many > div { gap: 3px; padding-inline: 5px; }
+
+  /* the menu */
+  .chooseTop h2 { font-size: var(--t4); }
+  .chooseTop button { min-height: 44px; padding: 2px 16px; }
+  .choosing .peek { display: none; } /* the card itself lights up */
+  .choosing .chooseTop h2[hidden] { display: block; }
+  .lobby.choosing .games { flex: 1; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 5px; min-height: 0; margin: 0; }
+  .lobby.choosing .gameCard { display: flex; flex-direction: column; justify-content: center; gap: 0; min-height: 0; padding: 3px 2px; overflow: hidden; border-width: 2px; border-radius: 12px; text-align: center; }
+  .lobby.choosing .gameCard .art { flex: 0 1 3.4rem; width: 100%; min-height: 0; object-fit: contain; }
+  .lobby.choosing .gameCard .cardTitle { flex: none; font-size: var(--t2); line-height: 1.25; }
+  .lobby.choosing .gameCard .cardText { display: none; }
+  .lobby.choosing .gameCard .note { flex: none; font-size: var(--t1); line-height: 1.3; }
+  .choosing .elsewhere, .host .choosing .peek ~ .elsewhere { margin: 0; font-size: var(--t1); text-align: center; }
+  .choosing .elsewhere a { display: inline-block; padding-block: 6px; }
+
+  /* a game is chosen */
+  .ready .auto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; margin-top: 4px; }
+  .ready .auto h3 { font-size: var(--t3); }
+  .ready .auto .numbers :is(button, input) { min-height: 44px; }
+  .ready .auto .note { flex-basis: 100%; margin: 0; }
+  .ready .auto .note button { min-height: 40px; padding: 2px 14px; }
+  .ready .panel { flex: 0 1 auto; min-height: 0; padding: 10px 12px; overflow: hidden; border-radius: 16px; }
+  .ready .setupTop :is(.art, h3) { display: none; } /* the name stands at the top */
+  .ready .setupTop .steps { gap: 4px; font-size: var(--t2); }
+  .ready .setupTop .steps li { line-height: 1.35; }
+  .ready .setupTop p.noRoom { margin-top: 6px; }
+  .ready:not(.settingUp) .panel > :not(.setupTop) { display: none; }
+  .ready .actions { flex-wrap: wrap; gap: 6px; margin: 0; }
+  .ready .actions button { flex: 1 1 0; min-height: 50px; padding: 2px 4px; font-size: var(--t2); }
+  .ready .actions .go { font-size: var(--t4); }
+  .ready .actions .note { flex-basis: 100%; margin: 0; line-height: 1.3; text-align: center; }
+  .setupMore { display: revert; }
+  .led .host .setupMore { display: none; } /* the settings are on the leader's phone */
+  .ready:has(.chips.crowd) .setupTop .steps { display: none; } /* a full room: the steps are on every phone */
+  .settingUp > section:first-child, .settingUp .setupTop, .settingUp .actions > :not(.setupMore) { display: none; }
+  .settingUp .panel { overflow: auto; font-size: var(--t2); }
+  .settingUp .panel > :first-child, .settingUp .panel :is(fieldset, .field) { margin-top: 8px; }
+  .settingUp .panel > .setupTop + * { margin-top: 0; }
+  .settingUp .panel :is(select, input:not([type=checkbox])) { min-height: 44px; padding-block: 2px; }
+
+  /* the wheel */
+  .spinning > section:first-child { display: none; }
+  .spinning h2 { font-size: var(--t5); }
+  .spinning .wheelRow { flex: 1; flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: 8px; min-height: 0; margin: 0; }
+  .spinning .wheel { flex: 0 1 auto; width: min(100%, 46dvh); min-height: 0; }
+  .spinning .wheel.landed { display: none; }
+  .spinning .wheelSide { flex: none; text-align: center; }
+  .spinning .wheelLine { margin: 0; font-size: var(--t6); }
+  .spinning .tried h3 { font-size: var(--t2); }
+  .spinning .triedGames { grid-template-columns: repeat(7, 2.2rem); justify-content: center; gap: 5px; }
+  .spinning .actions { gap: 6px; justify-content: center; margin: 0; }
+  .spinning .actions button { flex: 1 1 40%; min-height: 46px; padding: 2px 6px; font-size: var(--t2); }
+
+  /* continue or start new, and the winners */
+  .offered .panel { flex: 0 1 auto; align-self: stretch; justify-content: center; padding: 12px; }
+  .offered .panel :is(.lead, .note) { margin: 0; font-size: var(--t3); }
+  .offerButtons { width: 100%; margin: 6px auto; gap: 8px; }
+  .finale h1 { font-size: var(--t7); }
+  .finale .podium { gap: 6px; margin: 8px auto; }
+  .finale .podium > div { flex: 1 1 0; min-width: 0; padding: 6px 4px; font-size: var(--t3); }
+  .finale .podium .p1 { height: 11rem; } .finale .podium .p2 { height: 9rem; } .finale .podium .p3 { height: 7.5rem; }
+  .finale .chip { min-height: 30px; padding: 0 10px; border-width: 2px; font-size: var(--t2); }
+  .finale .chips { gap: 4px; margin: 6px 0; }
+  .afterBar { inset-block-start: 8px; gap: 6px; padding: 4px 12px; font-size: var(--t3); }
+  .host:has(.afterBar:not([hidden])) > .top { visibility: hidden; }
+}
+@media (max-width: 599px) and (max-height: 699px) and (orientation: portrait) { .lobby.choosing .gameCard .note { display: none; } } /* room for the pictures */
+@media (max-width: 599px) and (min-height: 700px) and (orientation: portrait) { .ready .setupTop .steps { gap: 8px; font-size: var(--t3); } }

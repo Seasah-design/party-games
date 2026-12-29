@@ -118,7 +118,7 @@ function judge(ok) {
     return;
   }
   st.out[id] = true;
-  sounds.pass();
+  sounds.miss();
   if (free().length) enter("wait", AGAIN); else nextClip();
 }
 
