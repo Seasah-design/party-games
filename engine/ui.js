@@ -64,6 +64,16 @@ export function ask(text) {
   });
 }
 
+/** A question with more than one way on: [[text, what to do], ...], the usual one first. It stays on this screen, also while a phone leads. */
+export function choices(text, options) {
+  const box = el("dialog.choices", { "data-tv": true, onclose: () => box.remove() },
+    el("p", text),
+    options.map(([label, run], i) => el(i ? "button.wide" : "button.go.wide", { onclick: () => { box.close(); run(); } }, label)),
+    el("button.wide", { onclick: () => box.close() }, S.common.cancel));
+  document.body.append(box);
+  if (box.showModal) box.showModal(); else box.setAttribute("open", "");
+}
+
 /**
  * Counts down in seconds: show(left) every second, then done().
  * It starts over while a dialog is open, so that nobody is interrupted.

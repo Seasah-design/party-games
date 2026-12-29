@@ -13,13 +13,14 @@ import { roomLink, shareButton } from "./share.js";
 import * as remote from "./remote.js";
 import { boardView, createWheel, finaleView, triedView } from "./wheel.js";
 import { art, cardFace, cardLook, findGame, nightButton, playersMark, setTheme, stepsList } from "./theme.js";
-import { ask, claim, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
+import { ask, choices, claim, cleanName, countdown, el, framed, keepAwake, keepCopy, session, store, testNet } from "./ui.js";
 
 const MAX_PLAYERS = 20;
 const AUTO_SECONDS = 5; // between the last player joining and the start
 const MAX_RECORDS = 60; // including people who left in the middle of a round
 const SAVED = "party-host";   // in this tab for when the page is refreshed, and in this browser for when it was closed
 const LEAD_WAIT = 20000;      // a leader who is offline (noticed after some 10 seconds) has this long to come back
+const EMPTY_WAIT = 10 * 60;   // seconds with every phone offline (locked, or closed) before the game ends
 const EVENING = "party-evening"; // the points of the evening, also for when the computer was closed in between
 // Between two games, in seconds: the result, someone's turn to spin, the rules of the next game.
 const RESULT = 10, SPIN = 15, RULES = 15;
@@ -43,6 +44,7 @@ export async function runHost(app) {
   let counting = null;    // the countdown to that start
   let leader = null;      // the player whose phone controls this screen: the first to join
   let leadTimer = 0;
+  let emptyTimer = 0;     // runs while nobody is online, see checkEmpty()
   let lastLead = "";      // JSON of the controls we sent to the leader
   let leadSoon = 0;
   let looking = null;     // the game the leader is looking at in the menu
@@ -70,14 +72,15 @@ export async function runHost(app) {
   const brokerLine = el("p.err", { role: "status" });
   const body = el("main", el("p.stage", S.host.creating));
   app.replaceChildren(
-    el("header.top", title, faces && faces.node, badge, nightButton(night.set, true), !testNet && fullButton(S.common.full, true), el("button.exit", { onclick: exit }, S.common.exit)),
+    el("header.top", title, faces && faces.node, badge, nightButton(night.set, true), !testNet && fullButton(S.common.full, true), el("button.exit", { "data-tv": true, onclick: exit }, S.common.exit)),
     body, errorLine, brokerLine,
   );
   const showError = (text) => { errorLine.textContent = text || ""; };
 
-  async function exit() {
-    if (present().length && !(await ask(S.host.confirmExit))) return;
-    closeRoom();
+  function exit() {
+    if (round) choices(S.host.exitTitle, [[S.host.stopGame, backToMenu], [S.lead.close, closeRoom]]);
+    else if (present().length) choices(S.host.confirmExit, [[S.lead.close, closeRoom]]);
+    else closeRoom();
   }
   function closeRoom() {
     leaving = true;
@@ -167,6 +170,7 @@ export async function runHost(app) {
     if (isOnline) room.send(id, { t: "night", on: night.on() });
     if (isOnline) lastView.delete(id); // a new connection needs its view again
     checkLeader(id);
+    checkEmpty();
     if (!isOnline && wheel && wheel.phase === "spin" && wheel.who === id) passOn();
     if (isOnline && round && !round.has(id) && game.onJoin) { // some games let people in halfway
       game.onJoin({ id, name: p.name });
@@ -186,8 +190,23 @@ export async function runHost(app) {
     room.drop(id, msg);
     checkLeader();
     if (wheel && wheel.who === id) { if (wheel.phase === "spin") passOn(); else wheel.who = null; }
+    checkEmpty();
     refresh();
   }
+
+  /**
+   * When everyone has left, the big screen goes back to the games. A phone that is only offline may come back, so
+   * then it waits. It counts the seconds that this page is awake: phones need a moment after a laptop was closed.
+   */
+  function checkEmpty() {
+    const people = present().filter((p) => !p.bot);
+    if (!people.length) { stopEmpty(); backToMenu(); return; }
+    if (person()) { stopEmpty(); return; }
+    if (emptyTimer) return;
+    let left = EMPTY_WAIT;
+    emptyTimer = setInterval(() => { if (--left <= 0) { stopEmpty(); backToMenu(); } }, 1000);
+  }
+  function stopEmpty() { clearInterval(emptyTimer); emptyTimer = 0; }
 
   function onMessage(id, msg) {
     if (msg.t === "leave") { remove(id); return; }
@@ -260,6 +279,7 @@ export async function runHost(app) {
     if (msg.a === "kick" && other && other.id !== leader) remove(other.id, { t: "kick" });
     if (msg.a === "pass" && other && other.online && !other.left && !other.bot) { setLeader(other); refresh(); }
     if (msg.a === "night") night.set(!!msg.on);
+    if (msg.a === "stop" && round) backToMenu();
     if (msg.a === "close") closeRoom();
   }
 
@@ -272,7 +292,7 @@ export async function runHost(app) {
     live: (id, m) => { if (round && round.has(id) && !players.get(id).bot) room.send(id, { t: "live", m }); }, // to one phone at once, without a new view
     refresh,
     start,
-    toLobby: () => { countStopped(); toLobby(); },
+    toLobby: () => { endRound(); toLobby(); },
     error: showError,
     joinInfo,
   };
@@ -309,6 +329,24 @@ export async function runHost(app) {
     drawLobby();
     refresh();
     scrollTo(0, 0);
+  }
+
+  /** The game on the screen is over, finished or not. */
+  function endRound() {
+    countStopped();
+    if (round && game.stop) game.stop();
+    round = null;
+  }
+
+  /** From anywhere back to choosing a game, with the same room, players and points. */
+  function backToMenu() {
+    if (!room || leaving || offer || inMenu()) return;
+    endRound();
+    for (const box of document.querySelectorAll("dialog[open]")) box.close(); // they belong to what was on the screen
+    stopAfter();
+    forgetLeavers();
+    badge.hidden = true;
+    choose(null);
   }
 
   // What one phone may see right now. Nothing else is ever sent to it.
