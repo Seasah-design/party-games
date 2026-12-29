@@ -15,6 +15,8 @@
 //   marks: for a duet, [cards that were neutral for player 0, the same for player 1],
 //   turn: 0 or 1 (red or blue; in a duet: who gives the clue), turns (left in a duet),
 //   clue: {word, number}, guesses (in this turn), left (guesses left, null: no limit),
+//   last: what just happened, for telling everyone why: {why, side, word, colour, number, guesses, at, ended, board},
+//     why: "right", or why the turn ended: "neutral", "wrong" (the other team's), "used" (no guesses left), "stop", "black",
 //   winner: 0 (red, or the players) or 1 (blue, the board, or lost), why, shown (the key is open),
 //   log: [what happened], past: [earlier states, for undo] }
 import { shuffle } from "../../engine/ui.js";
@@ -46,7 +48,7 @@ export function newGame(mode, seats, teams = {}) {
     keys: shuffle(mode === "duet" ? DUET_KEY
       : [...repeat(TEAMS[turn], 9), ...repeat(TEAMS[1 - turn], 8), ...repeat("neutral", 7), "black"]),
     revealed: repeat(null, SIZE), marks: [[], []],
-    turn, turns: DUET_TURNS, clue: null, guesses: 0, left: null,
+    turn, turns: DUET_TURNS, clue: null, guesses: 0, left: null, last: null,
     winner: null, why: null, shown: false, log: [], past: [],
   };
 }
@@ -61,7 +63,7 @@ export const keyFor = (st, side) => st.keys.map((k) => (st.mode === "duet" ? k[s
 
 // ---------- every action can be undone ----------
 
-const KEPT = ["phase", "revealed", "marks", "turn", "turns", "clue", "guesses", "left", "winner", "why", "log"];
+const KEPT = ["phase", "revealed", "marks", "turn", "turns", "clue", "guesses", "left", "last", "winner", "why", "log"];
 function remember(st, entry) {
   st.past.push(JSON.stringify(Object.fromEntries(KEPT.map((k) => [k, st[k]]))));
   if (st.past.length > MAX_UNDO) st.past.shift();
@@ -95,6 +97,7 @@ export function giveClue(st, side, text, number) {
   if (error) return false;
   remember(st, { t: "clue", side, word, number });
   st.clue = { word, number };
+  st.last = null;
   st.phase = "guessing";
   st.guesses = 0;
   st.left = st.mode === "duet" || number === ALL || number === 0 ? null : number + 1;
@@ -109,6 +112,8 @@ export function guess(st, i) {
   const colour = st.mode === "duet" ? st.keys[i][st.turn] : st.keys[i];
   remember(st, { t: "guess", side: st.turn, word: st.words[i], colour });
   st.guesses++;
+  const own = colour === (st.mode === "duet" ? "green" : TEAMS[st.turn]);
+  tell(st, own ? "right" : colour === "neutral" || colour === "black" ? colour : "wrong", { word: st.words[i], colour });
   if (st.mode === "duet") {
     if (colour === "neutral") { st.marks[st.turn].push(i); endTurn(st); return true; }
     st.revealed[i] = colour;
@@ -120,7 +125,8 @@ export function guess(st, i) {
   if (colour === "black") over(st, 1 - st.turn, "black");
   else if (!remaining(st, 0)) over(st, 0, "words");
   else if (!remaining(st, 1)) over(st, 1, "words");
-  else if (colour !== TEAMS[st.turn] || (st.left !== null && --st.left === 0)) endTurn(st);
+  else if (!own) endTurn(st);
+  else if (st.left !== null && --st.left === 0) { st.last.why = "used"; endTurn(st); }
   return true;
 }
 
@@ -128,6 +134,7 @@ export const canStop = (st) => st.phase === "guessing" && st.guesses > 0;
 export function stop(st) {
   if (!canStop(st)) return false;
   remember(st, { t: "stop", side: st.turn });
+  tell(st, "stop");
   endTurn(st);
   return true;
 }
@@ -153,7 +160,12 @@ export function tally(st, ids) {
 
 export const play = (st, choice) => (choice === STOP ? stop(st) : guess(st, choice));
 
+function tell(st, why, more) {
+  st.last = { why, side: st.turn, number: st.clue.number, guesses: st.guesses, at: Date.now(), ended: false, ...more };
+}
+
 function endTurn(st) {
+  st.last.ended = true;
   Object.assign(st, { phase: "clue", clue: null, guesses: 0, left: null });
   if (st.mode === "normal") st.turn = 1 - st.turn;
   else if (st.mode === "solo") {
@@ -161,6 +173,7 @@ function endTurn(st) {
     const i = blue[Math.floor(Math.random() * blue.length)];
     st.revealed[i] = "blue";
     st.log.push({ t: "board", word: st.words[i] });
+    st.last.board = st.words[i];
     if (blue.length === 1) over(st, 1, "words");
   } else {
     if (--st.turns === 0) { over(st, 1, "turns"); return; }

@@ -5,7 +5,7 @@
 import strings from "../../strings.js";
 import { ask, countdown, el, nameTag } from "../../engine/ui.js";
 import { ownWords, parseWords, saveOwnWords, SIZE } from "./deck.js";
-import { cards, clueText, numberText, outcome, outcomeColour, popup, scoreBar, showHelp, voteText, WAIT } from "./parts.js";
+import { cards, clueText, numberText, outcome, newsBox, newsLine, outcomeColour, overText, popup, scoreBar, showHelp, turnBar, voteText, WAIT, WAIT_AWAY } from "./parts.js";
 import * as rules from "./rules.js";
 
 const S = strings.cipher;
@@ -26,8 +26,9 @@ const sideOf = (st, id) => st.seats.findIndex((_, i) => { const p = holder(st, i
 /** The players of a team without its leader: they vote. */
 const members = (st, side) => api.players().filter((p) => !p.left && st.teams[p.id] === side && sideOf(st, p.id) < 0);
 /** Whose votes count now. A phone that lost its connection doesn't hold up the others. */
-const voters = (st) => (st.phase !== "guessing" ? []
-  : st.mode === "duet" ? [holder(st, 1 - st.turn)] : members(st, st.turn)).filter((p) => p && p.online);
+const team = (st) => (st.phase !== "guessing" ? []
+  : st.mode === "duet" ? [holder(st, 1 - st.turn)] : members(st, st.turn)).filter(Boolean);
+const voters = (st) => team(st).filter((p) => p.online);
 const ready = (st) => st.seats.every((_, i) => {
   const p = holder(st, i);
   return p && p.online && (st.mode === "duet" || members(st, i).some((m) => m.online));
@@ -38,16 +39,18 @@ const seatColour = (st, side) => (st.mode === "duet" ? "green" : rules.TEAMS[sid
 
 /** What everyone may know. */
 function open(st) {
-  const { id, n, mode, phase, turn, clue, left } = st;
+  const { id, n, mode, phase, turn, clue, left, guesses, last } = st;
+  const giver = holder(st, turn);
   const counts = mode === "duet" ? [rules.greensLeft(st), st.turns] : [rules.remaining(st, 0), rules.remaining(st, 1)];
-  const view = { id, n, mode, phase, turn, clue, left, counts };
+  const view = { id, n, mode, phase, turn, clue, left, guesses, last, counts, giver: giver && giver.name };
+  if (mode === "duet") view.sides = st.seats.map((_, i) => { const p = holder(st, i); return p ? p.name : S.duetSeats[i]; });
   if (phase === "over") return { ...view, winner: st.winner, why: st.why, shown: st.shown };
   if (phase !== "guessing") return view;
   const votes = voters(st).map((p) => ({ name: p.name, choice: p.id in st.votes ? st.votes[p.id] : null }));
-  return { ...view, votes, agreed: st.agreed };
+  return { ...view, votes, agreed: st.agreed, away: team(st).filter((p) => !p.online).map((p) => p.name) };
 }
 const board = (st) => st.words.map((word, i) => ({
-  word, shown: st.revealed[i], marks: st.mode === "duet" && !st.revealed[i] ? [0, 1].filter((s) => st.marks[s].includes(i)) : [],
+  word, shown: st.revealed[i], just: !!st.last && st.last.word === word, marks: st.mode === "duet" && !st.revealed[i] ? [0, 1].filter((s) => st.marks[s].includes(i)) : [],
 }));
 /** After the game. In a duet a card is green if it was green for either player. */
 const finalKey = (st) => st.keys.map((k) => (st.mode !== "duet" ? k : ["green", "black", "neutral"].find((c) => k.includes(c))));
@@ -57,7 +60,9 @@ function settle(st) {
   clearTimeout(timer);
   const { choice, all } = rules.tally(st, voters(st).map((p) => p.id));
   if (!all) { st.agreed = null; return; }
-  if (!st.agreed || st.agreed.choice !== choice) st.agreed = { choice, at: Date.now() + WAIT };
+  // A phone that just lost its connection gets a little time to come back and disagree.
+  const wait = team(st).some((p) => !p.online) ? WAIT_AWAY : WAIT;
+  if (!st.agreed || st.agreed.choice !== choice || st.agreed.wait !== wait) st.agreed = { choice, wait, at: Date.now() + wait };
   timer = setTimeout(() => {
     if (game.state === st && st.agreed && api.root.isConnected && rules.play(st, st.agreed.choice)) api.refresh();
   }, st.agreed.at - Date.now());
@@ -157,7 +162,7 @@ const game = {
     else if (side >= 0) view.key = rules.keyFor(st, side);
     if (st.phase === "guessing" && voters(st).some((p) => p.id === playerId)) {
       const mine = playerId in st.votes ? st.votes[playerId] : null;
-      view.vote = { mine, canStop: rules.canStop(st), open: st.words.map((_, i) => rules.canGuess(st, i)),
+      view.vote = { mine, name: api.players().find((p) => p.id === playerId).name, canStop: rules.canStop(st), open: st.words.map((_, i) => rules.canGuess(st, i)),
         most: mine !== null && rules.tally(st, voters(st).map((p) => p.id)).choice === mine };
     }
     if (side < 0 && st.phase !== "over") {
@@ -246,18 +251,18 @@ function playScreen(st) {
   const list = board(st).map((c, i) => (final ? { ...c, key: final[i] }
     : { ...c, votes: (view.votes || []).filter((v) => v.choice === i).map((v) => v.name) }));
   return el("div.cipherPlay",
-    scoreBar(view, el("button.helpButton", { "aria-label": S.help, title: S.help, onclick: () => showMenu(st) }, "؟")),
-    el("div.clueLine", { role: "status" }, clueLine(st, view)),
-    el("div.boardBox", cards(list), st.phase === "over" && !final && overBox(st, view)),
+    scoreBar(view, null, el("button.helpButton", { "aria-label": S.help, title: S.help, onclick: () => showMenu(st) }, "؟")),
+    el("div.clueLine", clueLine(st, view)),
+    el("div.boardBox", cards(list), newsBox(view, Date.now()), st.phase === "over" && !final && overBox(st, view)),
     el("div.foot", foot(st, view)));
 }
 
 function clueLine(st, view) {
-  if (st.phase === "over") return el("p.clue", outcome(view));
-  if (st.phase === "guessing") return clueText(view);
+  if (st.phase === "over") return turnBar(view, null);
+  if (st.phase === "guessing") return turnBar(view, null, clueText(view));
   const p = holder(st, st.turn);
   if (!p) return el("p.clue.wait", S.needLeader(seatName(st, st.turn)));
-  if (p.online) return el("p.clue.wait", S.waitClue, " ", nameTag(p.name));
+  if (p.online) return turnBar(view, null);
   return el("p.clue.wait", S.offline, " ", nameTag(p.name),
     el("button", { onclick: () => { st.seats[st.turn] = null; api.refresh(); } }, S.freeSeat));
 }
@@ -268,13 +273,16 @@ function foot(st, view) {
   return [
     el("button", { disabled: !rules.canUndo(st), onclick: () => { if (rules.undo(st)) api.refresh(); } }, S.undo),
     el("div.voting.grow", { role: "status" },
-      view.votes && voteText({ ...view, words: st.words }, Date.now()),
+      view.votes ? [
+        view.votes.some((v) => v.choice !== null) ? null : newsLine(view),
+        voteText({ ...view, words: st.words }, Date.now()),
+      ] : st.phase === "clue" && newsLine(view),
       stops.length > 0 && !view.agreed && el("p.voteText", S.stop, ": ", stops.map((v, i) => [i > 0 && "، ", el("bdi", v.name)]))),
   ];
 }
 
 const overBox = (st, view) => el("div.overBox", el(`div.panel.${outcomeColour(view)}`,
-  el("h2", outcome(view)),
+  el("h2", outcome(view)), overText(view) && el("p.lead", overText(view)),
   el("button.go", { onclick: api.start }, S.newGame),
   el("button", { onclick: () => { st.shown = true; api.refresh(); } }, S.showKey)));
 

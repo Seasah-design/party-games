@@ -1,7 +1,7 @@
 // Pieces that both the big screen and the phones draw.
 import strings from "../../strings.js";
 import { el } from "../../engine/ui.js";
-import { ALL, STOP } from "./rules.js";
+import { ALL, STOP, TEAMS } from "./rules.js";
 
 const S = strings.cipher;
 
@@ -9,7 +9,7 @@ export const numberText = (n) => (n === ALL ? "∞" : String(n));
 
 /**
  * The 25 cards: [{word, shown: open colour, key: secret colour (leaders), marks: [0, 1], open: can be tapped,
- * votes: [short texts]}].
+ * votes: [short texts], just: the card that was opened last}].
  * With `tap` they are buttons.
  */
 export function cards(list, tap, selected) {
@@ -25,42 +25,107 @@ export function cards(list, tap, selected) {
       c.votes && c.votes.length > 0 && el("small.votes", c.votes.map((v) => el("bdi", v))));
     if (c.shown) node.classList.add("shown", c.shown);
     else if (c.key) node.classList.add("key", c.key);
+    if (c.just) node.classList.add("just");
     if (c.marks && c.marks.length === 2) node.classList.add("dead");
     return node;
   }));
 }
 
-/** Red words left, whose turn, blue words left. In a duet: green words, the clue giver, turns. */
-export function scoreBar(v, ...more) {
-  const duet = v.mode === "duet", solo = v.mode === "solo", ended = v.phase === "over";
-  const count = (colour, n, label, small) => el(`span.count.${colour}`, { title: label, role: "img", "aria-label": `${label}: ${n}` }, String(n), small && el("small", small));
-  const turn = ended ? S.ended : duet ? S.clueFrom(S.sides[v.turn]) : solo ? S.yourTurn : S.turnOf[v.turn];
+/** The words each side still has to find. In a duet: green words and turns. `mine`: this phone's team. */
+export function scoreBar(v, mine, ...more) {
+  const duet = v.mode === "duet", solo = v.mode === "solo";
+  const count = (colour, n, label) => el(`span.count.${colour}`, el("small", label), " ", String(n));
+  const label = (side) => (solo ? S.soloLeft[side] : mine === side ? S.yourLeft : S.wordsLeft[side]);
   return el("div.scoreBar",
-    duet ? count("green", v.counts[0], S.greens, S.greens) : count("red", v.counts[0], S.colours.red, solo && S.you),
-    el(`span.turn.${ended ? "none" : duet ? "green" : v.turn ? "blue" : "red"}`, turn),
-    duet ? count("grey", v.counts[1], S.turns, S.turns) : count("blue", v.counts[1], S.colours.blue, solo && S.theBoard),
+    duet ? count("green", v.counts[0], S.greens) : count("red", v.counts[0], label(0)),
+    duet ? count("grey", v.counts[1], S.turns) : count("blue", v.counts[1], label(1)),
     more);
 }
 
-/** The clue, large. */
-export const clueText = (v) => el("p.clue",
-  el("b", el("bdi", v.clue.word)), " ", el("b.clueNumber", numberText(v.clue.number)),
-  el("small", v.left == null ? S.noLimit : S.guessesLeft(v.left)));
+const bannerColour = (v) => (v.mode === "duet" ? "green" : TEAMS[v.turn]);
 
 /**
- * How the vote is going. votes: [{name, choice}] of everyone who can vote now, agreed: {choice, at}.
+ * One coloured bar that says whose turn it is and what has to happen now. `me` is this phone's player:
+ * {side, team, votes: may vote now, voted}, or null on the big screen. `more` stands beside it.
+ */
+export function turnBar(v, me, ...more) {
+  if (v.phase === "over") return el("div.turnBar.none", el("b", outcome(v)));
+  const duet = v.mode === "duet", clue = v.phase === "clue";
+  const mine = !!me && (duet ? me.side !== null : (me.side !== null ? me.side : me.team) === v.turn);
+  let title = duet ? S.duetTurn(v.giver) : v.mode === "solo" ? S.yourTurn : S.turnOf[v.turn];
+  let text = clue ? (v.giver ? S.waitClueFrom(v.giver) : S.waitAnyClue) : S.guessNow;
+  if (me && me.side === v.turn) { title = clue ? S.nowYou : duet ? S.mateGuesses : S.teamGuesses; text = !clue ? S.dontHelp : duet ? S.writeClueDuet : S.writeClue; }
+  else if (me && me.votes) { title = me.voted ? S.youVoted : S.nowYou; text = me.voted ? S.canChange : S.tapWord; }
+  else if (mine && v.mode === "normal") title = S.yourTeam;
+  else if (me && !clue) text = me.side === null && me.team === null ? S.theyGuess : S.waitYourTurn;
+  const yours = me && (me.votes ? !me.voted : clue && me.side === v.turn);
+  return el(`div.turnBar.${bannerColour(v)}${yours ? ".yours" : ""}`, { role: "status" }, el("b", title), el("span", text), more);
+}
+
+/** The clue, large, and the guesses: one dot for each word of the clue, and one more. */
+export const clueText = (v) => el("p.clue",
+  el("b", el("bdi", v.clue.word)), " ", el("b.clueNumber", numberText(v.clue.number)),
+  v.left != null && el("span.dots", { "aria-hidden": "true" },
+    Array.from({ length: v.clue.number }, (_, i) => el(i < v.guesses ? "i.done" : "i", i < v.guesses ? "✓" : "")), el("i.extra", "+1")),
+  el("small", v.left == null ? S.noLimit : v.left === 1 ? S.lastGuess : S.guessesLeft(v.left)));
+
+// ---------- why a turn ended ----------
+
+/** What the last card or the last stop did, in one or two sentences. */
+export function newsText(v) {
+  const { last, mode } = v, { why, side, word } = last;
+  if (why === "right") return `${S.news.right(word)} ${last.guesses === last.number ? S.news.oneMore : S.news.goOn}`;
+  const team = S.short[side], other = S.short[1 - side];
+  const text = why === "stop" ? S.news.stop
+    : why === "used" ? S.news.used(word, last.number)
+    : why === "neutral" ? (mode === "duet" ? S.news.neutralFor(word, v.sides[side]) : mode === "solo" ? S.news.neutralSolo(word) : S.news.neutral(word))
+    : why === "wrong" ? (mode === "solo" ? S.news.wrongSolo(word) : S.news.wrong(word, other))
+    : mode === "normal" ? S.news.black(word, team) : S.news.blackSolo(word);
+  return last.board ? `${text} ${S.news.board(last.board)}` : text;
+}
+const endedTitle = (v) => (v.mode === "normal" ? S.turnEnded[v.last.side] : v.mode === "solo" ? S.turnEndedSolo : S.turnEndedDuet);
+/** The same in one line, until the next clue. */
+export const newsLine = (v) => v.last && el("p.news", v.last.ended && v.phase !== "over" && el("b", endedTitle(v), ": "), newsText(v));
+
+/** Over the board for a few seconds, on every screen: whose turn ended, why, and who is next. */
+const NEWS = 7000;
+export function newsBox(v, now) {
+  const age = v.last && v.last.ended && v.phase === "clue" ? Math.max(0, now - v.last.at) : NEWS;
+  if (age >= NEWS) return null;
+  return el("div.newsBox", { style: `--news:${NEWS}ms;--gone:-${Math.round(age)}ms` },
+    el(`div.panel.${bannerColour(v)}`,
+      el("h2", endedTitle(v)), el("p", newsText(v)),
+      el(`p.next.${bannerColour(v)}`, v.mode === "normal" ? S.nextTeam[v.turn] : S.nextClue, " ", v.giver && S.waitClueFrom(v.giver))));
+}
+
+/** Why the game is over, when the title doesn't say it all. */
+export function overText(v) {
+  const { last, mode, why, winner } = v;
+  if (!last || (mode === "duet" && why !== "black")) return null;
+  if (why === "black") return newsText(v);
+  if (mode === "solo") return winner === 0 ? S.news.allSolo : S.news.boardAll;
+  return last.side === winner ? S.news.all(S.short[winner]) : S.news.gift(last.word, S.short[last.side], S.short[winner]);
+}
+
+/**
+ * How the vote is going. votes: [{name, choice}] of everyone who can vote now, agreed: {choice, at, wait},
+ * away: [names of voters whose phone lost its connection].
  * While the whole team agrees a bar runs out, and then the card opens.
  */
 export const WAIT = 3000;
+export const WAIT_AWAY = 10000; // somebody of the team may be back in a moment
+const names = (list) => list.map((name, i) => [i > 0 && "، ", el("bdi", name)]);
 export const choiceText = (v, choice) => (choice === STOP ? S.stop : el("bdi", v.words[choice]));
 export function voteText(v, now) {
-  if (!v.votes.length) return el("p.voteText", S.noVoters);
+  const away = v.away.length > 0 && el("small", S.away, " ", names(v.away));
+  if (!v.votes.length) return el("p.voteText", away || S.noVoters);
   if (v.agreed) {
-    const gone = Math.min(WAIT, Math.max(0, WAIT - (v.agreed.at - now)));
-    return el("p.voteText.agreed", { style: `--wait:${WAIT}ms;--gone:-${Math.round(gone)}ms` }, S.agreed, " ", el("b", choiceText(v, v.agreed.choice)));
+    const { wait, at } = v.agreed, gone = Math.min(wait, Math.max(0, wait - (at - now)));
+    return el("p.voteText.agreed", { style: `--wait:${wait}ms;--gone:-${Math.round(gone)}ms` }, S.agreed, " ", el("b", choiceText(v, v.agreed.choice)), " ", away);
   }
-  const voted = v.votes.filter((x) => x.choice !== null).length;
-  return el("p.voteText", S.voted(voted, v.votes.length), voted === v.votes.length && ` ${S.notAgreed}`);
+  const missing = v.votes.filter((x) => x.choice === null).map((x) => x.name);
+  const others = missing.filter((name) => !v.vote || v.vote.mine !== null || name !== v.vote.name); // the bar already tells this player
+  return el("p.voteText", others.length ? [S.waitFor, " ", names(others)] : !missing.length && S.notAgreed, " ", away);
 }
 
 export function outcome(v) {
