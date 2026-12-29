@@ -124,6 +124,10 @@ button.gameCard:hover { transform: translateY(-4px); }
 .gameCard .row { justify-content: center; margin-top: 8px; }
 .hero { text-align: center; padding: 8px 0 32px; }
 .hero h1 { font-size: clamp(52px, 11vw, 104px); line-height: 1.05; }
+/* The site's logo: over its name on the first page, beside it on the big screen (not during a game) and where phones join. */
+.hero h1::before, .host:has(.lobby.choosing) > .top h2::before, .phone:has(#code) > .top h2::before { content: ""; flex: none; width: 1.5em; aspect-ratio: 1; margin-block: -.2em; background: url(icon.svg) center / contain; }
+.hero h1::before { display: block; margin: 0 auto .1em; }
+.host:has(.lobby.choosing) > .top h2, .phone:has(#code) > .top h2 { display: flex; align-items: center; gap: .35em; }
 .hero .row { justify-content: center; margin-top: 1.2rem; }
 
 /* ---------- big screen: everything scales with the window ---------- */
@@ -170,7 +174,7 @@ button.gameCard:hover { transform: translateY(-4px); }
   .choosing .chips { gap: 6px; margin: .3rem 0 0; }
   .choosing .chip { min-height: 0; padding: .1rem .7rem; border-width: 2px; font-size: var(--t3); }
   .choosing .chips.crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-  .choosing .crowd .chip { display: block; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); line-height: 1.5; }
+  :is(.choosing, .spinning) .crowd .chip { display: block; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); line-height: 1.5; }
 }
 /* A game is chosen: how to join and who is here on one side, the game and its buttons on the other. Fits without scrolling too. */
 @media (min-width: 900px) {
@@ -303,8 +307,8 @@ html[data-theme="lobby"]:not(.guest):has(.phone) { --top: 24px; background-size:
 .chooseTop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .lobby.spinning { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); }
 .host:has(.spinning) { max-width: 82rem; }
-.wheelRow { display: flex; align-items: center; justify-content: center; gap: 1.6rem; margin-top: .6rem; }
-.wheel { flex: none; width: min(23rem, 90%); }
+.wheelRow { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
+.wheel { flex: none; width: min(22.6rem, 90%); }
 .wheel text { font-family: var(--display); }
 .wheel :is(path, circle):not(.wheelPin) { stroke: var(--ink); stroke-width: 4; }
 .wheel .wheelHub { fill: var(--accent); }
@@ -333,6 +337,10 @@ html[data-theme="lobby"]:not(.guest):has(.phone) { --top: 24px; background-size:
 .board .first i { color: #0a5638; }
 .board.many { gap: 4px; font-size: var(--t2); }
 .board.many > div { padding-block: 0; line-height: 1.25; }
+.host:has(.spinning):has(.chips > .chip:nth-child(7)) .qr { width: 5.8rem; } /* many names before the first game */
+.host:has(.spinning):has(.chips > .chip:nth-child(7)) .code { font-size: var(--t8); }
+.host:has(.spinning) .chips:has(> .chip:nth-child(7)) { gap: 6px; }
+.lobby.spinning .chips:has(> .chip:nth-child(7)) .chip { min-height: 0; padding-block: .1rem; }
 .host:has(.spinning):has(.board.many) .qr, .host:has(.choosing):has(.board.many) .qr { width: 5.8rem; }
 .host:has(.spinning):has(.board.many) .code, .host:has(.choosing):has(.board.many) .code { font-size: var(--t8); }
 .boardPlace { min-width: 1.1em; font-family: var(--display); font-weight: var(--display-weight); }

@@ -28,9 +28,18 @@
 .vote button { min-height: 56px; justify-content: flex-start; font-size: var(--t4); }
 .vote .on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .bar { display: grid; grid-template-columns: 8em 1fr 2em; gap: 12px; align-items: center; margin: .4rem 0; font-weight: 800; }
-.bar bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar bdi { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar i { display: block; height: 1.6rem; background: var(--mute); border-radius: 8px; }
 .bar.imp i { background: var(--accent); }
+/* From 6 players on: in two columns, so that the big screen and the phones never scroll. */
+.vote:has(button:nth-child(5)) { grid-template-columns: 1fr 1fr; gap: 8px; }
+.vote:has(button:nth-child(5)) button { min-width: 0; padding-inline: 10px; overflow-wrap: anywhere; text-align: start; line-height: 1.2; }
+@media (min-width: 900px) {
+  .bars:has(.bar:nth-child(6)) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; }
+  .bars:has(.bar:nth-child(6)) .bar { margin: .25rem 0; }
+  [data-theme="imposter"] .host:has(.bar:nth-child(6)) .verdict { font-size: 2.8rem; margin: 0 0 .2rem; }
+  [data-theme="imposter"] .host:has(.bar:nth-child(6)) .lead { margin: .2rem 0; }
+}
 
 /* ---------- the big screen on an upright phone ---------- */
 @media (max-width: 599px) and (orientation: portrait) {

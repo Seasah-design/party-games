@@ -2,6 +2,7 @@
 <resources>
     <color name="night">#43254F</color>
     <color name="icon_back">#FFD23F</color>
+    <color name="logo_back">#5B2F68</color>
     <style name="Theme.Sahra" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>
         <item name="android:colorAccent">@color/icon_back</item>
