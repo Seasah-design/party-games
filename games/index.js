@@ -22,7 +22,7 @@ const games = [
   {
     id: "imposter", // also the name of its theme
     ...S.imposter.card, // name, tagline, players, rules
-    wheel: { from: 3, to: 20, color: "#ffd23f", ink: "#2a1400", card: "#a87408" },
+    wheel: { from: 3, to: 20, color: "#c7a431", ink: "#2a1400", card: "#835a06" },
     art: "games/imposter/art.svg",
     host: () => import("./imposter/host.js"),
     player: () => import("./imposter/player.js"),
@@ -32,7 +32,7 @@ const games = [
   {
     id: "shutbox",
     ...S.shutbox.card,
-    wheel: { from: 2, to: 20, color: "#17805a" },
+    wheel: { from: 2, to: 20, color: "#126446" },
     art: "games/shutbox/art.svg",
     host: () => import("./shutbox/host.js"),
     player: () => import("./shutbox/player.js"),
@@ -42,7 +42,7 @@ const games = [
     id: "draw",
     far: true,
     ...S.draw.card,
-    wheel: { from: 2, to: 20, color: "#cf3672" },
+    wheel: { from: 2, to: 20, color: "#a12a59" },
     art: "games/draw/art.svg",
     host: () => import("./draw/host.js"),
     player: () => import("./draw/player.js"),
@@ -54,7 +54,7 @@ const games = [
   {
     id: "cipher",
     ...S.cipher.card,
-    wheel: { from: 4, to: 20, color: "#2f6f95" },
+    wheel: { from: 4, to: 20, color: "#255774" },
     art: "games/cipher/art.svg",
     host: () => import("./cipher/host.js"),
     player: () => import("./cipher/player.js"),
@@ -63,7 +63,7 @@ const games = [
   {
     id: "mic",
     ...S.mic.card,
-    wheel: { from: 2, to: 20, color: "#a03a86" },
+    wheel: { from: 2, to: 20, color: "#7d2d69" },
     art: "games/mic/art.svg",
     host: () => import("./mic/host.js"),
     player: () => import("./mic/player.js"),
@@ -72,7 +72,7 @@ const games = [
   {
     id: "letters",
     ...S.letters.card,
-    wheel: { from: 2, to: 20, color: "#b8452f", name: "اسم حيوان نبات" },
+    wheel: { from: 2, to: 20, color: "#903625", name: "اسم حيوان نبات" },
     art: "games/letters/art.svg",
     host: () => import("./letters/host.js"),
     player: () => import("./letters/player.js"),
@@ -82,7 +82,7 @@ const games = [
   {
     id: "fahem",
     ...S.fahem.card,
-    wheel: { from: 3, to: 8, color: "#7448c4" },
+    wheel: { from: 3, to: 8, color: "#5a3899" },
     art: "games/fahem/art.svg",
     host: () => import("./fahem/host.js"),
     player: () => import("./fahem/player.js"),
@@ -91,7 +91,7 @@ const games = [
   {
     id: "arena",
     ...S.arena.card,
-    wheel: { from: 2, to: 10, color: "#2b55c4" },
+    wheel: { from: 2, to: 10, color: "#224299" },
     art: "games/arena/art.svg",
     host: () => import("./arena/host.js"),
     player: () => import("./arena/player.js"),
@@ -101,7 +101,7 @@ const games = [
   {
     id: "wires",
     ...S.wires.card,
-    wheel: { from: 2, to: 5, color: "#c4620c" },
+    wheel: { from: 2, to: 5, color: "#994c09" },
     art: "games/wires/art.svg",
     host: () => import("./wires/host.js"),
     player: () => import("./wires/player.js"),
@@ -111,7 +111,7 @@ const games = [
   {
     id: "forehead",
     ...S.forehead.card,
-    wheel: { from: 2, to: 20, color: "#128a80", card: "#0f7168" },
+    wheel: { from: 2, to: 20, color: "#0e6c64", card: "#0c5851" },
     art: "games/forehead/art.svg",
     host: () => import("./forehead/host.js"),
     player: () => import("./forehead/player.js"),
@@ -122,7 +122,7 @@ const games = [
     id: "tayar",
     far: true,
     ...S.tayar.card,
-    wheel: { from: 4, to: 20, color: "#0d7f8f" },
+    wheel: { from: 4, to: 20, color: "#0a6370" },
     art: "games/tayar/art.svg",
     host: () => import("./tayar/host.js"),
     player: () => import("./tayar/player.js"),
@@ -133,7 +133,7 @@ const games = [
     id: "jiran",
     far: true,
     ...S.jiran.card,
-    wheel: { from: 2, to: 20, color: "#66751f", card: "#59661b" },
+    wheel: { from: 2, to: 20, color: "#505b18", card: "#455015" },
     art: "games/jiran/art.svg",
     host: () => import("./jiran/host.js"),
     player: () => import("./jiran/player.js"),

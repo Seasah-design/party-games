@@ -1,21 +1,21 @@
 /* عامل حالو فاهم - deep purple, a gold spotlight, and one colour per player. */
 [data-theme="fahem"] {
   color-scheme: dark;
-  --bg: #1b0f3a;
-  --ink: #fff7e8;
-  --card: #2f1d66;
-  --line: #6a52b0;
-  --mute: #c9b8f0;
-  --accent: #ffc53d;
+  --bg: #160c30;
+  --ink: #dbd4c8;
+  --card: #221549;
+  --line: #55428d;
+  --mute: #b5a6d8;
+  --accent: #dba934;
   --on-accent: #2a1400;
   --top: 0px;
   --pattern:
-    radial-gradient(circle at 70% 15%, #2a1758, transparent 65%) no-repeat,
-    linear-gradient(#22124a, #1b0f3a) no-repeat;
-  --gold: #ffc53d;
-  --pink: #ff4f8b;
-  --teal: #2ee6c5;
-  --red: #ff5b4f;
+    radial-gradient(circle at 70% 15%, #1c0f3a, transparent 65%) no-repeat,
+    linear-gradient(#1c0f3d, #160c30) no-repeat;
+  --gold: #dba934;
+  --pink: #e6477d;
+  --teal: #28c6a9;
+  --red: #e65247;
 }
 @keyframes fhPop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
 @keyframes fhWobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
@@ -35,13 +35,13 @@
 .fhClock.low { border-color: var(--red); color: var(--red); }
 .fhControls { display: flex; gap: 6px; }
 .fhControls button { width: 48px; min-height: 48px; padding: 0; }
-.fhControls button[data-sure] { border-color: var(--pink); background: var(--pink); color: #fff; }
+.fhControls button[data-sure] { border-color: var(--pink); background: var(--pink); color: #dbdbdb; }
 .fhStage { --u: min(1cqw, 1.78cqh); container-type: size; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; overflow: hidden; text-align: center; }
 .fhStage h2 { margin: 0; font-size: max(26px, calc(var(--u) * 4)); line-height: 1.2; }
 .fhStage h3 { margin: 0; color: var(--mute); font-size: max(18px, calc(var(--u) * 2.4)); line-height: 1.35; }
 .fhGold { color: var(--gold); }
 .fhBig { font-size: max(60px, calc(var(--u) * 9)); line-height: 1; animation: fhPop .5s; }
-.fhType { display: inline-flex; gap: .4em; align-items: center; padding: .15em .9em; border-radius: 2em; background: var(--pink); color: #fff; font-size: max(18px, calc(var(--u) * 2)); font-weight: 800; }
+.fhType { display: inline-flex; gap: .4em; align-items: center; padding: .15em .9em; border-radius: 2em; background: var(--pink); color: #dbdbdb; font-size: max(18px, calc(var(--u) * 2)); font-weight: 800; }
 .fhChips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 90%; }
 .fhChip { display: flex; align-items: center; gap: .4em; padding: .3em .9em; border: 3px solid transparent; border-radius: 2em; background: var(--card); font-size: max(17px, calc(var(--u) * 2)); font-weight: 800; }
 .fhChip i, .fhBar i { flex: none; width: .8em; height: .8em; border-radius: 50%; }
@@ -88,8 +88,8 @@
 .fhEmoji { font-size: var(--t9); line-height: 1.1; }
 .fhRole { padding: 16px; border-radius: 18px; background: var(--card); animation: fhPop .4s; }
 .fhRole .fhEmoji { animation: fhWobble 3s ease-in-out infinite; }
-.fhQ { padding: 12px; border-radius: 14px; background: #fff7e8; color: #1b0f3a; font-size: var(--t5); font-weight: 800; line-height: 1.4; }
-.fhQ.fake { background: var(--pink); color: #fff; }
+.fhQ { padding: 12px; border-radius: 14px; background: #cdc4b1; color: #1b0f3a; font-size: var(--t5); font-weight: 800; line-height: 1.4; }
+.fhQ.fake { background: var(--pink); color: #dbdbdb; }
 .fhQ small { display: block; margin-top: 4px; font-size: var(--t2); font-weight: 700; }
 .fhAnswer { display: grid; gap: 10px; }
 .fhNumbers { grid-template-columns: repeat(4, minmax(0, 1fr)); }

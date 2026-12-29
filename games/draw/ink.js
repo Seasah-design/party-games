@@ -8,6 +8,7 @@ import strings from "../../strings.js";
 import { el, store } from "../../engine/ui.js";
 
 const S = strings.draw;
+const PAPER = "#dcd9d0"; // not white: it fills half the screen, and people play at night
 export const PENS = ["#14123a", "#e0262b", "#1e6be0", "#14a44d", "#ff8c1a", "#8a4bff"];
 
 const LONG_SIDE = 1600; // pixels inside the canvas
@@ -40,7 +41,7 @@ export class Ink {
 
   redraw() {
     const g = this.canvas.getContext("2d");
-    g.fillStyle = "#fff";
+    g.fillStyle = PAPER;
     g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     for (const line of this.lines) this.stroke(line, 0);
   }
@@ -48,7 +49,7 @@ export class Ink {
   /** Draws a line from the given point on. */
   stroke({ c, p }, from) {
     const g = this.canvas.getContext("2d"), { width: w, height: h } = this.canvas;
-    g.strokeStyle = c === "e" ? "#fff" : c;
+    g.strokeStyle = c === "e" ? PAPER : c;
     g.lineWidth = c === "e" ? ERASER : PEN;
     g.lineCap = g.lineJoin = "round";
     g.beginPath();

@@ -29,7 +29,7 @@ const S = strings.arena;
 const VERSION = 10; // of the saved state
 const MAX = 10, PICKS = 3, QUESTIONS = 3, EXTRA = 3, CHOICES = 4;
 const SETTINGS = "arena-set", SEEN = "arena-seen";
-const COLORS = ["#ffb703", "#2ec4b6", "#ff5d8f", "#5aa9ff", "#a77dff", "#ff8c42", "#8ed34f", "#ff4d4d", "#4de1ff", "#f2e85c"];
+const COLORS = ["#e6a503", "#29b0a4", "#e65481", "#5198e6", "#9670e6", "#e67e3b", "#80be47", "#e64545", "#42c2db", "#d0c84f"];
 const PACES = { calm: 25, slow: 45, quick: 15 }; // seconds for a question
 const SPEED = { each: 30000, extra: 10000, extras: 3, look: 1500 }; // ms: time of each player, extra time after a tie, how often, and how long a missed answer is shown
 const LEVELS = { mix: [2, 2, 3, 3], easy: [1, 1, 2, 2], hard: [2, 3, 3, 3] }; // of the 1st, 2nd, 3rd and deciding question

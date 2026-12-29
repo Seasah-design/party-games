@@ -1,18 +1,18 @@
 /* من أول ثانية - a record shop in the evening: deep teal, black vinyl, coral and yellow. */
 [data-theme="songs"] {
   color-scheme: dark;
-  --bg: #0b3a42;
-  --ink: #fff6e3;
-  --card: #125059;
-  --line: #5fa3a8;
-  --mute: #bfdedd;
-  --accent: #ffd23f;
+  --bg: #07262c;
+  --ink: #dbd4c3;
+  --card: #0d3a40;
+  --line: #4c8286;
+  --mute: #a4bfbe;
+  --accent: #dbb536;
   --on-accent: #231a00;
-  --coral: #ff6f59;
+  --coral: #e66450;
   --top: 0px;
   --pattern:
-    repeating-radial-gradient(circle at 100% 0, #ffffff0a 0 2px, transparent 2px 26px),
-    radial-gradient(ellipse at 50% 110%, #ff6f5933, transparent 60%) no-repeat;
+    repeating-radial-gradient(circle at 100% 0, #dbdbdb0a 0 2px, transparent 2px 26px),
+    radial-gradient(ellipse at 50% 110%, #e6645033, transparent 60%) no-repeat;
 }
 
 /* --c is a player's colour */
@@ -45,16 +45,16 @@
 .soSteps .past { text-decoration: line-through; opacity: .3; }
 .soRecord { position: relative; display: grid; place-items: center; width: calc(var(--u) * 34); aspect-ratio: 1; margin: calc(var(--u) * 1) 0; }
 .soDisc { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 1em 2em #0008;
-  background: radial-gradient(circle, var(--coral) 0 33%, transparent 33.5%), conic-gradient(#fff2 0 8%, transparent 14% 50%, #fff2 54% 58%, transparent 64%), repeating-radial-gradient(circle, #10181c 0 5px, #26343a 5px 7px); }
+  background: radial-gradient(circle, var(--coral) 0 33%, transparent 33.5%), conic-gradient(#dbdbdb22 0 8%, transparent 14% 50%, #dbdbdb22 54% 58%, transparent 64%), repeating-radial-gradient(circle, #10181c 0 5px, #26343a 5px 7px); }
 .soRecord.on .soDisc { animation: soTurn 1.2s linear infinite; }
 .soRecord b { position: relative; color: #10181c; font: calc(var(--u) * 4)/1 var(--display); }
 .soBuzz { padding: .1em .7em; border-radius: .4em; background: var(--c); color: #10181c; font-size: calc(var(--u) * 10) !important; animation: soPop .25s; }
-.soAnswer { display: grid; gap: .4em; padding: calc(var(--u) * 2) calc(var(--u) * 5); border-radius: 24px; background: #fff6e3; color: #10181c; animation: soPop .3s; }
+.soAnswer { display: grid; gap: .4em; padding: calc(var(--u) * 2) calc(var(--u) * 5); border-radius: 24px; background: #cdc4b1; color: #10181c; animation: soPop .3s; }
 .soAnswer p { color: #10181c; font-weight: 800; }
 .soAsk { color: var(--accent); }
 .soYear { color: var(--accent); font: calc(var(--u) * 14)/1 var(--display); animation: soPop .4s; }
 .soYears { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em 1em; font-size: calc(var(--u) * 2.2); opacity: .95; }
-.soYears .near { padding: 0 .5em; border-radius: 99px; background: #1f8a5b; font-weight: 800; }
+.soYears .near { padding: 0 .5em; border-radius: 99px; background: #1b7950; font-weight: 800; }
 .soCrown { font-size: calc(var(--u) * 12); line-height: 1; }
 .soSide { display: flex; flex-direction: column; justify-content: center; gap: 6px; overflow: hidden; }
 .soRow { display: flex; gap: .4em; align-items: center; padding: .25em .7em; border-radius: 12px; border-inline-start: 8px solid var(--c); background: var(--card); font-weight: 800; }
@@ -73,9 +73,9 @@
 .soBody p { margin: 0; color: var(--mute); }
 .soEmoji { font: var(--t9)/1.2 var(--display); }
 .soPhone .soGold { color: var(--accent); font-weight: 800; }
-.soBuzzer { align-self: center; width: min(72vw, 280px); height: min(72vw, 280px); border: 10px solid #fff6e3; border-radius: 50%; background: var(--coral); color: #10181c; font: var(--t8) var(--display); touch-action: none; box-shadow: 0 12px 0 #b23f2e; }
-.soBuzzer:active { transform: translateY(8px); box-shadow: 0 4px 0 #b23f2e; }
-.soBuzzer:disabled { background: #5b7378; box-shadow: none; opacity: .7; }
+.soBuzzer { align-self: center; width: min(72vw, 280px); height: min(72vw, 280px); border: 10px solid #dbd4c3; border-radius: 50%; background: var(--coral); color: #10181c; font: var(--t8) var(--display); touch-action: none; box-shadow: 0 12px 0 #9d3728; }
+.soBuzzer:active { transform: translateY(8px); box-shadow: 0 4px 0 #9d3728; }
+.soBuzzer:disabled { background: #50656a; box-shadow: none; opacity: .7; }
 .soYearRow { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; }
 .soYearRow button { min-height: 64px; padding: 0; font-size: var(--t7); }
 .soPick { color: var(--accent); font: var(--t9)/1 var(--display); }
@@ -83,8 +83,8 @@
 .soPlay { min-height: 72px; font-size: var(--t5); }
 .soJudge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .soJudge button { min-height: 72px; font-size: var(--t5); }
-.soYes { border-color: #3ddc84; background: #3ddc84; color: #052; }
-.soNo { border-color: #ff5b5b; background: #ff5b5b33; }
+.soYes { border-color: #37c677; background: #37c677; color: #004b1e; }
+.soNo { border-color: #e65252; background: #e6525233; }
 .soCard { display: grid; padding: 8px; border: 3px dashed var(--accent); border-radius: 14px; }
 .soCard b { color: var(--accent); font: var(--t6)/1.25 var(--display); }
 .soCard small { color: var(--mute); }

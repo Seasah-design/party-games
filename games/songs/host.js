@@ -25,7 +25,7 @@ const TURNS = [1, 2, 3];      // how often everyone is the DJ
 const MOVE = 20;              // seconds: "begin further on"
 const FAILS = 6;              // so many songs in a row that don't play: something else is wrong
 const SETTINGS = "songs-set", PLAYED = "songs-played";
-const COLORS = ["#ffd23f", "#2ec4b6", "#ff7a9c", "#6db3ff", "#b594ff", "#ff9d5c", "#a5e06a", "#ff6b6b", "#7ce7ff", "#f4f1de"];
+const COLORS = ["#dbb536", "#29b0a4", "#e66e8c", "#62a1e6", "#a385e6", "#e68d53", "#8ec15b", "#e66060", "#6bc7db", "#d2cfbf"];
 
 
 // st = {id, order, names, colors, score: {id: n}, n: which song (from 0), total, pile: [song ids], dj, song: {id, title, artist, alts, year}, key,

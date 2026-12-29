@@ -23,17 +23,20 @@
 }
 [data-theme="lobby"] { /* an evening with friends: night sky and string lights */
   color-scheme: dark;
-  --bg: #43254f;
-  --ink: #fff3dc;
-  --card: #57325f;
-  --line: #c08fb4;
-  --mute: #e6cbdc;
-  --accent: #ffc53d;
+  --bg: #2c1834;
+  --ink: #dbd1bd;
+  --card: #3f2444;
+  --line: #9a7290;
+  --mute: #c6afbd;
+  --accent: #dba934;
   --on-accent: #2a1400;
   --top: 64px; /* room for the decoration at the top of the page or card */
-  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64'%3E%3Cpath d='M0 6Q120 42 240 6' fill='none' stroke='%23c08fb4' stroke-width='3'/%3E%3Cg stroke='%2343254f' stroke-width='2'%3E%3Cellipse cx='30' cy='27' rx='9' ry='12' fill='%23ffd23f'/%3E%3Cellipse cx='90' cy='35' rx='9' ry='12' fill='%23ff6b7d'/%3E%3Cellipse cx='150' cy='35' rx='9' ry='12' fill='%234fd1a1'/%3E%3Cellipse cx='210' cy='27' rx='9' ry='12' fill='%23ffb52e'/%3E%3C/g%3E%3C/svg%3E") top center / 240px 64px repeat-x,
-    radial-gradient(110% 46rem at 50% 0, #7c4166, transparent) no-repeat;
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64'%3E%3Cpath d='M0 6Q120 42 240 6' fill='none' stroke='%23ad81a2' stroke-width='3'/%3E%3Cg stroke='%232c1834' stroke-width='2'%3E%3Cellipse cx='30' cy='27' rx='9' ry='12' fill='%23dbb536'/%3E%3Cellipse cx='90' cy='35' rx='9' ry='12' fill='%23e66070'/%3E%3Cellipse cx='150' cy='35' rx='9' ry='12' fill='%2347bc91'/%3E%3Cellipse cx='210' cy='27' rx='9' ry='12' fill='%23e6a329'/%3E%3C/g%3E%3C/svg%3E") top center / 240px 64px repeat-x,
+    radial-gradient(110% 46rem at 50% 0, #522b43, transparent) no-repeat;
 }
+
+/* People play at night, so no colour here is as bright as it could be: no white areas, dark pages,
+   and letters a little below white. */
 
 /* ---------- base ---------- */
 * { box-sizing: border-box; min-width: 0; }
@@ -75,7 +78,7 @@ label { font-weight: 800; }
 .lead { font-size: var(--t4); margin: 0 0 .5rem; }
 .err { margin: 1rem 0 0; }
 .err:empty { margin: 0; }
-.err:not(:empty), .banner { background: #c9243c; color: #fff; font-weight: 800; border-radius: 12px; padding: 8px 14px; }
+.err:not(:empty), .banner { background: #b12035; color: #dbdbdb; font-weight: 800; border-radius: 12px; padding: 8px 14px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 1rem; }
 .top h2 { overflow-wrap: anywhere; }
 .host:not(:has(.lobby)) > header h2, .phone > header h2 { font-size: var(--t5); }
@@ -102,8 +105,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .gameCard {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
   padding: 20px 18px; text-align: center; font-weight: 600;
-  border: 3px solid #ffffff40; border-radius: 22px;
-  background: linear-gradient(#1c102040, #1c102099), var(--game); color: #fff; /* the same for every game, only --game differs, see theme.js */
+  border: 3px solid #dbdbdb40; border-radius: 22px;
+  background: linear-gradient(#1c102040, #1c102099), var(--game); color: #dbdbdb; /* the same for every game, only --game differs, see theme.js */
 }
 button.gameCard { transition: transform .15s; }
 button.gameCard:hover { transform: translateY(-4px); }
@@ -213,7 +216,7 @@ button.gameCard:hover { transform: translateY(-4px); }
 .codeSide button { min-height: 44px; padding: 4px 12px; font-size: var(--t2); }
 .codes .code { margin: 0; font-size: clamp(56px, 3.7rem, 18vw); letter-spacing: .08em; padding-inline: .3em .22em; }
 @media (min-width: 900px) { .lobby .codes { flex-wrap: nowrap; gap: .8rem; } .lobby .qr { flex: none; width: 8.6rem; } }
-.qr { width: 9rem; background: #fff; fill: #000; border-radius: 14px; }
+.qr { width: 9rem; background: #dedbd3; fill: #000; border-radius: 14px; }
 .badge { font-family: var(--display); font-size: var(--t6); margin-inline-start: auto; }
 .huge { font-size: var(--t5); padding: .4em 1.05em; }
 .stage { font-size: clamp(44px, 5rem, 18vw); margin: .3rem 0 1rem; }
@@ -243,8 +246,8 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .reveal {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
   width: 100%; min-height: min(320px, 40dvh); padding: 16px 24px; text-align: center;
-  border: 4px solid var(--ink); border-radius: 24px;
-  background: var(--ink); color: var(--bg); font-weight: 600;
+  border: 4px solid var(--accent); border-radius: 24px;
+  background: var(--card); color: var(--ink); font-weight: 600;
   -webkit-user-select: none; user-select: none;
 }
 .reveal.hot { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -263,7 +266,7 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .wrap:has(> .phone) { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .phone { display: flex; flex-direction: column; min-height: calc(100dvh - 28px - var(--top)); }
 .phone > main { flex: 1; }
-html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px, auto; } /* smaller lights: the room is for the page */
+html[data-theme="lobby"]:not(.guest):has(.phone) { --top: 24px; background-size: 120px 32px, auto; } /* smaller lights: the room is for the page */
 .phone > .top { gap: 8px; margin-bottom: 12px; }
 .phone > .top h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
 .phone > .top button { padding-inline: 12px; }
@@ -280,7 +283,7 @@ html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px,
 .testTv, .testPhones { display: flex; flex-wrap: wrap; gap: 14px; align-content: center; justify-content: center; min-height: 0; overflow: hidden; }
 .testFrame { position: relative; direction: ltr; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 3px #000; }
 .testFrame iframe { display: block; border: 0; transform-origin: 0 0; }
-.testFrame b { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 0 10px; border-radius: 8px 8px 0 0; background: #000; color: #fff; font-size: 13px; line-height: 18px; pointer-events: none; }
+.testFrame b { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 0 10px; border-radius: 8px 8px 0 0; background: #000; color: #dbdbdb; font-size: 13px; line-height: 18px; pointer-events: none; }
 .testFrame.hit { outline: 4px solid var(--accent); outline-offset: -4px; }
 @media (max-width: 899px) { .testBody { grid-template: minmax(0, 1fr) minmax(0, 1.4fr) / 1fr; } }
 
@@ -319,8 +322,8 @@ html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px,
 .board.all:has(> :nth-child(8)) { gap: 3px; }
 .board.all:has(> :nth-child(8)) > div { padding-block: 0; }
 .howBox:has(> .board) .go { position: sticky; bottom: 0; }
-.board i { font-style: normal; color: #8ff0c4; }
-.board .first i { color: #0a5638; }
+.board i { font-style: normal; color: #7bcea9; }
+.board .first i { color: #094c31; }
 .board.many { gap: 4px; font-size: var(--t2); }
 .board.many > div { padding-block: 0; line-height: 1.25; }
 .host:has(.spinning):has(.board.many) .qr, .host:has(.choosing):has(.board.many) .qr { width: 5.8rem; }
@@ -380,7 +383,7 @@ main:has(.steps) .bigPlace { font-size: var(--t6); }
 .led body > dialog.ask::backdrop { display: none; }
 .led .host select { appearance: none; }
 .leadLine { font-size: var(--t4); font-weight: 800; margin: 0 0 .6rem; }
-.gameCard.at { outline: 5px solid #fff; outline-offset: 2px; }
+.gameCard.at { outline: 5px solid #dbdbdb; outline-offset: 2px; }
 .led .host .auto :is(h3, .numbers) { display: none; } /* the line below them says how many are here */
 .peek { display: flex; gap: 14px; align-items: center; padding: 8px 14px; }
 .peek .art { flex: none; width: 4.2rem; }
