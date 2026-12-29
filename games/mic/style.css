@@ -9,15 +9,21 @@
   --accent: #e0256a;
   --on-accent: #ffffff;
   --top: 0px;
-  --pattern:
+  --glow:
     radial-gradient(60% 55% at 50% 0, #ff3d7f55, transparent 75%) no-repeat,
     radial-gradient(45% 45% at 88% 100%, #ffc94d30, transparent 75%) no-repeat,
     linear-gradient(#1d1033, #120a1f) no-repeat;
+  --pattern:
+    var(--glow);
   --pink: #ff3d7f;
   --gold: #ffc94d;
   --green: #3ddc97;
   --red: #ff6b6b;
   --hole: #0e0718;
+}
+.night[data-theme="mic"], .night [data-theme="mic"] {
+  --bg: #0b0613; --card: #1c1130; --line: #5c4984;
+  --glow: radial-gradient(60% 55% at 50% 0, #ff3d7f33, transparent 75%) no-repeat, linear-gradient(#130b22, #0b0613) no-repeat;
 }
 .micIcon {
   display: inline-block; width: 1em; height: 1em; background: currentColor;

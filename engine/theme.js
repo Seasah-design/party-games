@@ -13,6 +13,20 @@ export function setTheme(game) {
   document.querySelector("meta[name=theme-color]").content = color; // the phone's own top bar
 }
 
+/** Light or dark, see night.js. `short`: only the picture. `choose` takes the new one. */
+export function nightButton(choose, short) {
+  const button = el(short ? "button.nightButton" : "button", { onclick: () => choose(!night.on()) });
+  const show = () => {
+    const text = night.on() ? S.common.light : S.common.dark, icon = night.on() ? "☀️" : "🌙";
+    button.title = text;
+    button.setAttribute("aria-label", text);
+    button.replaceChildren(short ? icon : `${icon} ${text}`);
+  };
+  addEventListener("night", show);
+  show();
+  return button;
+}
+
 export const art = (game) => el("img.art", { src: game.art, alt: "" });
 
 /** For how many players: a picture of people and the numbers, such as 2+ or 3–8. */

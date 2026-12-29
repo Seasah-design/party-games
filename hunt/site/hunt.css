@@ -35,7 +35,7 @@
 .plan select { width: auto; }
 /* The phone: everything on one page, without scrolling. The secret takes the room that is left. */
 .guest { --top: 0px; }
-.guest[data-theme] { background: radial-gradient(110% 46rem at 50% 0, #7c4166, transparent) no-repeat, var(--bg); }
+.guest[data-theme] { background: var(--glow), var(--bg); }
 .guest .wrap { padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 .guest .phone { display: flex; flex-direction: column; min-height: calc(100vh - 20px); min-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 .guest main { flex: 1; display: flex; flex-direction: column; gap: 8px; }

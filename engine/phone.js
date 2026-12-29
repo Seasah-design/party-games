@@ -3,7 +3,7 @@ import S from "../strings.js";
 import { fullButton } from "./full.js";
 import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
-import { art, cardLook, findGame, setTheme, showSteps, stepsList } from "./theme.js";
+import { art, cardLook, findGame, nightButton, setTheme, showSteps, stepsList } from "./theme.js";
 import { boardView, createWheel, nickView } from "./wheel.js";
 import { cleanName, el, keepAwake, session, store, testNet } from "./ui.js";
 
@@ -62,13 +62,16 @@ export function runPhone(app) {
     let ahead = 0; // how far the host's clock is ahead of this one
     let view = null;
     let leads = false; // this phone controls the big screen
+    // Light or dark, for this phone. The leader changes it for the big screen and everybody who did not choose.
+    const dark = () => nightButton((on) => { if (leads) { night.share(on); net.send({ t: "l", a: "night", on }); } else night.set(on); });
+    const darkBar = dark(), darkLead = dark(), darkHow = dark(); // one for each place it stands
     const farLead = el("div.farBar"); // the leader finds it in the window with everything else
     const lead = leadControls((m) => net.send({ ...m, t: "l" }), code, farLead);
     let inGame = false; // what is on the screen was drawn by a game
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
     const banner = el("p.banner", { role: "status", hidden: true }, S.play.reconnecting);
-    const how = el("button.howButton", { hidden: true, "aria-label": S.common.how, title: S.common.how, onclick: () => showSteps(findGame(view.g), (close) => el("div.farBar", farParts(close))) }, "؟"); // the leader has it under "control"
+    const how = el("button.howButton", { hidden: true, "aria-label": S.common.how, title: S.common.how, onclick: () => showSteps(findGame(view.g), (close) => el("div.farBar", farParts(darkHow, close))) }, "؟"); // the leader has it under "control"
     const body = el("main", message(S.play.connecting, ""));
     const farBar = el("aside.farBar", { hidden: true });
     const remember = () => {
@@ -99,6 +102,7 @@ export function runPhone(app) {
           showHow();
           if (leads !== before && view && !view.g) draw(); else if (view) drawFar();
         }
+        if (msg.t === "night") night.follow(msg.on);
         if (msg.t === "view") { view = msg; showHow(); draw(); }
         if (msg.t === "live" && live && view && view.g) live(msg.m);
       },
@@ -148,16 +152,16 @@ export function runPhone(app) {
     }
 
     /** For whoever can't see the big screen: whether the game can do without it, and the button to switch this on or off. */
-    function farParts(close = () => {}) {
+    function farParts(dark, close = () => {}) {
       const entry = view && findGame(view.g || view.pick);
       const button = el("button", { onclick: () => { close(); setFar(!far); } }, far ? S.far.off : S.far.ask);
-      return far ? [el("p.note", entry && !entry.far ? S.far.needsScreen : S.far.on), button] : [button];
+      return [far && el("p.note", entry && !entry.far ? S.far.needsScreen : S.far.on), button, " ", dark].filter(Boolean);
     }
     /** Under the waiting page only: a game needs the whole page, so there it stands behind "؟", and for the leader under "control". */
     function drawFar() {
       farBar.hidden = !view || !!view.g || !!view.w || leads;
-      farBar.replaceChildren(...farParts());
-      farLead.replaceChildren(...farParts());
+      farBar.replaceChildren(...farParts(darkBar));
+      farLead.replaceChildren(...farParts(darkLead));
     }
 
     let live = null; // where the running game takes what comes between two views, such as a drawing

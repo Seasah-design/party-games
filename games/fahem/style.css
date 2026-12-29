@@ -9,13 +9,19 @@
   --accent: #ffc53d;
   --on-accent: #2a1400;
   --top: 0px;
-  --pattern:
+  --glow:
     radial-gradient(circle at 70% 15%, #2a1758, transparent 65%) no-repeat,
     linear-gradient(#22124a, #1b0f3a) no-repeat;
+  --pattern:
+    var(--glow);
   --gold: #ffc53d;
   --pink: #ff4f8b;
   --teal: #2ee6c5;
   --red: #ff5b4f;
+}
+.night[data-theme="fahem"], .night [data-theme="fahem"] {
+  --bg: #0d071d; --card: #20134a; --line: #5b46a0;
+  --glow: linear-gradient(#160b30, #0d071d) no-repeat;
 }
 @keyframes fhPop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
 @keyframes fhWobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
@@ -90,6 +96,7 @@
 .fhRole .fhEmoji { animation: fhWobble 3s ease-in-out infinite; }
 .fhQ { padding: 12px; border-radius: 14px; background: #fff7e8; color: #1b0f3a; font-size: var(--t5); font-weight: 800; line-height: 1.4; }
 .fhQ.fake { background: var(--pink); color: #fff; }
+.night .fhQ:not(.fake) { background: #3a3150; color: #fff; }
 .fhQ small { display: block; margin-top: 4px; font-size: var(--t2); font-weight: 700; }
 .fhAnswer { display: grid; gap: 10px; }
 .fhNumbers { grid-template-columns: repeat(4, minmax(0, 1fr)); }

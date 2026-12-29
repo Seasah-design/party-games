@@ -9,9 +9,16 @@
   --accent: #ff9a4d;
   --on-accent: #2a1400;
   --top: 0px;
-  --pattern: radial-gradient(70% 60% at 50% 0, #1f7a72, transparent) no-repeat;
+  --glow:
+    radial-gradient(70% 60% at 50% 0, #1f7a72, transparent) no-repeat;
+  --pattern:
+    var(--glow);
   --yes: #1f9d57;
   --no: #c8452f;
+}
+.night[data-theme="forehead"], .night [data-theme="forehead"] {
+  --bg: #051a19; --card: #0e3432; --line: #3f8079;
+  --glow: radial-gradient(70% 60% at 50% 0, #0e3d39, transparent) no-repeat;
 }
 
 /* ---------- both ---------- */
@@ -84,13 +91,15 @@
 
 /* The phone on the forehead: over everything, readable from across the room. */
 .hbPlay { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #fff6d8; color: #10312f; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.hbPlay.yes { background: #1f9d57; color: #fff; }
-.hbPlay.no { background: #c8452f; color: #fff; }
+.night .hbPlay { background: #051a19; color: #fff6d8; }
+.hbPlay.yes, .night .hbPlay.yes { background: #1f9d57; color: #fff; }
+.hbPlay.no, .night .hbPlay.no { background: #c8452f; color: #fff; }
 .hbInner { container-type: size; position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; width: 100vw; height: 100vh; height: 100dvh; transform: translate(-50%, -50%); }
 .hbInner.turned { width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(var(--turn)); }
 .hbTop { flex: none; display: flex; align-items: center; justify-content: space-between; padding: max(10px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); font-size: var(--t4); font-weight: 800; }
 .hbTime { font: var(--display-weight) var(--t8)/1.1 var(--display); }
 .hbPlay .hbTime.low { color: #c8102e; }
+.night .hbPlay .hbTime.low { color: #ff8d7a; }
 .hbPlay:is(.yes, .no) .hbTime { color: inherit; }
 .hbMiddle { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4cqw; text-align: center; }
 .hbPut { margin: 0; font-size: var(--t6); font-weight: 800; }

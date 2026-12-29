@@ -31,8 +31,15 @@
   --accent: #ffc53d;
   --on-accent: #2a1400;
   --top: 64px; /* room for the decoration at the top of the page or card */
-  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64'%3E%3Cpath d='M0 6Q120 42 240 6' fill='none' stroke='%23c08fb4' stroke-width='3'/%3E%3Cg stroke='%2343254f' stroke-width='2'%3E%3Cellipse cx='30' cy='27' rx='9' ry='12' fill='%23ffd23f'/%3E%3Cellipse cx='90' cy='35' rx='9' ry='12' fill='%23ff6b7d'/%3E%3Cellipse cx='150' cy='35' rx='9' ry='12' fill='%234fd1a1'/%3E%3Cellipse cx='210' cy='27' rx='9' ry='12' fill='%23ffb52e'/%3E%3C/g%3E%3C/svg%3E") top center / 240px 64px repeat-x,
+  --glow:
     radial-gradient(110% 46rem at 50% 0, #7c4166, transparent) no-repeat;
+  --pattern:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='64'%3E%3Cpath d='M0 6Q120 42 240 6' fill='none' stroke='%23c08fb4' stroke-width='3'/%3E%3Cg stroke='%2343254f' stroke-width='2'%3E%3Cellipse cx='30' cy='27' rx='9' ry='12' fill='%23ffd23f'/%3E%3Cellipse cx='90' cy='35' rx='9' ry='12' fill='%23ff6b7d'/%3E%3Cellipse cx='150' cy='35' rx='9' ry='12' fill='%234fd1a1'/%3E%3Cellipse cx='210' cy='27' rx='9' ry='12' fill='%23ffb52e'/%3E%3C/g%3E%3C/svg%3E") top center / 240px 64px repeat-x,
+    var(--glow);
+}
+.night[data-theme="lobby"], .night [data-theme="lobby"] {
+  --bg: #170d1d; --card: #2b1a33; --line: #8d6a86;
+  --glow: radial-gradient(110% 46rem at 50% 0, #35203a, transparent) no-repeat;
 }
 
 /* ---------- base ---------- */
@@ -105,6 +112,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
   border: 3px solid #ffffff40; border-radius: 22px;
   background: linear-gradient(#1c102040, #1c102099), var(--game); color: #fff; /* the same for every game, only --game differs, see theme.js */
 }
+.night .gameCard { border-color: #ffffff2b; background: linear-gradient(#0f081299, #0f0812d9), var(--game); }
 button.gameCard { transition: transform .15s; }
 button.gameCard:hover { transform: translateY(-4px); }
 .gameCard .art { width: 60%; max-width: 11rem; }
@@ -166,7 +174,7 @@ button.gameCard:hover { transform: translateY(-4px); }
   .choosing .chips { gap: 6px; margin: .3rem 0 0; }
   .choosing .chip { min-height: 0; padding: .1rem .7rem; border-width: 2px; font-size: var(--t3); }
   .choosing .chips.crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-  .choosing .crowd .chip { display: block; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); line-height: 1.5; }
+  :is(.choosing, .spinning) .crowd .chip { display: block; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); line-height: 1.5; }
 }
 /* A game is chosen: how to join and who is here on one side, the game and its buttons on the other. Fits without scrolling too. */
 @media (min-width: 900px) {
@@ -212,6 +220,7 @@ button.gameCard:hover { transform: translateY(-4px); }
   font: 400 clamp(64px, 7rem, 22vw)/1.1 var(--display); letter-spacing: .12em;
   background: var(--ink); color: var(--bg); border-radius: 24px;
 }
+.night .code { background: #ffffff24; color: var(--ink); }
 .codes { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1.2rem; }
 .codeSide { display: grid; gap: 10px; justify-items: center; }
 .codeSide button { min-height: 44px; padding: 4px 12px; font-size: var(--t2); }
@@ -251,6 +260,7 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
   background: var(--ink); color: var(--bg); font-weight: 600;
   -webkit-user-select: none; user-select: none;
 }
+.night .reveal:not(.hot) { background: var(--card); color: var(--ink); border-color: var(--accent); }
 .reveal.hot { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .reveal .big { font-size: clamp(44px, 14vw, 68px); overflow-wrap: anywhere; }
 .reveal .mid { font-size: var(--t4); }
@@ -267,7 +277,7 @@ legend { font-weight: 800; padding: 0; margin-bottom: .4rem; }
 .wrap:has(> .phone) { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .phone { display: flex; flex-direction: column; min-height: calc(100dvh - 28px - var(--top)); }
 .phone > main { flex: 1; }
-html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px, auto; } /* smaller lights: the room is for the page */
+html[data-theme="lobby"]:not(.guest):has(.phone) { --top: 24px; background-size: 120px 32px, auto; } /* smaller lights: the room is for the page */
 .phone > .top { gap: 8px; margin-bottom: 12px; }
 .phone > .top h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
 .phone > .top button { padding-inline: 12px; }
@@ -297,8 +307,8 @@ html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px,
 .chooseTop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .lobby.spinning { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); }
 .host:has(.spinning) { max-width: 82rem; }
-.wheelRow { display: flex; align-items: center; justify-content: center; gap: 1.6rem; margin-top: .6rem; }
-.wheel { flex: none; width: min(23rem, 90%); }
+.wheelRow { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
+.wheel { flex: none; width: min(22.6rem, 90%); }
 .wheel text { font-family: var(--display); }
 .wheel :is(path, circle):not(.wheelPin) { stroke: var(--ink); stroke-width: 4; }
 .wheel .wheelHub { fill: var(--accent); }
@@ -327,6 +337,10 @@ html[data-theme="lobby"]:has(.phone) { --top: 24px; background-size: 120px 32px,
 .board .first i { color: #0a5638; }
 .board.many { gap: 4px; font-size: var(--t2); }
 .board.many > div { padding-block: 0; line-height: 1.25; }
+.host:has(.spinning):has(.chips > .chip:nth-child(7)) .qr { width: 5.8rem; } /* many names before the first game */
+.host:has(.spinning):has(.chips > .chip:nth-child(7)) .code { font-size: var(--t8); }
+.host:has(.spinning) .chips:has(> .chip:nth-child(7)) { gap: 6px; }
+.lobby.spinning .chips:has(> .chip:nth-child(7)) .chip { min-height: 0; padding-block: .1rem; }
 .host:has(.spinning):has(.board.many) .qr, .host:has(.choosing):has(.board.many) .qr { width: 5.8rem; }
 .host:has(.spinning):has(.board.many) .code, .host:has(.choosing):has(.board.many) .code { font-size: var(--t8); }
 .boardPlace { min-width: 1.1em; font-family: var(--display); font-weight: var(--display-weight); }
@@ -401,11 +415,13 @@ main:has(.steps) .bigPlace { font-size: var(--t6); }
 .account { text-align: center; }
 .account .qr { width: 15rem; }
 .accountNumber { margin: 0; font: var(--display-weight) var(--t9)/1.2 var(--display); color: var(--accent); }
-.full { margin-inline-start: auto; }
+.full, .nightButton { margin-inline-start: auto; }
+.nightButton { padding-inline: 12px; }
+.nightButton + .full { margin-inline-start: 0; }
 .phone > .top .full { margin: 0; min-width: 48px; padding-inline: 0; }
 .phone > .top h2 { flex: 1; }
 body:has(> .firstPress) .full { display: none; } /* the same thing twice */
-.badge:not([hidden]) + .full { margin-inline-start: 0; }
+.badge:not([hidden]) + .nightButton { margin-inline-start: 0; }
 .firstPress {
   position: fixed; top: 12px; left: 50%; translate: -50%; z-index: 40; padding: 6px 18px; white-space: nowrap;
   background: var(--accent); color: var(--on-accent); font-weight: 800; border-radius: 999px;
@@ -436,7 +452,7 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
 .phone form > .farCheck { display: flex; margin: 14px 0; font-weight: 800; }
 .farCheck input { flex: none; }
 .farBar { margin-top: 1rem; text-align: center; }
-.farBar button { min-height: 44px; font-size: var(--t2); }
+.farBar button { min-height: 44px; margin: 3px 0; font-size: var(--t2); }
 .leadCheck input { width: 22px; min-height: 22px; margin: 0; }
 .leadText { flex: 1 1 9rem; width: auto; }
 .leadGap { flex: 0 0 100%; }
@@ -474,7 +490,7 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
   .host > .top { gap: 8px; margin-bottom: 8px; }
   .host > .top h2 { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t5); line-height: 1.5; }
   .host > .top button { min-height: 44px; padding: 2px 12px; }
-  .host > .top .full { min-width: 44px; margin: 0; padding: 0; }
+  .host > .top :is(.full, .nightButton) { min-width: 44px; margin: 0; padding: 0; }
   .host > .top .badge { flex: none; font-size: var(--t4); }
   .fullWord { display: none; }
 

@@ -9,15 +9,21 @@
   --accent: #ffd54a;
   --on-accent: #1d1d1d;
   --top: 14px;
+  --glow:
+    radial-gradient(120% 70% at 50% 0, #2a4460, transparent) no-repeat;
   --pattern:
     linear-gradient(90deg, #d8412f 25%, #efe9dd 0 50%, #2d6fd6 0 75%, #151515 0) top center / 96px 10px repeat-x,
-    radial-gradient(120% 70% at 50% 0, #2a4460, transparent) no-repeat;
+    var(--glow);
   --red: #d8412f;
   --blue: #2d6fd6;
   --green: #23814a;
   --neutral: #c9b48a;
   --black: #151515;
   --bar: clamp(46px, 5.6vmin, 90px);
+}
+.night[data-theme="cipher"], .night [data-theme="cipher"] {
+  --bg: #0d141c; --card: #1a2734; --line: #597389;
+  --glow: radial-gradient(120% 70% at 50% 0, #182736, transparent) no-repeat;
 }
 
 /* ---------- lobby and seats ---------- */
@@ -89,9 +95,21 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .card .mark { position: absolute; top: 2px; inset-inline-start: 3px; padding: 0 5px; border-radius: 6px; background: #4d6075; color: #fff; font-size: clamp(12px, 18cqh, 32px); font-style: normal; line-height: 1.5; }
 .card .mark + .mark { inset-inline: auto 3px; }
 .cipherBoard .card.dead { background: #bfb6a3; color: #4a4437; }
+/* Dark mode: dark grey boxes with white words. A leader sees each box in a deep shade of its colour. */
+.night .cipherBoard .card { background: #343b43; color: #fff; }
+.night .card.red { --tint: #611f17; } .night .card.blue { --tint: #1b3f7d; } .night .card.green { --tint: #17502f; }
+.night .card.neutral { --neutral: #8a774d; --tint: #3f3826; } .night .card.black { --tint: #000; }
+.night .cipherBoard .card.key { background: var(--tint); }
+.night .cipherBoard .card.key.black { border-color: #fff; }
+.night .cipherBoard .card.shown { background: var(--c); }
+.night .cipherBoard .card.shown.neutral { background: #75643f; color: #fff; }
+.night .cipherBoard .card.shown.black { background: #000; border-color: #fff; }
+.night .cipherBoard .card.dead { background: #20252b; color: #9aa3ab; }
+.night .cipherBoard .card[aria-pressed="true"] { background: var(--accent); color: #1d1d1d; }
 .foot { display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 52px; }
 .foot button { min-height: 52px; }
 .foot .stop { background: var(--ink); color: #1b2a3a; font-size: var(--t4); }
+.night .foot .stop { background: #343b43; color: #fff; }
 .overBox { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, .6); }
 .overBox .panel { display: grid; gap: 12px; max-width: 92%; text-align: center; border-top-width: 10px; box-shadow: 0 10px 40px #000; }
 .overBox .panel.red { border-color: var(--red); } .overBox .panel.blue { border-color: var(--blue); } .overBox .panel.green { border-color: var(--green); } .overBox .panel.black { background: var(--black); }
