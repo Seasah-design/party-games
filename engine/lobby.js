@@ -2,6 +2,7 @@
 // messages between the phones and the running game. No game rules in here.
 import S from "../strings.js";
 import games from "../games/index.js";
+import { createFaces, wanted as facesWanted } from "./faces.js";
 import { accountButton } from "./account.js";
 import * as evenings from "./evening.js";
 import * as botPlayers from "./bots.js";
@@ -58,6 +59,8 @@ export async function runHost(app) {
   const present = () => [...players.values()].filter((p) => !p.left);
   const online = () => present().filter((p) => p.online);
   const person = () => online().find((p) => !p.bot);
+  const faces = facesWanted() ? createFaces() : null; // of players far away
+  let spot = "";          // whose turn it was, for the faces
   const show = (p, view) => (p.bot ? bots.see(p.id, view) : room.send(p.id, view));
 
   // ---------- screen ----------
@@ -67,7 +70,7 @@ export async function runHost(app) {
   const brokerLine = el("p.err", { role: "status" });
   const body = el("main", el("p.stage", S.host.creating));
   app.replaceChildren(
-    el("header.top", title, badge, nightButton(night.set, true), !testNet && fullButton(S.common.full, true), el("button.exit", { onclick: exit }, S.common.exit)),
+    el("header.top", title, faces && faces.node, badge, nightButton(night.set, true), !testNet && fullButton(S.common.full, true), el("button.exit", { onclick: exit }, S.common.exit)),
     body, errorLine, brokerLine,
   );
   const showError = (text) => { errorLine.textContent = text || ""; };
@@ -153,7 +156,7 @@ export async function runHost(app) {
       p.name = uniqueName(typed, p);
     }
     p.left = false;
-    return { id: p.id, hi: { name: p.name, now: Date.now() } };
+    return { id: p.id, hi: { name: p.name, now: Date.now(), ...(faces && { faces: true }) } };
   }
 
   function onPresence(id, isOnline) {
@@ -191,6 +194,7 @@ export async function runHost(app) {
     if (msg.t === "l") { if (id === leader) onLead(msg); return; }
     if (msg.t === "w") { onWheel(id, msg); return; }
     if (msg.t === "far") { players.get(id).far = msg.on === true; refresh(); return; } // whether they can't see this screen
+    if (msg.t === "face") { const p = players.get(id); if (faces && p.far) faces.take(id, p.name, msg, (m) => room.send(id, m)); return; }
     if (msg.t !== "g" || !round || !round.has(id)) return;
     if (!msg.m || typeof msg.m !== "object" || Array.isArray(msg.m)) return;
     if (game.onMessage(id, msg.m) !== false) refresh(); // false: nothing changed
@@ -320,12 +324,22 @@ export async function runHost(app) {
     if (round) { game.hostView(game.state, api); checkResult(); }
     else drawPlayers();
     leadChanged();
+    if (faces) followFaces();
     for (const p of online()) {
       const view = viewFor(p.id);
       const json = JSON.stringify(view);
       if (lastView.get(p.id) !== json && show(p, view)) lastView.set(p.id, json);
     }
     save();
+  }
+
+  /** A face is big for a moment when it is that person's turn, and all of them at the end of a game. */
+  function followFaces() {
+    faces.keep(online().filter((p) => p.far).map((p) => p.id));
+    const ids = round && !counted && game.spot ? game.spot(game.state).filter(Boolean) : [];
+    const now = counted ? "end" : ids.join();
+    if (now !== spot && now) faces.grow(counted ? null : ids);
+    spot = now;
   }
 
   // ---------- the evening: points across the games ----------

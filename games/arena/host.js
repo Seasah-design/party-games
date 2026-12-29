@@ -377,6 +377,7 @@ const game = {
   maxPlayers: MAX,
   settings: loadSettings(),
   get state() { return st; },
+  spot: () => [st.challenger, st.defender],
 
   onStart(players, settings) {
     if (players.length > MAX) return S.tooMany;

@@ -56,6 +56,8 @@ Whoever can't see the big screen ticks that when joining, or presses "لا تر�
 
 In ارسم وخمّن such a phone shows the board and the drawing while it is made. The player types a guess, or speaks it with the microphone of the phone's own keyboard, and the game checks it: a right one ends the turn at once, a wrong one is shown on the big screen and to whoever draws. Only those who may guess in this turn get the field, and the word itself never goes to their phone before the turn is over. While someone is far away, the drawing is always made on a phone or on the big screen, not on a real board.
 
+**Their face on the big screen** (being tried: only in a room opened with `host.html?faces`). Someone far away can press "أظهر وجهي على شاشتهم". Their face then stands in a small circle in the top row of the big screen, and is big for 5 seconds when it is their turn, and at the end of a game. Pressing the own face at the top of the phone switches it off; so does leaving the page. There is no sound, and nothing is recorded or saved. The video goes straight to the big screen; where the network doesn't allow that, small still pictures go over the game's own line (also through the relay), two each second. `play.html?stills` forces those, for testing. A game says whose turn it is in `spot(state)`: a list of player ids, only what everybody may know.
+
 For a game: `api.players()` says who is `far`. `api.live(id, data)` on the big screen sends something small to one phone at once, without a new view; `player.js` receives it in `live(data, api)`.
 
 ## Test mode
@@ -202,6 +204,7 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | `engine/account.js` | the host's account on the big screen, hidden while accounts are off |
 | `engine/wheel.js` | how the wheel, the ranking and the winners look |
 | `engine/night.js` | light or dark mode, dark until someone chooses; the phones follow the big screen. Dark colours: `.night[data-theme="..."]` below each theme, with `--glow` for what lies behind its pattern |
+| `engine/faces.js` | the faces of players far away: the phone's camera, and the circles on the big screen |
 | `engine/full.js` | full screen, and a phone as the big screen |
 | `engine/phone.js` | the phone's join form and reconnecting |
 | `engine/home.js` | the menu |
@@ -273,5 +276,6 @@ You don't have to do anything for this. `engine/remote.js` finds every button, l
 | 2026-12-28 | Chromium, Linux | 2, 4 and 6 simulated phones, حكي الجيران | Works: full games with bots, both first answers wrong, an answer already open, stealing, accepting a refused answer, joining late, refresh of a phone and of the big screen while picking teams, a new leader, no closed answer sent to a phone; fits 1280×720, 1920×1080 and 1024×768. Not yet on real phones |
 | 2026-12-28 | Chromium, Linux | 4 simulated phones over PeerJS, continue after closing the big screen | Works: closed and opened again an hour later by its clock in all games except من أول ثانية: 8 went on with their round, من المندسّ؟, فك الشيفرة and ارسم وخمّن returned to the lobby; start new, a second tab, a refresh, only points left. Accounts: a simulated passkey, signing in, letting in the big screen from the live address, signing out, deleting, forged requests refused; Google only with made-up keys, real phones not yet |
 | 2026-12-28 | Chromium, Linux | 3 and 4 simulated phones, one of them far away, ارسم وخمّن, directly and through the relay | Works: the same drawing on both screens, also after the phone reloaded while someone drew; right and wrong guesses; no field for the other team; the word not on the far phone before the end. Not yet on real phones or from another house |
+| 2026-12-29 | Chromium, Linux | 2 simulated phones with a made-up camera, faces on the big screen, as video and as still pictures through the relay | Works: on, off, bigger on their turn, back after the big screen was refreshed. Not yet with a real phone, a real camera or two houses |
 | | Laptop | iPhone Safari, Wi-Fi | not tested yet |
 | | Laptop | Android Chrome, mobile data | not tested yet |

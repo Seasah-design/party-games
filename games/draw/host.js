@@ -52,6 +52,7 @@ const game = {
   },
 
   onJoin: rules.addPlayer,
+  spot: (st) => (["pick", "award", "won"].includes(st.phase) ? [] : st.phase === "result" && st.ok ? [(st.players.find((p) => p.name === st.guesser) || {}).id] : [st.drawer]),
 
   /** A message from a phone. Never trust it. Returns false if nothing changed. */
   onMessage(playerId, msg) {

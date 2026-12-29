@@ -45,6 +45,7 @@ const game = {
   id: "shutbox",
   minPlayers: 2,
   state: null,
+  spot: (st) => [st.current],
 
   onStart(players) {
     game.state = rules.newGame(players, COLORS, Math.floor(Math.random() * players.length));
