@@ -9,6 +9,20 @@ import { el, store } from "../../engine/ui.js";
 
 const S = strings.draw;
 export const PENS = ["#14123a", "#e0262b", "#1e6be0", "#14a44d", "#ff8c1a", "#8a4bff"];
+/** Dark mode: the same pens, light enough for dark paper. A drawing is always sent in the colours above. */
+const NIGHT_PENS = ["#ffffff", "#ff5c61", "#5ba4ff", "#35c572", "#ff9a3c", "#b48cff"];
+const PAPER = "#fff", NIGHT_PAPER = "#2b2e42";
+const isNight = () => document.documentElement.classList.contains("night");
+const paper = () => (isNight() ? NIGHT_PAPER : PAPER);
+const shade = (c) => (isNight() && NIGHT_PENS[PENS.indexOf(c)]) || c;
+if (typeof window !== "undefined") {
+  let was = isNight(); // light or dark was switched: draw everything again
+  new MutationObserver(() => {
+    if (was === isNight()) return;
+    was = isNight();
+    document.querySelectorAll("canvas").forEach((c) => c.ink?.redraw());
+  }).observe(document.documentElement, { attributeFilter: ["class"] });
+}
 
 const LONG_SIDE = 1600; // pixels inside the canvas
 const PEN = 14, ERASER = 70;
@@ -24,6 +38,7 @@ const inside = (n) => typeof n === "number" && n >= -0.1 && n <= 1.1;
 export class Ink {
   constructor(ratio = 1.6) {
     this.canvas = el("canvas", { "aria-label": S.drawing, role: "img" });
+    this.canvas.ink = this;
     this.lines = []; // [{c, p: [x, y, x, y, ...]}]
     this.points = 0;
     this.setRatio(ratio);
@@ -40,7 +55,7 @@ export class Ink {
 
   redraw() {
     const g = this.canvas.getContext("2d");
-    g.fillStyle = "#fff";
+    g.fillStyle = paper();
     g.fillRect(0, 0, this.canvas.width, this.canvas.height);
     for (const line of this.lines) this.stroke(line, 0);
   }
@@ -48,7 +63,7 @@ export class Ink {
   /** Draws a line from the given point on. */
   stroke({ c, p }, from) {
     const g = this.canvas.getContext("2d"), { width: w, height: h } = this.canvas;
-    g.strokeStyle = c === "e" ? "#fff" : c;
+    g.strokeStyle = c === "e" ? paper() : shade(c);
     g.lineWidth = c === "e" ? ERASER : PEN;
     g.lineCap = g.lineJoin = "round";
     g.beginPath();
@@ -148,7 +163,7 @@ export class Pad {
       for (const b of pens) b.setAttribute("aria-pressed", String(b.value === color));
     };
     const pens = [
-      ...PENS.slice(0, oneColor ? 1 : PENS.length).map((c, i) => el("button.pen", { value: c, style: `--pen:${c}`, "aria-label": S.penColors[i], onclick: () => choose(c) })),
+      ...PENS.slice(0, oneColor ? 1 : PENS.length).map((c, i) => el("button.pen", { value: c, style: `--pen:${c};--night-pen:${NIGHT_PENS[i]}`, "aria-label": S.penColors[i], onclick: () => choose(c) })),
       ...(noEraser ? [] : [el("button.tool", { value: "e", onclick: () => choose("e") }, el("i", "▱"), S.eraser)]),
     ];
     choose(PENS[0]);

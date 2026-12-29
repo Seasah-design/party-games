@@ -109,6 +109,7 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .foot { display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 52px; }
 .foot button { min-height: 52px; }
 .foot .stop { background: var(--ink); color: #1b2a3a; font-size: var(--t4); }
+.night .foot .stop { background: #343b43; color: #fff; }
 .overBox { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, .6); }
 .overBox .panel { display: grid; gap: 12px; max-width: 92%; text-align: center; border-top-width: 10px; box-shadow: 0 10px 40px #000; }
 .overBox .panel.red { border-color: var(--red); } .overBox .panel.blue { border-color: var(--blue); } .overBox .panel.green { border-color: var(--green); } .overBox .panel.black { background: var(--black); }

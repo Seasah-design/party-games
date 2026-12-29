@@ -35,6 +35,7 @@
   background: linear-gradient(#fff6ea, #e9dcc6); color: #2a1a40; line-height: 1;
   box-shadow: 0 .08em 0 #a8977a, 0 .2em .5em #0006;
 }
+.night .letTile { background: linear-gradient(#4b4258, #3a3246); color: #fff; box-shadow: 0 .08em 0 #1d1826, 0 .2em .5em #0006; }
 
 /* ---------- lobby ---------- */
 .letCats { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -96,6 +96,7 @@
 .fhRole .fhEmoji { animation: fhWobble 3s ease-in-out infinite; }
 .fhQ { padding: 12px; border-radius: 14px; background: #fff7e8; color: #1b0f3a; font-size: var(--t5); font-weight: 800; line-height: 1.4; }
 .fhQ.fake { background: var(--pink); color: #fff; }
+.night .fhQ:not(.fake) { background: #3a3150; color: #fff; }
 .fhQ small { display: block; margin-top: 4px; font-size: var(--t2); font-weight: 700; }
 .fhAnswer { display: grid; gap: 10px; }
 .fhNumbers { grid-template-columns: repeat(4, minmax(0, 1fr)); }

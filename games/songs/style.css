@@ -57,6 +57,8 @@
 .soBuzz { padding: .1em .7em; border-radius: .4em; background: var(--c); color: #10181c; font-size: calc(var(--u) * 10) !important; animation: soPop .25s; }
 .soAnswer { display: grid; gap: .4em; padding: calc(var(--u) * 2) calc(var(--u) * 5); border-radius: 24px; background: #fff6e3; color: #10181c; animation: soPop .3s; }
 .soAnswer p { color: #10181c; font-weight: 800; }
+.night .soAnswer { background: #2b3b42; color: #fff; }
+.night .soAnswer p { color: #fff; }
 .soAsk { color: var(--accent); }
 .soYear { color: var(--accent); font: calc(var(--u) * 14)/1 var(--display); animation: soPop .4s; }
 .soYears { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em 1em; font-size: calc(var(--u) * 2.2); opacity: .95; }

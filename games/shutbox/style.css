@@ -51,6 +51,9 @@ button.sbFlap, .sbFlap {
 .sbFront { display: flex; align-items: center; justify-content: center; padding-top: .12em; font: 400 var(--digit, calc(var(--flap) * .56))/1 var(--display); color: #7a1420; }
 .sbBack { transform: rotateY(180deg); background: repeating-linear-gradient(92deg, #0000 0 1.1cqw, #3b1f0e2e 1.1cqw 1.5cqw), linear-gradient(#a9713a, #8b5626); }
 .sbFlap.picked .sbFront { background: linear-gradient(#ffe9a8, #f2b632); box-shadow: inset 0 0 0 .5cqw #fff, 0 0 2.4cqw #ffd76a; }
+/* Dark mode: dark wood with light numbers. */
+.night .sbFlap:not(.picked) .sbFront { background: repeating-linear-gradient(92deg, #0000 0 1.1cqw, #0003 1.1cqw 1.5cqw), linear-gradient(#54402f, #3f2e20); box-shadow: inset 0 0 0 .35cqw #97703f, inset 0 .8cqw 0 #fff1; color: #fff; }
+.night .sbMini i:not(.shut) { background: #7d6040; }
 
 /* ---------- dice ---------- */
 .sbPit { position: absolute; inset: calc(var(--flap) * 1.62 + 4cqw) 0 0; container-type: size; z-index: 2; pointer-events: none; }
@@ -66,6 +69,9 @@ button.sbFlap, .sbFlap {
 .sbFace .on { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4a2a2a, #1c0d0d); }
 .sbF1 { transform: translateZ(calc(var(--d) * .485)); }
 .sbF1 .on { background: radial-gradient(circle at 40% 35%, #ee4358, #a51228); transform: scale(1.35); }
+.night .sbFace { background: radial-gradient(circle at 40% 35%, #4a4a4a, #2c2c2c); box-shadow: inset 0 0 calc(var(--d) * .1) #000a, inset 0 0 0 calc(var(--d) * .02) #777; }
+.night .sbFace .on { background: #fff; }
+.night .sbF1 .on { background: #ff6b7c; }
 .sbF2 { transform: rotateX(90deg) translateZ(calc(var(--d) * .485)); }
 .sbF3 { transform: rotateY(90deg) translateZ(calc(var(--d) * .485)); }
 .sbF4 { transform: rotateY(-90deg) translateZ(calc(var(--d) * .485)); }

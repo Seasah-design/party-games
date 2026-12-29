@@ -64,6 +64,8 @@
 .jiWindow.open .jiShutter { transform: scaleX(.06); }
 .jiNumber { position: absolute; inset: 0; width: 1.6em; height: 1.6em; margin: auto; border-radius: 50%; background: #fff4dc; color: var(--shutter-dark); font: var(--display-weight) calc(var(--u) * 2.6)/1.6 var(--display); text-align: center; }
 .jiWindow.open .jiNumber { opacity: 0; }
+.night .jiWindow { border-color: #8f7c66; }
+.night .jiNumber { background: #2f2a26; color: #fff; }
 .jiStatus { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 4); width: 100%; height: calc(var(--u) * 10); }
 .jiStatus .jiPots { font-size: calc(var(--u) * 7.5); }
 .jiStatus .jiSecs { font-size: calc(var(--u) * 7); }
