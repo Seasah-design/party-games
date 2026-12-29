@@ -64,8 +64,8 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .scoreBar { display: flex; align-items: center; justify-content: center; gap: 8px; height: var(--bar); }
 .count { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: var(--bar); height: var(--bar); padding: 0 8px; border-radius: 12px; color: #fff; font-size: calc(var(--bar) * .52); font-weight: 800; line-height: 1; }
 .count small { font-size: max(12px, calc(var(--bar) * .3)); font-weight: 800; }
-.count .side { display: grid; text-align: start; line-height: 1.35; }
-.count small.lead { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count .side { display: grid; gap: 0; text-align: start; line-height: 1.35; }
+.count small.lead { margin: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .host .scoreBar .count { gap: 14px; padding: 0 14px; font-size: calc(var(--bar) * .72); }
 .host .count small { font-size: max(13px, calc(var(--bar) * .33)); }
 .phone .scoreBar .count { flex: 1; justify-content: space-between; padding: 0 7px; }
