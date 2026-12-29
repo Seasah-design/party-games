@@ -49,6 +49,7 @@ const game = {
   maxPlayers: rules.MAX,
   settings: { level: 0 },
   state: null,
+  spot: (st) => [st.turn],
 
   onStart(players, settings) {
     if (players.length > rules.MAX) return S.tooMany;

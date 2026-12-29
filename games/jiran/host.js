@@ -213,6 +213,7 @@ const game = {
   minPlayers: 2,
   settings: loadSettings(),
   get state() { return st; },
+  spot: () => (st.phase === "turn" || st.phase === "steal" ? [st.who] : []),
 
   onStart(players, settings) {
     const ids = shuffle(players.map((p) => p.id));

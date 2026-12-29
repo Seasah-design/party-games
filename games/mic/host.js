@@ -222,6 +222,7 @@ const game = {
   minPlayers: 2,
   settings: loadSettings(),
   get state() { return st; },
+  spot: () => [st.singer],
 
   onStart(players, settings) {
     if (!pool(settings.lists).length) return S.noWords;

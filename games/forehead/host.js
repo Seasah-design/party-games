@@ -99,6 +99,7 @@ const game = {
   minPlayers: 2,
   settings: loadSettings(),
   get state() { return st; },
+  spot: () => [guesser()],
 
   onStart(players, settings) {
     const ids = players.map((p) => p.id), inTeams = settings.teams && ids.length >= TEAMS_FROM;

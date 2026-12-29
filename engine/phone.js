@@ -1,5 +1,6 @@
 // The phone: join form, connection status, and showing the running game's view.
 import S from "../strings.js";
+import { createCamera } from "./faces.js";
 import { fullButton } from "./full.js";
 import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
@@ -67,6 +68,8 @@ export function runPhone(app) {
     const darkBar = dark(), darkLead = dark(), darkHow = dark(); // one for each place it stands
     const farLead = el("div.farBar"); // the leader finds it in the window with everything else
     const lead = leadControls((m) => net.send({ ...m, t: "l" }), code, farLead);
+    let faces = false; // the big screen takes the faces of players far away
+    const camera = createCamera((m) => net.send(m), () => { if (view) drawFar(); });
     let inGame = false; // what is on the screen was drawn by a game
     let drawn = 0; // a slow game import must not draw over something newer
     const title = el("h2", el("bdi", name));
@@ -78,9 +81,9 @@ export function runPhone(app) {
       store.set("party-active", { code, name, far }, session());
       store.set("party-room", { code, name, far });
     };
-    const setFar = (on) => { far = on; remember(); net.send({ t: "far", on }); drawFar(); if (view && !view.g) draw(); };
+    const setFar = (on) => { if (!on) camera.stop(); far = on; remember(); net.send({ t: "far", on }); drawFar(); if (view && !view.g) draw(); };
     app.replaceChildren(el("div.phone",
-      el("header.top", title, lead.button, how, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
+      el("header.top", camera.view, title, lead.button, how, !testNet && fullButton(S.common.full), el("button", { onclick: () => net.leave() }, S.common.exit)),
       banner, lead.bar, body, farBar));
 
     const net = joinRoom(code, {
@@ -95,6 +98,8 @@ export function runPhone(app) {
         if (msg.t === "hi") {
           title.replaceChildren(el("bdi", msg.name));
           if (Number.isFinite(msg.now)) ahead = msg.now - Date.now();
+          faces = msg.faces === true;
+          if (faces) camera.connect(); else camera.stop();
         }
         if (msg.t === "lead") {
           const before = leads;
@@ -102,11 +107,13 @@ export function runPhone(app) {
           showHow();
           if (leads !== before && view && !view.g) draw(); else if (view) drawFar();
         }
+        if (msg.t === "face") camera.take(msg);
         if (msg.t === "night") night.follow(msg.on);
         if (msg.t === "view") { view = msg; showHow(); draw(); }
         if (msg.t === "live" && live && view && view.g) live(msg.m);
       },
       onEnd(reason) {
+        camera.stop();
         lead.close();
         store.set("party-active", null, session());
         store.set("party-room", null);
@@ -155,7 +162,8 @@ export function runPhone(app) {
     function farParts(dark, close = () => {}) {
       const entry = view && findGame(view.g || view.pick);
       const button = el("button", { onclick: () => { close(); setFar(!far); } }, far ? S.far.off : S.far.ask);
-      return [far && el("p.note", entry && !entry.far ? S.far.needsScreen : S.far.on), button, " ", dark].filter(Boolean);
+      const face = far && faces && navigator.mediaDevices && el(camera.on() ? "button" : "button.go", { onclick: () => { close(); if (camera.on()) camera.stop(); else camera.start(); } }, camera.on() ? S.face.off : S.face.on);
+      return [far && el("p.note", entry && !entry.far ? S.far.needsScreen : S.far.on), camera.problem() && el("p.err", camera.problem()), face, " ", button, " ", dark].filter(Boolean);
     }
     /** Under the waiting page only: a game needs the whole page, so there it stands behind "؟", and for the leader under "control". */
     function drawFar() {

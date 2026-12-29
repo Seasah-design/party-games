@@ -20,7 +20,7 @@ const PEERJS_URLS = [
 
 // STUN servers help two devices find each other. They replace PeerJS's defaults,
 // whose TURN (relay) servers no longer exist (checked December 2026).
-const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
+export const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
 
 // Some networks don't let two devices reach each other directly: some home Wi-Fi
 // (for some phones only), offices, hotels. Those phones send their messages through
