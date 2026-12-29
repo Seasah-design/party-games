@@ -2,7 +2,7 @@
 // and holds an open line (WebSocket) to every phone and screen that is looking at it.
 //
 //   page -> house   {t: "phone", k: phone's key}   {t: "join", n: name}   {t: "do", a: what, id: whom}
-//                   {t: "screen", o: owner's key, r: room of the other games, b: 1 if it has a start button}  {t: "plan", p: how long} {t: "start"} {t: "end"} {t: "new"} {t: "kick", id}   (a phone may send "new" too, after the end)
+//                   {t: "screen", o: owner's key, r: room of the other games, b: 1 if it has a start button}  {t: "plan", p: how long} {t: "start"} {t: "scores", start: of which hunt, list: see board in rules.js} {t: "end"} {t: "new"} {t: "kick", id}   (a phone may send "new" too, after the end)
 //   house -> page   {t: "view", v: {...}}   {t: "no", r: reason}
 import { DurableObject } from "cloudflare:workers";
 import { accountCall } from "./accounts.js";
@@ -30,6 +30,7 @@ export class House extends DurableObject {
       this.owner = await ctx.storage.get("owner");
       this.used = (await ctx.storage.get("used")) || [];
       this.plan = (await ctx.storage.get("plan")) || null;
+      this.scores = (await ctx.storage.get("scores")) || null;
       this.manual = !!(await ctx.storage.get("manual"));
       this.hunt = (await ctx.storage.get("hunt")) || null;
     });
@@ -51,7 +52,7 @@ export class House extends DurableObject {
   }
 
   async webSocketMessage(ws, raw) {
-    if (typeof raw !== "string" || raw.length > 500) return;
+    if (typeof raw !== "string" || raw.length > 6000) return;
     let m;
     try { m = JSON.parse(raw); } catch (e) { return; }
     if (!m || typeof m !== "object") return;
@@ -70,7 +71,15 @@ export class House extends DurableObject {
       if (room) this.showAll(); else this.show(ws);
       return;
     }
+    if (raw.length > 500 && !(who.o && m.t === "scores")) return;
     let changed = !!this.hunt && tick(this.hunt, now);
+    if (who.o && m.t === "scores" && this.hunt && m.start === this.hunt.start && Array.isArray(m.list)) {
+      const list = m.list.slice(0, 60).filter((x) => x && Number.isInteger(x.p) && x.p >= 0 && x.p < 10000)
+        .map((x) => (Number.isInteger(x.i) ? { i: x.i, p: x.p } : { n: cleanName(x.n), p: x.p })).filter((x) => x.i || x.n);
+      this.scores = { start: m.start, list };
+      await this.ctx.storage.put("scores", this.scores);
+      changed = true;
+    }
     const plan = who.o && m.t === "plan" && cleanPlan(m.p);
     if (plan) {
       this.plan = plan;
@@ -139,7 +148,7 @@ export class House extends DurableObject {
     const who = ws.deserializeAttachment();
     if (!who) return;
     const now = Date.now();
-    const v = who.o ? { ...screenView(this.hunt, now), plan: this.plan, choices: CHOICES } : { ...phoneView(this.hunt, who.k, now), room: this.room() };
+    const v = who.o ? { ...screenView(this.hunt, now, this.scores), plan: this.plan, choices: CHOICES } : { ...phoneView(this.hunt, who.k, now, this.scores), room: this.room() };
     try { ws.send(JSON.stringify({ t: "view", v })); } catch (e) { /* it is closing */ }
   }
 
