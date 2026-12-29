@@ -15,6 +15,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONObject;
+
 /**
  * The big screen and the host's own phone: two pages of the same site, side by side.
  * The host's phone joins the room over the network like every other phone, so the site needs nothing extra.
@@ -41,6 +43,7 @@ class Pages {
     private Watcher watcher;
     private boolean started; // false once the host has closed the room
     private String code = "";
+    private String name;     // the host as a player, once they have started
     private int waited;
     private boolean offline;
 
@@ -49,8 +52,8 @@ class Pages {
         bigContext = new MutableContextWrapper(app);
         phoneContext = new MutableContextWrapper(app);
         boolean onTv = MainActivity.isTv(app);
-        big = new Page(bigContext, onTv);
-        phone = new Page(phoneContext, false);
+        big = new Page(bigContext, true, onTv);
+        phone = new Page(phoneContext, false, false);
         big.setWebViewClient(new Client(true));
         phone.setWebViewClient(new Client(false));
         big.setWebChromeClient(new Chrome());
@@ -68,14 +71,33 @@ class Pages {
         changed();
     }
 
+    /** The host starts, and is in the room at once: no code to type and nothing to fill in. */
+    void enter(String as) {
+        name = as;
+        if (!started) open();
+        loadPhone();
+        changed();
+    }
+
+    /** The page of a phone goes straight into the room it finds here: see runPhone() in engine/phone.js. */
+    private void loadPhone() {
+        if (code.isEmpty() || name == null) { phone.loadUrl("about:blank"); return; }
+        String me = JSONObject.quote(name), link = invitation();
+        big.evaluateJavascript("localStorage.setItem('party-name', JSON.stringify(" + me + "));"
+            + "localStorage.setItem('party-room', JSON.stringify({ code: '" + code + "', name: " + me + ", far: false }))",
+            (done) -> phone.loadUrl(link));
+    }
+
     /** The room is closed. */
     private void stop() {
         started = false;
+        name = null;
         big.loadUrl("about:blank");
         changed();
     }
 
     boolean isStarted() { return started; }
+    boolean hasEntered() { return name != null; }
     boolean hasRoom() { return !code.isEmpty(); }
     boolean isOffline() { return offline; }
     String code() { return code; }
@@ -119,7 +141,7 @@ class Pages {
             waited = 0;
             offline = offline && now.isEmpty();
             code = now;
-            phone.loadUrl(code.isEmpty() ? "about:blank" : invitation());
+            loadPhone();
             changed();
         });
         handler.postDelayed(this::readCode, 1000);

@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ألعاب السهرة</string>
-    <string name="to_tv">📺 على التلفزيون</string>
+    <string name="to_tv">على التلفزيون</string>
     <string name="invite">ادعُ أصدقاءك</string>
     <string name="send_link">أرسل الرابط</string>
     <string name="done">تم</string>
     <string name="new_room">غرفة جديدة</string>
-    <string name="opening">نفتح الغرفة…</string>
-    <string name="stop_tv">📺 أوقف العرض</string>
+    <string name="step_start">١. اكتب اسمك وابدأ السهرة</string>
+    <string name="step_friends">٢. أصدقاؤك يمسحون الرمز ويلعبون من هواتفهم</string>
+    <string name="step_tv">٣. اعرض اللعبة على التلفزيون ليراها الجميع</string>
+    <string name="name">اسمك</string>
+    <string name="start">ابدأ السهرة</string>
+    <string name="scan">أصدقاؤك يمسحون هذا الرمز</string>
+    <string name="opening">لحظة…</string>
+    <string name="stop_tv">أوقف العرض</string>
     <string name="close">✕</string>
     <string name="close_with_tv">ستُغلق الغرفة ويتوقف العرض على التلفزيون. اقطع الاتصال بالتلفزيون في الشاشة التالية.</string>
     <string name="close_and_stop">أغلق وأوقف العرض</string>

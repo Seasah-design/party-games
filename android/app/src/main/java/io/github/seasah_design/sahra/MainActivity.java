@@ -17,6 +17,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.InputFilter;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
@@ -24,11 +25,15 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,7 +43,7 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
 /**
- * A TV shows the big screen. A phone shows the host's own player page, upright, with a button to
+ * A TV shows the big screen. A phone first says what the app does and asks for a name; then it shows the host's own player page, upright, with a button to
  * invite the others; the big screen runs unseen, and goes to a TV connected as a second display.
  */
 public class MainActivity extends Activity implements Pages.Watcher, DisplayManager.DisplayListener {
@@ -57,6 +62,9 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
     private TextView toTv, retry, again;
     private LinearLayout offline, closed;
     private TextView opening;
+    private ScrollView start;
+    private EditText name;
+    private boolean inviteNext; // the first thing to do in a new room
 
     static boolean isTv(Context context) {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
@@ -93,14 +101,29 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
 
     private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
-    private TextView button(int text, View.OnClickListener onClick) {
-        TextView b = new TextView(this);
+    /** A rounded box like those of the site. `main`: the one to press. */
+    private GradientDrawable box(boolean main) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(getColor(R.color.icon_back));
-        shape.setCornerRadius(dp(20));
-        b.setBackground(shape);
+        shape.setColor(getColor(main ? R.color.go : R.color.panel));
+        shape.setCornerRadius(dp(14));
+        if (!main) shape.setStroke(dp(2), getColor(R.color.line));
+        return shape;
+    }
+
+    /** The site's own letters, also in Android's dialogs. */
+    private void dress(View v) {
+        if (v instanceof TextView) ((TextView) v).setTypeface(getResources().getFont(R.font.cairo));
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) dress(((ViewGroup) v).getChildAt(i));
+    }
+
+    private void show(AlertDialog.Builder dialog) { dress(dialog.show().getWindow().getDecorView()); }
+
+    private TextView button(int text, boolean main, View.OnClickListener onClick) {
+        TextView b = new TextView(this);
+        b.setBackground(box(main));
         b.setText(text);
-        b.setTextColor(Color.BLACK);
+        b.setTypeface(getResources().getFont(R.font.cairo));
+        b.setTextColor(getColor(main ? R.color.go_text : R.color.text));
         b.setTextSize(15);
         b.setGravity(Gravity.CENTER);
         b.setMinHeight(dp(40));
@@ -119,14 +142,14 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(12), dp(4), dp(12), dp(4));
-        TextView invite = button(R.string.invite, (v) -> invite());
-        toTv = button(R.string.to_tv, (v) -> openCast());
+        TextView invite = button(R.string.invite, true, (v) -> invite());
+        toTv = button(R.string.to_tv, false, (v) -> openCast());
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
         gap.setMarginEnd(dp(8));
         bar.addView(invite, gap);
         bar.addView(toTv);
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        TextView close = button(R.string.close, (v) -> askToClose());
+        TextView close = button(R.string.close, false, (v) -> askToClose());
         close.setContentDescription(getString(R.string.close_question));
         bar.addView(close);
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
@@ -138,20 +161,83 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         opening.setBackgroundColor(getColor(R.color.night));
         stage.addView(opening, new FrameLayout.LayoutParams(-1, -1));
 
-        retry = button(R.string.retry, (v) -> pages.open());
+        retry = button(R.string.retry, true, (v) -> pages.open());
         offline = cover(label(R.string.offline), retry);
 
-        again = button(R.string.new_room, (v) -> pages.open());
+        again = button(R.string.new_room, true, (v) -> pages.open());
         closed = cover(label(R.string.app_name), again);
+
+        buildStart();
 
         root.setOnApplyWindowInsetsListener((v, insets) -> { fit(insets); return insets; });
         setContentView(root);
     }
 
+    /** The first screen of a phone: what happens this evening, a name, and one button. */
+    private void buildStart() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setGravity(Gravity.CENTER);
+        page.setPadding(dp(24), dp(16), dp(24), dp(16));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.icon_front);
+        page.addView(logo, new LinearLayout.LayoutParams(dp(150), dp(150)));
+        TextView title = label(R.string.app_name);
+        title.setTypeface(getResources().getFont(R.font.lalezar));
+        title.setTextSize(38);
+        page.addView(title);
+
+        for (int step : new int[] { R.string.step_start, R.string.step_friends, R.string.step_tv }) {
+            TextView line = label(step);
+            line.setTextSize(17);
+            line.setGravity(Gravity.START);
+            line.setPadding(0, dp(6), 0, 0);
+            page.addView(line, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        name = new EditText(this);
+        name.setTypeface(getResources().getFont(R.font.cairo));
+        name.setTextColor(getColor(R.color.text));
+        name.setHintTextColor(getColor(R.color.line));
+        name.setHint(R.string.name);
+        name.setTextSize(20);
+        name.setSingleLine(true);
+        name.setFilters(new InputFilter[] { new InputFilter.LengthFilter(16) }); // as many as the site takes
+        name.setImeOptions(EditorInfo.IME_ACTION_GO);
+        name.setOnEditorActionListener((v, action, key) -> { enter(); return true; });
+        name.setBackground(box(false));
+        name.setPadding(dp(16), dp(10), dp(16), dp(10));
+        name.setText(getPreferences(MODE_PRIVATE).getString("name", ""));
+        LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(-1, -2);
+        wide.setMargins(0, dp(20), 0, dp(12));
+        page.addView(name, wide);
+        TextView go = button(R.string.start, true, (v) -> enter());
+        go.setTextSize(20);
+        go.setMinHeight(dp(56));
+        page.addView(go, new LinearLayout.LayoutParams(-1, -2));
+
+        start = new ScrollView(this);
+        start.setFillViewport(true);
+        start.setBackgroundColor(getColor(R.color.night));
+        start.addView(page, new FrameLayout.LayoutParams(-1, -2));
+        stage.addView(start, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void enter() {
+        String typed = name.getText().toString().trim();
+        if (typed.isEmpty()) { name.requestFocus(); getSystemService(InputMethodManager.class).showSoftInput(name, 0); return; }
+        getPreferences(MODE_PRIVATE).edit().putString("name", typed).apply();
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(name.getWindowToken(), 0);
+        inviteNext = true;
+        pages.enter(typed);
+    }
+
     private TextView label(int text) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextColor(Color.WHITE);
+        t.setTypeface(getResources().getFont(R.font.cairo));
+        t.setTextColor(getColor(R.color.text));
         t.setTextSize(24);
         t.setGravity(Gravity.CENTER);
         return t;
@@ -181,7 +267,8 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
 
     private void draw() {
         if (closing) return;
-        boolean phone = !onTv && pages.hasRoom();
+        boolean waiting = !onTv && !pages.hasEntered(); // for the host to start
+        boolean phone = !onTv && !waiting && pages.hasRoom();
         pages.phone.moveTo(stage);
         if (tv != null) pages.big.moveTo(tv.findViewById(android.R.id.content));
         else pages.big.moveTo(stage);
@@ -193,11 +280,13 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         pages.big.setVisibility(unseen ? View.INVISIBLE : View.VISIBLE);
         bar.setVisibility(phone ? View.VISIBLE : View.GONE);
         toTv.setText(tv == null ? R.string.to_tv : R.string.stop_tv);
+        start.setVisibility(waiting ? View.VISIBLE : View.GONE);
         opening.setVisibility(!onTv && !phone ? View.VISIBLE : View.GONE);
-        show(offline, retry, pages.isStarted() && pages.isOffline());
-        show(closed, again, !pages.isStarted());
+        show(offline, retry, !waiting && pages.isStarted() && pages.isOffline());
+        show(closed, again, !waiting && !pages.isStarted());
         setRequestedOrientation(onTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         fillScreen(onTv);
+        if (phone && inviteNext) { inviteNext = false; invite(); }
     }
 
     /** The QR code to hold up, and the link to send. */
@@ -207,6 +296,10 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(20), dp(20), dp(20), 0);
+        TextView say = label(R.string.scan);
+        say.setTextSize(19);
+        say.setPadding(0, 0, 0, dp(12));
+        box.addView(say);
         ImageView picture = new ImageView(this);
         picture.setImageBitmap(qr(link));
         picture.setContentDescription(getString(R.string.invite));
@@ -217,10 +310,10 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
         code.setLetterSpacing(0.2f);
         code.setPadding(0, dp(12), 0, 0);
         box.addView(code);
-        new AlertDialog.Builder(this).setView(box)
+        show(new AlertDialog.Builder(this).setView(box)
             .setPositiveButton(R.string.send_link, (d, w) -> startActivity(Intent.createChooser(
                 new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null)))
-            .setNegativeButton(R.string.done, null).show();
+            .setNegativeButton(R.string.done, null));
     }
 
     private static Bitmap qr(String text) {
@@ -343,11 +436,11 @@ public class MainActivity extends Activity implements Pages.Watcher, DisplayMana
     }
 
     private void askToClose() {
-        if (!pages.isStarted()) { close(); return; }
+        if (!pages.isStarted() || (!onTv && !pages.hasEntered())) { close(); return; }
         AlertDialog.Builder question = new AlertDialog.Builder(this).setNegativeButton(R.string.no, null);
         if (tv == null) question.setMessage(R.string.close_question).setPositiveButton(R.string.yes, (d, w) -> close());
         else question.setMessage(R.string.close_with_tv).setPositiveButton(R.string.close_and_stop, (d, w) -> { openCast(); close(); });
-        question.show();
+        show(question);
     }
 
     private void close() {
