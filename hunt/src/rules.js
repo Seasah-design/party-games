@@ -287,12 +287,27 @@ export function act(h, key, what, now, id = 0) {
 /** Points: one for each catch, and one for each hunter spotted. */
 export const count = (h, id) => h.log.filter((l) => l.hunter === id).length + spots(h).filter((s) => s.by === id).length;
 
-function results(h) {
+/**
+ * The ranking of the evening, for everybody to see: who is here, who is still in, the points of the hunt (n),
+ * all points together (p), and a nickname (k). Never who hunts whom. `scores` = {start, list}: what the other games gave, from
+ * the big screen, for a hunter ({i: id, p, k}) or for someone who only plays those ({n: name, p, k}).
+ */
+function board(h, scores) {
+  const list = scores && scores.start === h.start ? scores.list : [];
+  const more = (id) => list.find((x) => x.i === id) || { p: 0 };
+  return h.players.map((p) => ({ id: p.id, name: p.name, in: p.in, n: count(h, p.id), p: count(h, p.id) + more(p.id).p, ...(more(p.id).k && { k: more(p.id).k }) }))
+    .filter((x) => x.p || !byId(h, x.id).left)
+    .concat(list.filter((x) => x.n).map((x) => ({ name: x.n, in: null, n: 0, p: x.p, ...(x.k && { k: x.k }) })))
+    .sort((a, b) => b.p - a.p || (b.in === true) - (a.in === true));
+}
+
+function results(h, scores) {
   const name = (id) => byId(h, id).name;
   const most = Math.max(0, ...h.players.map((p) => count(h, p.id)));
   return {
     winners: most ? h.players.filter((p) => count(h, p.id) === most).map((p) => p.name) : [],
     most,
+    board: board(h, scores),
     log: h.log.map((l) => ({ hunter: name(l.hunter), victim: name(l.victim), challenge: l.challenge })),
     spots: spots(h).map((s) => ({ by: name(s.by), hunter: name(s.hunter), challenge: s.challenge })),
     open: alive(h).filter((p) => p.target && p.target !== p.id).map((p) => ({ hunter: p.name, victim: name(p.target), challenge: p.challenge })),
@@ -303,11 +318,11 @@ function results(h) {
 const clock = (h, now) => gathering(h) ? { now, end: 0, night: 0, back: false } : ({ now, end: h.end || 0, night: isNight(h, now) ? h.night.to : 0, back: !!h.night && !h.woke });
 
 /** Everything one phone may know. Nothing else is ever sent to it. */
-export function phoneView(h, key, now = 0) {
+export function phoneView(h, key, now = 0, scores = null) {
   const p = h && h.players.find((x) => x.key === key);
   if (!p || p.left) return { s: "new" };
-  if (h.ended) return { s: "end", name: p.name, ...results(h) };
-  const me = { name: p.name, count: count(h, p.id), ...clock(h, now) };
+  if (h.ended) return { s: "end", id: p.id, name: p.name, ...results(h, scores) };
+  const me = { id: p.id, name: p.name, board: board(h, scores), count: count(h, p.id), ...clock(h, now) };
   if (!p.in) return { s: "out", ...me };
   if (!h.dealt) return { s: "wait", ...me, need: Math.max(0, MIN - alive(h).length) };
   if (!p.target) return { s: "alone", ...me };
@@ -325,9 +340,9 @@ export function phoneView(h, key, now = 0) {
 }
 
 /** The big screen: no secrets, and no names of hunters and victims, until the end. */
-export function screenView(h, now = 0) {
+export function screenView(h, now = 0, scores = null) {
   if (!h) return { s: "empty", players: [], need: MIN };
   const players = h.players.filter((p) => !p.left).map((p) => ({ id: p.id, name: p.name }));
-  if (h.ended) return { s: "end", players, ...results(h) };
-  return { ...clock(h, now), s: h.dealt ? "hunt" : "wait", players, need: Math.max(0, MIN - alive(h).length), caught: h.log.length };
+  if (h.ended) return { s: "end", start: h.start, players, ...results(h, scores) };
+  return { ...clock(h, now), start: h.start, board: board(h, scores), s: h.dealt ? "hunt" : "wait", players, need: Math.max(0, MIN - alive(h).length), caught: h.log.length };
 }

@@ -153,3 +153,28 @@ button.wrWire, .wrWire {
 .wrPhone button.wrWire[aria-pressed="true"] { --cable: var(--accent); --tag: var(--accent); --text: var(--on-accent); background: #ffffff2e; box-shadow: inset 0 0 0 3px #fff; }
 .wrBar { position: fixed; inset: auto 0 0; z-index: 5; padding: 8px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: linear-gradient(transparent, var(--bg) 25%); }
 .wrBar button { display: flex; max-width: 460px; min-height: 58px; margin: 0 auto; font-size: var(--t4); line-height: 1.3; }
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .wrGame { grid-template: "head side" auto "racks racks" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) 5.4rem; gap: .4rem .6rem; }
+  .wrHead .stage { font-size: var(--t6); }
+  .wrHead .lead { font-size: var(--t3); line-height: 1.4; }
+  .wrGenerator { padding-top: 0; }
+  .wrMeter { margin-bottom: 3px; }
+  .wrMeter i { height: .5rem; }
+  .wrBody { padding: 0 .3rem; border-width: 3px; border-radius: 12px; }
+  .wrBody span { font-size: var(--t7); }
+  .wrBody small { font-size: var(--t1); line-height: 1.4; }
+  .wrSmoke i { top: .6rem; }
+  .wrRack { --w: min((100cqw - 6.6rem) / (var(--wires) + 1), var(--h) * .8, 4rem); gap: .4rem; padding-inline: .4rem .3rem; border-inline-start-width: 5px; }
+  .wrName { width: 4.6rem; }
+  .wrName b { font-size: var(--t3); }
+  .wrLine { gap: 2px; }
+  .wrNumber { padding-bottom: .15rem; border-radius: 6px; }
+  .wrNumber b { font-size: var(--t3); }
+  .wrNumber span { gap: 1px; }
+  .wrNumber i { width: .3rem; height: .3rem; }
+  .wrGap { width: .5rem; }
+  .wrSpot { width: .35rem; }
+  .wrLegend { font-size: var(--t1); }
+}

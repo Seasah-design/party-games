@@ -336,8 +336,9 @@ export async function runHost(app) {
 
   /** What someone's own phone shows of it. The keys in the ranking stay here. */
   function placeOf(id) {
-    const mine = evening.games ? ranking().find((x) => x.key === players.get(id).key) : null;
-    return mine && { place: mine.place, p: mine.p, gain: mine.gain, game: evening.last && evening.last.game };
+    const list = ranking(), { key } = players.get(id);
+    const mine = evening.games ? list.find((x) => x.key === key) : null;
+    return mine && { all: list.map((x) => ({ name: x.name, p: x.p, gain: x.gain, place: x.place, here: x.here, nick: x.nick, mine: x.key === key })), nick: mine.nick, place: mine.place, p: mine.p, gain: mine.gain, game: evening.last && evening.last.game };
   }
 
   function addPoints(result) {
@@ -687,7 +688,7 @@ export async function runHost(app) {
         leadLine,
         entry && auto,
         playersTitle, chips),
-      entry ? el("section", setup(), el("div.row.actions", startButton,
+      entry ? el("section", setup(), el("div.row.actions", startButton, game.settingsView && setupMore(),
         el("button", { onclick: () => choose(null) }, S.host.otherGame), startNote)) : el("section",
         el("div.chooseTop", chooseTitle, wheelButton), peek,
         cards = el("div.games.actions", { "data-tv": true }, games.map((g) =>
@@ -709,6 +710,15 @@ export async function runHost(app) {
   // A game that also has a version without a room (one phone, or no phones) offers it here, not on the home page.
   // Touching the settings starts the countdown over.
   const touched = () => { if (counting) counting.restart(); };
+  // An upright phone has no room for the settings: there this button shows them instead of the rest (style.css).
+  const setupMore = () => {
+    const button = el("button.setupMore", { "data-tv": true, "aria-expanded": "false", onclick: () => {
+      const open = button.closest(".lobby").classList.toggle("settingUp");
+      button.setAttribute("aria-expanded", String(open));
+      button.textContent = open ? S.lead.done : S.wheel.settings;
+    } }, S.wheel.settings);
+    return button;
+  };
   const setup = () => el("section.panel", { onpointerdown: touched, onkeydown: touched, oninput: touched },
     el("div.setupTop", art(entry), el("div", el("h3", entry.name), stepsList(entry),
       entry.local && el("p.noRoom", { "data-tv": true }, S.host.noRoom, " ",

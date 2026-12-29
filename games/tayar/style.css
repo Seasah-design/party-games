@@ -110,3 +110,12 @@
 .tyList bdi { flex: 1; text-align: start; }
 .tyList b { color: var(--accent); }
 .tyList .me { box-shadow: 0 0 0 2px var(--accent); }
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .tyStage { --u: min(1.8cqw, 1.3cqh); }
+  .tyRows.three, .tyRows.four { grid-template-columns: 1fr 1fr; }
+  .tyBoard h3 { font-size: var(--t2); }
+  .tyScore { flex: 1 1 40%; padding-block: 0; font-size: var(--t3); }
+  .tyBoard.many .tyScore { flex: 1 1 28%; padding-inline: 6px; font-size: var(--t1); }
+}

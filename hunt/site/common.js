@@ -104,6 +104,18 @@ export function openLine(house, hello, { onView, onNo, onStatus }) {
   return (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); else wake(); };
 }
 
+/** Who is here, who is still in, and the points. Before the start only the names. */
+export function board(v) {
+  const B = S.board, list = v.board || [];
+  const hunting = list.filter((p) => p.in !== null); // the others only play the other games
+  if (v.s === "wait") return el("section.board", el("h3", `${B.here}: ${hunting.length}`), el("div.names", hunting.map((p) => el("span.chip", el("bdi", p.name)))));
+  const place = (p) => 1 + list.filter((x) => x.p > p.p).length;
+  return el("section.board", el("h3", B.title), el("p.note", B.all), v.s !== "end" && el("p.left", B.left(list.filter((p) => p.in).length, hunting.length)),
+    el("ol", list.map((p) => el(p.in !== false || v.s === "end" ? "li" : "li.gone",
+      el("span.place", p.p ? ["🥇", "🥈", "🥉"][place(p) - 1] || String(place(p)) : ""),
+      el("span.who", el("bdi", p.name), p.k && el("small.nick", p.k)), p.in === false && v.s !== "end" && el("small", B.out), el("b", String(p.p))))));
+}
+
 /** Who caught whom, for both pages. */
 export function results(v) {
   const R = S.result;
@@ -111,6 +123,7 @@ export function results(v) {
     v.winners.length
       ? [el("p.lead", R.winner), el("p.winner", v.winners.map((n, i) => [i > 0 && "، ", nameTag(n)])), el("p.note", R.most(v.most))]
       : el("p.winner", R.none),
+    v.board && v.board.some((p) => p.p) && board(v),
     v.log.length > 0 && el("table", el("thead", el("tr", el("th", R.hunter), el("th", R.victim), el("th", R.task))),
       el("tbody", v.log.map((l) => el("tr", el("td", nameTag(l.hunter)), el("td", nameTag(l.victim)), el("td", l.challenge))))),
     v.spots.length > 0 && el("table", el("thead", el("tr", el("th", R.awake), el("th", R.spotted), el("th", R.task))),

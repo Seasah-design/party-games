@@ -139,3 +139,15 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .foot .stop[aria-pressed="true"] { background: var(--accent); }
 .foot .confirm { gap: .4em; font-size: var(--t4); }
 .phone:has(> main .cipherJoin .go) > .leadBar { display: none; } /* the same button is on this page */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .cipherSeats > section:first-child .note { margin: 4px 0 0; line-height: 1.35; }
+  .cipherSeats .lead { margin: 0; font-size: var(--t3); }
+  .cipherSeats h2 { font-size: var(--t5); }
+  .seatList { gap: 8px; margin: 0; }
+  .host .seat { padding: 6px 12px; font-size: var(--t3); line-height: 1.5; }
+  .cipherSeats .note { margin: 0; }
+  .host .cipherSeats .actions { gap: 6px; margin: 0; }
+  .cipherSeats .actions button { flex: 1 1 40%; min-height: 44px; padding: 2px 6px; font-size: var(--t3); }
+}

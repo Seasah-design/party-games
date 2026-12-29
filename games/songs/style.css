@@ -107,3 +107,12 @@
 main:has(> .soPhone) { display: grid; grid-template-columns: minmax(0, 1fr); } /* as high as what is left */
 .soSetup { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .soSetup > :not(.field) { grid-column: 1 / -1; }
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .soMain { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; }
+  .soStage, .soStage > * { --u: min(2cqw, 1.2cqh); }
+  .soSide { flex-flow: row wrap; }
+  .soRow { flex: 1 1 40%; min-width: 0; padding-block: 0; font-size: var(--t2); }
+  .soSide:has(> :nth-child(9)) .soRow { flex-basis: 28%; border-inline-start-width: 5px; font-size: var(--t1); }
+}

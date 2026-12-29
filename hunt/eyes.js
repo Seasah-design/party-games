@@ -11,6 +11,7 @@ const EYES = '<svg viewBox="0 0 60 34" aria-hidden="true"><g fill="#fff" stroke=
 const withEyes = (button) => { button.insertAdjacentHTML("afterbegin", EYES); return button; };
 
 // ---------- the phones ----------
+let tellHost = null, me = 0; // which hunter this phone is, for the ranking of the evening
 let house = "", news = false, sheet = null, frame = null, button = null;
 
 function show() {
@@ -34,10 +35,12 @@ function sheetOver(page, id) {
 }
 
 /** The big screen says which secret game goes with this room, or "" for none. */
-export function huntIs(id) {
+export function huntIs(id, tell) {
+  tellHost = tell;
   id = /^[a-z2-9]{20}$/.test(id) ? id : "";
-  if (id === house) return;
+  if (id === house) { if (id && me && tell) tell(me); return; }
   house = id;
+  me = 0;
   news = false;
   if (sheet) sheet.remove();
   sheet = frame = null;
@@ -47,7 +50,7 @@ export function huntIs(id) {
 addEventListener("message", (e) => {
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data) return;
   if (e.data.hunt === "close") open(false);
-  if (e.data.hunt === "state") { news = !!e.data.news; show(); }
+  if (e.data.hunt === "state") { news = !!e.data.news; show(); if (e.data.id && e.data.id !== me) { me = e.data.id; if (tellHost) tellHost(me); } }
 });
 
 /** For the top row of a phone. It is hidden while the secret game is off. */
@@ -62,19 +65,19 @@ const inApp = / wv\)/.test(navigator.userAgent); // the Android app can neither 
 const codeLink = (id) => new URL(`../code#${id}`, inApp ? location.href.replace(/^https:/, "http:") : location.href).href;
 
 /**
- * The switch, and what belongs to it while it is on. `send` takes {v: on}, {p: how long}, {d: "start", "end" or "new"} or {k: a person}.
+ * The switch, and what belongs to it while it is on. `send` takes {v: on}, {p: how long}, {d: "start", "end", "new" or "board"} or {k: a person}.
  * set(state) takes state() of tellRoom, or null where there is nothing to switch.
  */
-export function huntPanel(send, showResults) {
+export function huntPanel(send, onScreen) {
   const T = W.panel, P = W.plan;
   let now = null, last = "";
   const toggle = withEyes(el("button.huntSwitch", { role: "switch", onclick: () => send({ v: !now.on }) }, el("b", W.title), el("i")));
   const inner = el("div.huntMore"), more = el("details", el("summary", T.more), inner);
-  const results = el("button.go.wide", { onclick: showResults }, T.results);
+  const board = el("button.huntBoard", { onclick: () => send({ d: "board" }) }); // opens on the big screen, for everybody
   const link = inApp ? el("a.button.go", { target: "_blank" }, W.link.button) // the page that opens has the same button
     : el("button.go", { onclick: sender(() => huntLink(now.id, "../"), W.link) }, W.link.button);
   const start = el("button.go", { onclick: () => sure(T.startAsk(now.people.length), { d: "start" })() });
-  const node = el("div.huntPanel", { "data-tv": true, hidden: true }, toggle, el("div.huntGo", link, start), results, more);
+  const node = el("div.huntPanel", { "data-tv": true, hidden: true }, toggle, el("div.huntGo", link, start), el("div.huntLine", more, board));
   document.addEventListener("click", (e) => { // a press anywhere else closes the options, but not one in a question they ask
     if (more.open && !e.composedPath().some((x) => x === more || x.localName === "dialog")) more.open = false;
   });
@@ -104,7 +107,12 @@ export function huntPanel(send, showResults) {
     if (!state) return;
     toggle.setAttribute("aria-checked", String(state.on));
     more.hidden = !state.on || !state.plan;
-    results.hidden = !showResults || !state.on || state.s !== "end";
+    board.hidden = more.hidden || state.s === "empty";
+    if (!board.hidden) {
+      const left = (state.board || []).filter((p) => p.in).length;
+      board.textContent = `${onScreen ? "🏆" : "📺"} ${state.s === "end" ? T.results : state.s === "wait" ? T.here(left) : W.board.left(left, state.board.filter((p) => p.in !== null).length)}`;
+      board.classList.toggle("go", state.s === "end");
+    }
     link.hidden = more.hidden || state.s === "end";
     start.hidden = more.hidden || !["empty", "wait"].includes(state.s);
     if (!start.hidden) {
@@ -118,8 +126,11 @@ export function huntPanel(send, showResults) {
   return node;
 }
 
-/** The big screen's side. `changed(id)` runs when something changed, with what the phones need: see huntIs. */
-export function tellRoom(room, changed, failed) {
+/**
+ * The big screen's side. `changed(id)` runs when something changed, with what the phones need: see huntIs.
+ * `points` leads to the evening of engine/evening.js: {evening(), people(), ranking(), keep()}.
+ */
+export function tellRoom(room, changed, failed, points) {
   const read = () => { try { return JSON.parse(localStorage.getItem("hunt-house")); } catch (e) { return null; } };
   const KEY = "hunt-on"; // for this evening: this tab only
   if (new URLSearchParams(location.search).get("hunt") === "1") { // older versions of the Android app ask for it at the start
@@ -132,7 +143,7 @@ export function tellRoom(room, changed, failed) {
   const say = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   const setPlan = ({ days, end, from, to }) => say({ t: "plan", p: { days, end, from, to, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
   const id = () => (on ? mine.id : "");
-  const state = () => ({ on, id: id(), ...(on && view && { s: view.s, need: view.need, plan: view.plan, choices: view.choices, people: view.players }) });
+  const state = () => ({ on, id: id(), ...(on && view && { s: view.s, need: view.need, board: view.board, plan: view.plan, choices: view.choices, people: view.players }) });
   const tell = () => { panel.set(state()); changed(id()); };
 
   function connect() {
@@ -148,14 +159,48 @@ export function tellRoom(room, changed, failed) {
       if (!view.plan) setPlan(PLANS[1]);
       if (fresh && view.s === "end") say({ t: "new" }); // turned on again after the last one ended
       fresh = false;
+      sync();
       tell();
     };
     line.onclose = () => {
       clearInterval(beat);
       if (ws !== line) return;
       ws = null;
+      sent = "";
       if (on) again = setTimeout(connect, Math.min(1000 * 2 ** fails++, 15000));
     };
+  }
+
+  // ---------- one ranking for the hunt and all other games ----------
+  const hunters = new Map(); // the key of someone in this room -> who they are in the hunt, as their phone says
+  let sent = "";
+  /** The hunt's points go into the evening, and the evening's other points go to the hunt's own pages. */
+  function sync() {
+    if (!on || !view || !view.board) return;
+    const people = points.people(), rows = view.board.filter((x) => x.id);
+    const keyOf = (x) => ([...hunters].find(([, id]) => id === x.id) || [])[0]
+      || (people.find((p) => p.name === x.name && !hunters.has(p.key)) || {}).key || `hunt:${view.start}:${x.id}`;
+    const keys = new Map(rows.map((x) => [keyOf(x), x])), give = {}, out = [...keys].filter(([, x]) => x.in === false).map(([key]) => key);
+    for (const [key, x] of keys) if (x.n) give[key] = x.n;
+    const e = points.evening(), mine = !!e.hunt && e.hunt.start === view.start, old = mine ? e.hunt.give : {};
+    if (JSON.stringify([old, mine ? e.hunt.out : []]) !== JSON.stringify([give, out])) {
+      for (const [key, n] of Object.entries(old)) if (e.people[key]) e.people[key].p -= n;
+      for (const [key, n] of Object.entries(give)) (e.people[key] = e.people[key] || { name: keys.get(key).name, p: 0 }).p += n;
+      e.hunt = { start: view.start, give, out };
+      e.at = Date.now();
+      points.keep(); // comes back here
+      return;
+    }
+    const list = points.ranking().map((x) => ({ ...(keys.has(x.key) ? { i: keys.get(x.key).id } : { n: x.name }), p: x.p - (give[x.key] || 0), k: x.nick })).filter((x) => x.p > 0 || (x.i && x.k));
+    const m = JSON.stringify({ t: "scores", start: view.start, list });
+    if (m !== sent && ws && ws.readyState === 1) { sent = m; ws.send(m); }
+  }
+  /** Someone's phone says which hunter it is. */
+  function hunter(key, id) {
+    if (!Number.isInteger(id) || hunters.get(key) === id) return;
+    for (const [k, v] of hunters) if (v === id) hunters.delete(k);
+    hunters.set(key, id);
+    sync();
   }
 
   async function turn(yes) {
@@ -180,13 +225,21 @@ export function tellRoom(room, changed, failed) {
     if (m.p && typeof m.p === "object") setPlan(m.p);
     if (["start", "end", "new"].includes(m.d)) say({ t: m.d });
     if (m.k) say({ t: "kick", id: m.k });
+    if (m.d === "board" && on && view) showBoard();
   }
 
-  const panel = huntPanel(use, () => {
+  /** The leaderboard over whatever is on the big screen. Pressed again it goes away, and during a hunt also by itself. */
+  let closing = 0;
+  function showBoard() {
+    clearTimeout(closing);
+    if (sheet && sheet.classList.contains("open")) { open(false); return; }
     sheetOver("../results", mine.id);
     open(true);
-  });
+    if (view.s !== "end") closing = setTimeout(() => open(false), 30000);
+  }
+
+  const panel = huntPanel(use, true);
   panel.set(state());
   if (on) connect();
-  return { panel, use, id, state };
+  return { panel, use, id, state, sync, hunter };
 }

@@ -26,7 +26,7 @@ function change(file, ...pairs) {
 change("engine/phone.js",
   ['import { leadControls }', 'import { eyesButton, huntIs } from "./eyes.js";\nimport { leadControls }'],
   ["title, lead.button, ", "title, lead.button, eyesButton(), "],
-  ["        if (msg.t === \"view\") {", "        if (msg.t === \"hunt\") huntIs(msg.id);\n        if (msg.t === \"view\") {"],
+  ["        if (msg.t === \"view\") {", "        if (msg.t === \"hunt\") huntIs(msg.id, (id) => net.send({ t: \"hunter\", id }));\n        if (msg.t === \"view\") {"],
   ["        lead.close();\n", "        lead.close();\n        huntIs(\"\");\n"]);
 // The leader's phone has one more button there, so its label shrinks to the crown.
 change("engine/lead.js", ['el("button", { hidden: true, onclick', 'el("button", { hidden: true, "aria-label": S.lead.button, onclick'], ['"👑 ", S.lead.button)', '"👑", el("span.crownWord", " ", S.lead.button))'],
@@ -50,15 +50,31 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
 .huntGo { display: flex; gap: 8px; margin-top: 10px; }
 .huntGo > * { flex: 1 1 0; padding-inline: 4px; font-size: var(--t2); text-align: center; }
 .huntGo:not(:has(> :not([hidden]))) { display: none; }
+.huntLine { position: relative; }
+.huntLine .huntBoard { position: absolute; top: 2px; inset-inline-end: 0; min-height: 2.2rem; padding: 2px 12px; font-size: var(--t2); }
 .huntMore { display: grid; gap: 10px; padding-bottom: 6px; }
 .huntMore .note { margin: 0; }
 .huntMore select { width: auto; }
 /* On the big screen the options open as a card beside the switch, so that the window keeps its size. */
 @media (min-width: 900px) {
+  /* The first four are enough here: the button above them shows everybody. */
+  .lobby.choosing:has(.huntBoard:not([hidden])) .board { grid-template-columns: 1fr 1fr; }
+  .lobby.choosing:has(.huntBoard:not([hidden])) .board > :nth-child(n+5) { display: none; }
+  .lobby.choosing:has(.huntBoard:not([hidden])) .board .nick { display: none; } /* the list behind the button has them */
   .lobby.choosing .gameCard .art { flex-basis: 3.3rem; } /* a few pixels less at least, for 1280 x 720 with everything on */
   .choosing .huntMore { position: fixed; z-index: 5; bottom: 16px; right: calc(30vw + 2vw); box-sizing: border-box; width: 34rem; max-height: calc(100vh - 32px); overflow: auto; padding: 1rem; background: #2b1838; border: 3px solid var(--accent); border-radius: 18px; }
   .choosing .huntMore .row { margin: 0; }
   .choosing .codes .code { font-size: 2.6rem; letter-spacing: .04em; padding-inline: .2em .16em; } /* wide letters like WM fit too */
+}
+/* The big screen on an upright phone: the options open as a card over the page. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .host .huntPanel { margin: 4px 0; }
+  .host .huntSwitch { min-height: 44px; padding-block: 2px; }
+  .host .huntGo { margin-top: 5px; }
+  .host .huntGo > * { min-height: 42px; padding-block: 2px; }
+  .host .huntPanel summary { padding: 3px 4px; font-size: var(--t2); }
+  .host .huntMore { position: fixed; z-index: 5; inset: auto 8px 8px; max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; background: #2b1838; border: 3px solid var(--accent); border-radius: 18px; }
+  .choosing:has(.huntPanel:not([hidden])) :is(.leadLine, .elsewhere) { display: none; }
 }
 .huntSwitch svg { width: 38px; height: 22px; flex: none; }
 .huntSwitch b { flex: 1; }
@@ -69,11 +85,15 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
 /* On the phone. */`]);
 // The big screen: has the switch, and tells the phones in the room about it.
 change("engine/lobby.js",
+  ['    if (msg.t === "far")', '    if (msg.t === "hunter") { if (hunt) hunt.hunter(players.get(id).key, msg.id); return; }\n    if (msg.t === "far")'],
+  ["  const keepEvening = () => { if (!testNet && !bots) store.set(EVENING, evening); };", "  const keepEvening = () => { if (!testNet && !bots) store.set(EVENING, evening); if (hunt) hunt.sync(); };\n  const anyPoints = () => evening.games > 0 || Object.values(evening.people).some((p) => p.p > 0); // the secret game gives some too\n  const drawRanking = () => { if (!round && !entry && !finale && !offer) drawPlayers(); };"],
+  ["const mine = evening.games ? list", "const mine = anyPoints() ? list"],
+  ["const ranked = !entry && evening.games > 0;", "const ranked = !entry && anyPoints();"],
   ['import S from "../strings.js";', 'import S from "../strings.js";\nimport { tellRoom } from "./eyes.js";'],
   ["  let looking = null; ", "  let hunt = null;        // the switch of the secret game\n  let looking = null; "],
   ["    if (isOnline) lastView.delete(id);", "    if (isOnline && hunt) room.send(id, { t: \"hunt\", id: hunt.id() });\n    if (isOnline) lastView.delete(id);"],
   ["      box: remote.openBox(),\n", "      box: remote.openBox(),\n      hunt: hunt ? hunt.state() : null,\n"],
   ["    if (msg.a === \"close\") closeRoom();", "    if (msg.a === \"hunt\" && hunt) msg.m && hunt.use(msg.m);\n    if (msg.a === \"close\") closeRoom();"],
   ["        playersTitle, chips),", "        !entry && hunt && hunt.panel, playersTitle, chips),"],
-  ["  // Anything that changes on this screen may change what the leader can press.\n", "  if (!testNet) hunt = tellRoom(room.code, (id) => { room.broadcast({ t: \"hunt\", id }); leadChanged(); }, showError);\n  // Anything that changes on this screen may change what the leader can press.\n"]);
+  ["  // Anything that changes on this screen may change what the leader can press.\n", "  if (!testNet) hunt = tellRoom(room.code, (id) => { room.broadcast({ t: \"hunt\", id }); leadChanged(); }, showError,\n    { evening: tonight, people: present, ranking: () => ranking().map((x) => ({ ...x, nick: S.evening.nicks[x.nick] })), keep: () => { keepEvening(); refresh(); drawRanking(); } });\n  // Anything that changes on this screen may change what the leader can press.\n"]);
 change("sw.js", ['"engine/phone.js"', '"engine/eyes.js", "engine/hunt-words.js", "engine/hunt-send.js", "engine/phone.js"']);

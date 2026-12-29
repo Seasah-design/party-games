@@ -107,6 +107,14 @@ export default {
     qr: "رمز للانضمام إلى الصيد",
   },
   // Under the switch in the games: see eyes.js.
+  // The leaderboard: everybody may see it at any time.
+  board: {
+    title: "نقاط السهرة",
+    here: "الحاضرون",
+    left: (n, all) => `باقي ${n} من ${all}`,
+    out: "خارج الصيد",
+    all: "نقاط الصيد وكل الألعاب معاً",
+  },
   panel: {
     more: "المدة والرمز",
     code: "رمز للطباعة",
@@ -130,7 +138,7 @@ export default {
     text: { 1: "", 2: "في الليل لا شيء يُحسب. وفي الصباح يرجع كل من خرج بهدف جديد، وتبقى نقاطه." },
   },
   result: {
-    winner: "المركز الأول",
+    winner: "الأول في الصيد",
     none: "لا صيد الليلة!",
     most: (n) => `النقاط: ${n}`,
     hunter: "الصيّاد",

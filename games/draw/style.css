@@ -200,3 +200,21 @@ textarea { width: 100%; min-height: 12rem; padding: 10px; font: 600 var(--t3)/1.
   .ready .teamRows:has(> :nth-child(4)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ready .teamRows:has(> :nth-child(4)) .swatch { width: 40px; height: 40px; min-height: 0; } .ready .teamRows:has(> :nth-child(4)) .teamRow { gap: 6px; }
   .ready .teamRow button:last-child { min-height: 44px; padding: 0 .55rem; } .ready .teamRows:has(> :nth-child(4)) input { padding-inline: 8px; }
   .ready:has(.teamRows > :nth-child(4)) .noRoom { display: none; } } /* two teams and "+ team" in one row; more teams take the line about playing without phones */
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .host > main > div:has(> .drawGame) { height: 100%; }
+  .drawGame { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+  .drawGame > .pick, .drawGame > .award { flex: 1; min-height: 0; }
+  .drawGame > .pick { overflow: hidden; }
+  .drawGame > .pick { gap: 8px; }
+  .drawGame > .pick .stage { font-size: var(--t6); }
+  .drawGame > .pick .panel { padding: 8px 12px; }
+  .drawGame .mini button { min-height: 44px; padding: 2px 8px; }
+  .arena { flex: 1 1 0; }
+  .arena .legend { display: none; } /* also behind the ? button */
+  .drawGame > .side { flex: none; gap: .4rem; padding: 8px 10px; border-radius: 16px; }
+  .side .stage { font-size: var(--t7); }
+  .turnOf h2 { font-size: var(--t5); }
+  .side .ring { width: 6rem; }
+}

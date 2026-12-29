@@ -205,3 +205,23 @@ button.sbFlap, .sbFlap {
 @keyframes sbShake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
 .sbButton { min-height: 76px; }
 .sbBig { margin-top: .4rem; font-size: var(--t6); min-height: 68px; }
+
+/* ---------- the big screen on an upright phone ---------- */
+@media (max-width: 599px) and (orientation: portrait) {
+  .host > main > div:has(> .sbGame) { height: 100%; }
+  .sbGame { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+  .sbHead { flex: none; }
+  .sbHead .stage { font-size: var(--t6); }
+  .sbHead .lead { font-size: var(--t3); }
+  .sbStage { flex: none; margin: 0; }
+  .sbSide { flex: 1; }
+  .sbPlayers { flex: 0 1 auto; padding: 8px; border-width: 3px; border-radius: 14px; overflow: hidden; }
+  .sbPlayers h3 { margin: 0 0 4px; font-size: var(--t3); }
+  .sbList { gap: 3px; }
+  .sbRow { padding: 0 6px 3px; border-width: 2px; font-size: var(--t2); }
+  .sbRow b { font-size: var(--t3); }
+  .sbRow .sbMini { height: 1rem; }
+  .sbList:has(> :nth-child(5)) { grid-template-columns: 1fr 1fr; }
+  .sbList:has(> :nth-child(5)) .sbRow { flex-wrap: nowrap; min-width: 0; }
+  .sbList:has(> :nth-child(5)) .sbMini { display: none; } /* the number says it, and the names fit */
+}

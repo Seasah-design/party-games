@@ -1,3 +1,6 @@
+import * as evenings from "../engine/evening.js";
+import strings from "../strings.js";
+import games from "../games/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CHALLENGES, isSeen, timesOf } from "./src/challenges.js";
@@ -333,4 +336,44 @@ test("with a start button nothing begins or runs out until the host presses it",
   sound(h);
   assert.equal(phoneView(h, "late", evening).s, "hunt");
   assert.equal(begin(h, plan, evening), false);
+});
+
+test("the leaderboard shows who is still in and the points, never who hunts whom", () => {
+  const h = party(5), a = h.players[0], victim = h.players.find((p) => p.id === a.target);
+  fill(h, a);
+  act(h, a.key, "got", 1);
+  act(h, victim.key, "caught", 2);
+  const { board } = phoneView(h, "k3", 3);
+  assert.deepEqual(board[0], { id: a.id, name: a.name, in: true, n: 1, p: 1 });
+  assert.deepEqual(board.at(-1), { id: victim.id, name: victim.name, in: false, n: 0, p: 0 });
+  assert.deepEqual(screenView(h, 3).board, board);
+  assert.ok(board.every((p) => Object.keys(p).join() === "id,name,in,n,p"));
+  const scores = { start: h.start, list: [{ i: victim.id, p: 5 }, { n: "Guest", p: 3 }] };
+  assert.deepEqual(phoneView(h, "k3", 3, scores).board.slice(0, 3).map((p) => [p.name, p.in, p.p]), [[victim.name, false, 5], ["Guest", null, 3], [a.name, true, 1]]);
+  assert.deepEqual(phoneView(h, "k3", 3, { ...scores, start: 77 }).board, board); // of another hunt
+});
+
+test("nicknames of the evening: everybody who played has one, nobody the same", () => {
+  const e = evenings.newEvening(0), keys = ["a", "b", "c", "d", "e"], names = Object.fromEntries(keys.map((k) => [k, k]));
+  const play = (id, game, ...p) => evenings.count(e, { id, game, names, give: Object.fromEntries(keys.slice(0, 4).map((k, i) => [k, p[i]])) }, 0);
+  const nicks = () => evenings.board(e, keys.map((key) => ({ key, name: key }))).reduce((all, x) => ({ ...all, [x.key]: x.nick }), {});
+  assert.ok(Object.values(nicks()).every((n) => n === null)); // nobody has played
+  play(1, "mic", 3, 2, 1, 0);
+  assert.deepEqual([nicks().a, nicks().e], ["mic", null]);
+  play(2, "draw", 0, 3, 2, 0);
+  assert.deepEqual([nicks().a, nicks().b, nicks().d], ["mic", "draw", "unlucky"]);
+  const before = nicks();
+  play(3, "imposter", 0, 0, 0, 2);
+  assert.equal(nicks().d, "comeback");
+  evenings.uncount(e);
+  assert.deepEqual(nicks(), before); // the result was undone
+  e.hunt = { start: 1, give: { e: 3 }, out: ["c"] };
+  assert.equal(nicks().e, "hunter");
+  const all = Object.values(nicks());
+  assert.ok(all.every(Boolean) && new Set(all).size === all.length);
+  delete e.log; // saved by an older page
+  assert.equal(nicks().e, "hunter");
+  const known = strings.evening.nicks, src = evenings.nicknames.toString();
+  for (const id of [...games.map((g) => g.id).filter((id) => id !== "wires"), ...[...src.matchAll(/"([a-z]+)"/g)].map((m) => m[1]).filter((n) => n !== "key")]) assert.ok(known[id], id);
+  assert.equal(new Set(Object.values(known)).size, Object.keys(known).length);
 });
