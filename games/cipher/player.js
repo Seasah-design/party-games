@@ -2,11 +2,10 @@
 import strings from "../../strings.js";
 import { el, nameTag } from "../../engine/ui.js";
 import { checkClue } from "./deck.js";
-import { cards, choiceText, clueText, newsBox, newsLine, numberText, overText, scoreBar, showHelp, turnBar, voteText } from "./parts.js";
-import { ALL, STOP, TEAMS } from "./rules.js";
+import { cards, choiceText, clueText, newsBox, newsLine, overText, scoreBar, showHelp, turnBar, voteText } from "./parts.js";
+import { STOP, TEAMS } from "./rules.js";
 
 const S = strings.cipher;
-const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, ALL];
 const blank = (turn) => ({ turn, word: "", number: 1, warned: "" });
 
 let draft = blank(""); // what the leader is typing, kept while the screen changes
@@ -63,15 +62,15 @@ function seats(view, send) {
 function play(view, send, now) {
   const leader = view.side !== null, { vote, votes = [] } = view;
   const list = view.board.map((c, i) => {
-    const count = votes.filter((v) => v.choice === i).length;
-    return { ...c, key: view.key && view.key[i], open: vote && vote.open[i], votes: count ? [String(count)] : [] };
+    const count = votes.filter((v) => v.choices.includes(i)).length;
+    return { ...c, key: view.key && view.key[i], open: vote && vote.open[i], on: !!vote && vote.mine.includes(i), votes: count ? [String(count)] : [] };
   });
-  const tap = (i) => send({ t: "vote", n: view.n, choice: vote.mine === i ? null : i });
+  const tap = (i) => send({ t: "vote", round: view.round, choice: i, on: !vote.mine.includes(i) });
   return el(leader ? "div.cipherPlay.leader" : "div.cipherPlay",
     scoreBar(view, leader ? view.side : view.team, el("button.helpButton", { "aria-label": S.help, onclick: () => showHelp(view.mode) }, "؟")),
-    turnBar(view, { side: view.side, team: view.team, votes: !!vote, voted: !!vote && vote.mine !== null }),
+    turnBar(view, { side: view.side, team: view.team, votes: !!vote, chosen: vote ? vote.mine : [] }),
     leader && view.phase !== "over" && el("p.warning", view.mode === "duet" ? S.hideDuet : S.hideScreen),
-    el("div.boardBox", cards(list, vote ? tap : null, vote && vote.mine), newsBox(view, now)),
+    el("div.boardBox", cards(list, vote ? tap : null), newsBox(view, now)),
     el("div.foot", foot(view, send, now)));
 }
 
@@ -89,21 +88,18 @@ function foot(view, send, now) {
   return el("div.voting.grow", newsLine(view), places); // the bar at the top says who is next
 }
 
-/** Who wants what, and for those who vote: ending the guessing, and confirming when most agree. */
+/** Who wants what, and for those who vote: ending the turn. */
 function voting(view, send, now) {
   const v = { ...view, words: view.board.map((c) => c.word) }, { vote } = view;
-  const choices = [...new Set(view.votes.map((x) => x.choice))].filter((c) => c !== null);
-  const stopping = vote && vote.mine === STOP;
+  const choices = [...new Set(view.votes.flatMap((x) => x.choices))];
+  const stopping = !!vote && vote.mine.includes(STOP);
   return [
     choices.length ? null : newsLine(view),
     voteText(v, now),
     !view.agreed && view.votes.length > 1 && choices.length > 0 && el("p.voteList", choices.map((c, i) => [i > 0 && " · ", el("b", choiceText(v, c)), ": ",
-      view.votes.filter((x) => x.choice === c).map((x, j) => [j > 0 && "، ", el("bdi", x.name)])])),
-    vote && el("div.row",
-      vote.canStop && el("button.grow.stop", { "aria-pressed": String(stopping), onclick: () => send({ t: "vote", n: view.n, choice: stopping ? null : STOP }) },
-        stopping && "✓ ", S.stop),
-      vote.most && !view.agreed && el("button.go.grow.confirm", { "data-main": "", onclick: () => send({ t: "confirm", n: view.n, choice: vote.mine }) },
-        S.confirm, " ", choiceText(v, vote.mine))),
+      view.votes.filter((x) => x.choices.includes(c)).map((x, j) => [j > 0 && "، ", el("bdi", x.name)])])),
+    vote && vote.canStop && el("div.row", el("button.grow.stop", { "aria-pressed": String(stopping), onclick: () => send({ t: "vote", round: view.round, choice: STOP, on: !stopping }) },
+      stopping && "✓ ", S.stop)),
   ];
 }
 
@@ -115,12 +111,14 @@ function clueForm(view, send) {
     value: draft.word, maxLength: 30, placeholder: S.clueWord, "aria-label": S.clueWord, autocomplete: "off", spellcheck: false, enterKeyHint: "send",
     oninput: () => { draft.word = input.value; draft.warned = ""; error.textContent = ""; button.textContent = S.send; },
   });
-  const number = el("output.number", numberText(draft.number));
+  const own = view.mode === "duet" ? "green" : TEAMS[view.side];
+  const most = Math.min(9, view.key.filter((k, i) => k === own && !view.board[i].shown).length); // more words than the team still has makes no sense
+  const number = el("output.number", String(draft.number));
   const step = (by) => () => {
-    const next = NUMBERS[NUMBERS.indexOf(draft.number) + by];
-    if (next === undefined) return;
+    const next = draft.number + by;
+    if (next < 1 || next > most) return;
     draft.number = next;
-    number.textContent = numberText(next);
+    number.textContent = String(next);
   };
   const button = el("button.go", S.send);
   const onsubmit = (e) => {

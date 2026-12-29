@@ -25,11 +25,16 @@ export default function step(v) {
     return say(5000, { t: "clue", word, number: 1 });
   }
   if (v.phase !== "guessing" || !v.vote || v.agreed) return null;
-  const wanted = v.votes.filter((x) => x.choice !== null), person = wanted.find((x) => !isBot(x.name)) || wanted[0];
-  if (person && person.choice === v.vote.mine) return null;
-  if (person && (v.vote.mine === null || !isBot(person.name))) return say(1200, { t: "vote", choice: person.choice });
-  if (v.vote.mine !== null) return null;
-  if (v.vote.canStop && Math.random() < 0.5) return say(5000, { t: "vote", choice: STOP });
+  // The team follows a person if there is one, else the first bot that chose something.
+  const { mine } = v.vote, vote = (ms, choice, on = true) => say(ms, { t: "vote", round: v.round, choice, on });
+  const wanted = v.votes.filter((x) => x.choices.length), first = wanted.find((x) => !isBot(x.name)) || wanted[0];
+  if (first) {
+    const next = first.choices.find((c) => !mine.includes(c));
+    if (next === undefined) return null;
+    const extra = mine.find((c) => !first.choices.includes(c));
+    return next !== STOP && v.left > 1 && mine.length >= v.left ? vote(800, extra, false) : vote(1200, next);
+  }
+  if (v.vote.canStop && Math.random() < 0.3) return vote(5000, STOP);
   const open = v.vote.open.flatMap((can, i) => (can ? [i] : []));
-  return say(v.votes.length > 1 ? 7000 : 3500, { t: "vote", choice: pick(open) }); // people first
+  return vote(v.votes.length > 1 ? 7000 : 3500, pick(open)); // people first
 }

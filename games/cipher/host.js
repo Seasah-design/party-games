@@ -5,7 +5,7 @@
 import strings from "../../strings.js";
 import { ask, countdown, el, nameTag } from "../../engine/ui.js";
 import { ownWords, parseWords, saveOwnWords, SIZE } from "./deck.js";
-import { cards, clueText, numberText, outcome, newsBox, newsLine, outcomeColour, overText, popup, scoreBar, showHelp, turnBar, voteText, WAIT, WAIT_AWAY } from "./parts.js";
+import { cards, clueText, outcome, newsBox, newsLine, outcomeColour, overText, popup, scoreBar, showHelp, turnBar, voteText, WAIT, WAIT_LONG } from "./parts.js";
 import * as rules from "./rules.js";
 
 const S = strings.cipher;
@@ -42,11 +42,12 @@ function open(st) {
   const { id, n, mode, phase, turn, clue, left, guesses, last } = st;
   const giver = holder(st, turn);
   const counts = mode === "duet" ? [rules.greensLeft(st), st.turns] : [rules.remaining(st, 0), rules.remaining(st, 1)];
-  const view = { id, n, mode, phase, turn, clue, left, guesses, last, counts, giver: giver && giver.name };
+  const view = { id, n, mode, phase, turn, clue, left, guesses, last, counts, round: st.round,
+    leaders: mode === "duet" ? null : st.seats.map((_, i) => { const p = holder(st, i); return p && p.name; }), giver: giver && giver.name };
   if (mode === "duet") view.sides = st.seats.map((_, i) => { const p = holder(st, i); return p ? p.name : S.duetSeats[i]; });
   if (phase === "over") return { ...view, winner: st.winner, why: st.why, shown: st.shown };
   if (phase !== "guessing") return view;
-  const votes = voters(st).map((p) => ({ name: p.name, choice: p.id in st.votes ? st.votes[p.id] : null }));
+  const votes = voters(st).map((p) => ({ name: p.name, choices: st.votes[p.id] || [] }));
   return { ...view, votes, agreed: st.agreed, away: team(st).filter((p) => !p.online).map((p) => p.name) };
 }
 const board = (st) => st.words.map((word, i) => ({
@@ -55,14 +56,14 @@ const board = (st) => st.words.map((word, i) => ({
 /** After the game. In a duet a card is green if it was green for either player. */
 const finalKey = (st) => st.keys.map((k) => (st.mode !== "duet" ? k : ["green", "black", "neutral"].find((c) => k.includes(c))));
 
-/** When the whole team wants the same, it happens after a moment: time to change a wrong tap. */
+/** When the whole team wants the same, it happens after a moment: time to change a wrong tap. When only most want it, there is more time to talk. */
 function settle(st) {
   clearTimeout(timer);
   const { choice, all } = rules.tally(st, voters(st).map((p) => p.id));
-  if (!all) { st.agreed = null; return; }
+  if (choice === null) { st.agreed = null; return; }
   // A phone that just lost its connection gets a little time to come back and disagree.
-  const wait = team(st).some((p) => !p.online) ? WAIT_AWAY : WAIT;
-  if (!st.agreed || st.agreed.choice !== choice || st.agreed.wait !== wait) st.agreed = { choice, wait, at: Date.now() + wait };
+  const wait = !all || team(st).some((p) => !p.online) ? WAIT_LONG : WAIT, before = st.agreed;
+  if (!before || before.choice !== choice || before.wait !== wait || before.all !== all) st.agreed = { choice, all, wait, at: Date.now() + wait };
   timer = setTimeout(() => {
     if (game.state === st && st.agreed && api.root.isConnected && rules.play(st, st.agreed.choice)) api.refresh();
   }, st.agreed.at - Date.now());
@@ -130,12 +131,8 @@ const game = {
       return true;
     }
     if (msg.t === "begin") return mine >= 0 && begin(st);
-    if (msg.t === "vote" || msg.t === "confirm") {
-      const ids = voters(st).map((p) => p.id);
-      if (msg.n !== st.n || !ids.includes(playerId)) return false;
-      if (msg.t === "vote") return rules.vote(st, playerId, msg.choice);
-      const { choice } = rules.tally(st, ids); // most of the team is enough, if one of them confirms
-      return choice !== null && msg.choice === choice && st.votes[playerId] === choice && rules.play(st, choice);
+    if (msg.t === "vote") {
+      return msg.round === st.round && voters(st).some((p) => p.id === playerId) && rules.vote(st, playerId, msg.choice, !!msg.on);
     }
     if (st.phase === "over" && mine >= 0) {
       if (msg.t === "show" && !st.shown) { st.shown = true; return true; }
@@ -161,9 +158,7 @@ const game = {
     if (st.shown) view.key = finalKey(st); // the game is over and the big screen shows it too
     else if (side >= 0) view.key = rules.keyFor(st, side);
     if (st.phase === "guessing" && voters(st).some((p) => p.id === playerId)) {
-      const mine = playerId in st.votes ? st.votes[playerId] : null;
-      view.vote = { mine, name: api.players().find((p) => p.id === playerId).name, canStop: rules.canStop(st), open: st.words.map((_, i) => rules.canGuess(st, i)),
-        most: mine !== null && rules.tally(st, voters(st).map((p) => p.id)).choice === mine };
+      view.vote = { mine: st.votes[playerId] || [], name: api.players().find((p) => p.id === playerId).name, canStop: rules.canStop(st), open: st.words.map((_, i) => rules.canGuess(st, i)) };
     }
     if (side < 0 && st.phase !== "over") {
       // free places: a member may only become the leader of their own team
@@ -249,7 +244,7 @@ function playScreen(st) {
   const view = open(st);
   const final = st.shown && finalKey(st);
   const list = board(st).map((c, i) => (final ? { ...c, key: final[i] }
-    : { ...c, votes: (view.votes || []).filter((v) => v.choice === i).map((v) => v.name) }));
+    : { ...c, votes: (view.votes || []).filter((v) => v.choices.includes(i)).map((v) => v.name) }));
   return el("div.cipherPlay",
     scoreBar(view, null, el("button.helpButton", { "aria-label": S.help, title: S.help, onclick: () => showMenu(st) }, "؟")),
     el("div.clueLine", clueLine(st, view)),
@@ -269,12 +264,12 @@ function clueLine(st, view) {
 
 function foot(st, view) {
   if (st.shown) return [el("button.go.grow", { onclick: api.start }, S.newGame), el("button", { onclick: api.toLobby }, strings.common.toLobby)];
-  const stops = (view.votes || []).filter((v) => v.choice === rules.STOP);
+  const stops = (view.votes || []).filter((v) => v.choices.includes(rules.STOP));
   return [
     el("button", { disabled: !rules.canUndo(st), onclick: () => { if (rules.undo(st)) api.refresh(); } }, S.undo),
     el("div.voting.grow", { role: "status" },
       view.votes ? [
-        view.votes.some((v) => v.choice !== null) ? null : newsLine(view),
+        view.votes.some((v) => v.choices.length) ? null : newsLine(view),
         voteText({ ...view, words: st.words }, Date.now()),
       ] : st.phase === "clue" && newsLine(view),
       stops.length > 0 && !view.agreed && el("p.voteText", S.stop, ": ", stops.map((v, i) => [i > 0 && "، ", el("bdi", v.name)]))),
@@ -297,7 +292,7 @@ function showMenu(st) {
       return chip;
     }))),
     clues.length > 0 && el("details", el("summary", S.clues), el("div.chips", clues.map((c) =>
-      el(`span.chip.${seatColour(st, c.side)}`, el("bdi", c.word), ` ${numberText(c.number)}`)))),
+      el(`span.chip.${seatColour(st, c.side)}`, el("bdi", c.word), ` ${c.number}`)))),
     el("button", { onclick: async () => { if (await ask(S.confirmEnd)) { box.close(); api.toLobby(); } } }, S.endGame));
 }
 

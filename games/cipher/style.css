@@ -63,8 +63,13 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .wrap:has(.cipherPlay) .err:empty { display: none; }
 .scoreBar { display: flex; align-items: center; justify-content: center; gap: 8px; height: var(--bar); }
 .count { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: var(--bar); height: var(--bar); padding: 0 8px; border-radius: 12px; color: #fff; font-size: calc(var(--bar) * .52); font-weight: 800; line-height: 1; }
-.count small { font-size: max(13px, calc(var(--bar) * .34)); font-weight: 800; }
-.phone .scoreBar .count { flex: 1; }
+.count small { font-size: max(12px, calc(var(--bar) * .3)); font-weight: 800; }
+.count .side { display: grid; text-align: start; line-height: 1.35; }
+.count small.lead { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host .scoreBar .count { gap: 14px; padding: 0 14px; font-size: calc(var(--bar) * .72); }
+.host .count small { font-size: max(13px, calc(var(--bar) * .33)); }
+.phone .scoreBar .count { flex: 1; justify-content: space-between; padding: 0 7px; }
+.phone .count small { font-size: 11.5px; }
 .count.red { background: var(--red); } .count.blue { background: var(--blue); } .count.green { background: var(--green); } .count.grey { background: #4d6075; }
 /* Whose turn it is and what to do now: one bar in the colour of the team. */
 .turnBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 18px; width: 100%; padding: 5px 14px; border-radius: 12px; color: #fff; font-weight: 800; line-height: 1.3; text-align: center; }
@@ -76,12 +81,14 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 .dots { display: inline-flex; align-items: center; gap: .25em; direction: rtl; }
 .dots i { display: grid; place-items: center; width: 1.35em; height: 1.35em; border: 2px solid currentColor; border-radius: 50%; font-size: .75em; font-style: normal; line-height: 1; }
 .dots .done { background: #fff; color: #1d1d1d; }
-.dots .extra { width: auto; padding: 0 .4em; border-style: dashed; border-radius: 1em; }
 /* Why the turn ended: over the board for some seconds, then in the line below it. */
 .news { margin: 0; text-align: center; font-weight: 700; font-size: clamp(15px, 2.7vmin, 46px); line-height: 1.35; }
 .newsBox { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border-radius: 12px; background: rgba(0, 0, 0, .55); pointer-events: none; animation: cipherNews var(--news) var(--gone) both; }
 .newsBox .panel { display: grid; gap: clamp(8px, 1.6vmin, 20px); width: min(94%, 24em); padding: clamp(12px, 2.6vmin, 36px); text-align: center; font-size: clamp(17px, 3.6vmin, 60px); font-weight: 800; line-height: 1.35; box-shadow: 0 10px 40px #000; }
-.newsBox h2 { font-size: 1.6em; } .newsBox p { margin: 0; }
+.newsBox h2 { font-size: 1.7em; } .newsBox p { margin: 0; }
+.newsBox h2.right { color: #6fe39a; } .newsBox h2.wrong { color: #ff8a78; } .newsBox h2 span { color: var(--ink); }
+.newsBox .ended { color: var(--mute); }
+.newsBox.quick { background: none; }
 .newsBox .next { padding: 6px 12px; border-radius: 12px; color: #fff; }
 .newsBox .next.red { background: var(--red); } .newsBox .next.blue { background: var(--blue); } .newsBox .next.green { background: var(--green); }
 @keyframes cipherNews { 0%, 12% { opacity: 0; } 16%, 94% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } } /* first a moment to see the card turn */
@@ -168,18 +175,19 @@ button.seat[aria-pressed="true"] { background: var(--seat); }
 @keyframes cipherAgreed { to { transform: scaleX(0); } }
 .voteText small { color: var(--accent); font-size: .85em; }
 .phone .foot:has(.voting .clue) { min-height: 184px; align-items: flex-start; } /* the cards must not move under a finger while others vote */
-.voteList { margin: 0; color: var(--mute); font-size: var(--t2); line-height: 1.4; max-height: 2.8em; overflow: auto; }
+.voteList { margin: 0; color: var(--mute); font-size: var(--t2); line-height: 1.4; max-height: 2.8em; overflow: hidden; }
 .places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
 .places button.seat { min-height: 52px; padding: 4px 8px; font-size: var(--t2); justify-content: center; }
 .card .votes { position: absolute; bottom: 3px; inset-inline: 3px; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
 .card .votes bdi { max-width: 100%; padding: 0 .5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 6px; background: #1d1d1d; color: #ffd54a; font-size: clamp(12px, 23cqh, 30px); line-height: 1.3; }
 .card:has(.votes) > span { transform: translateY(-22%); }
-.foot .stop[aria-pressed="true"] { background: var(--accent); }
-.foot .confirm { gap: .4em; font-size: var(--t4); }
+.foot .stop[aria-pressed="true"], .night .foot .stop[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .phone:has(> main .cipherJoin .go) > .leadBar { display: none; } /* the same button is on this page */
 
 /* ---------- the big screen on an upright phone ---------- */
 @media (max-width: 599px) and (orientation: portrait) {
+  .host .scoreBar .count { flex: 1; justify-content: space-between; gap: 4px; padding: 0 8px; font-size: 24px; }
+  .host .count small { font-size: 11.5px; }
   .cipherSeats > section:first-child .note { margin: 4px 0 0; line-height: 1.35; }
   .cipherSeats .lead { margin: 0; font-size: var(--t3); }
   .cipherSeats h2 { font-size: var(--t5); }
