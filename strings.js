@@ -140,6 +140,17 @@ export default {
     over: "انتهت السهرة",
     fresh: "سهرة جديدة من الصفر",
     goOn: "نكمل اللعب",
+    all: "كل الترتيب",
+    nick: "لقبك:",
+    nicks: { // from how someone has played, see nicknames() in engine/evening.js; right for a man and a woman
+      imposter: "عين المحقّق", escaped: "وجه البراءة", shutbox: "زهر محظوظ", draw: "ريشة السهرة", cipher: "دماغ الشيفرة",
+      mic: "بلبل السهرة", letters: "قاموس متنقّل", fahem: "ذكاء مخفي", arena: "موسوعة السهرة", forehead: "جبين من ذهب",
+      tayar: "نبض الجماعة", jiran: "أخبار الحارة", songs: "رادار الأغاني", laundry: "ملح السهرة",
+      streak: "نار مولّعة", comeback: "رجعة قوية", steady: "شغل نظيف", second: "فضّة السهرة", unlucky: "الحظ بإجازة",
+      hunter: "خطر متنقّل", quiet: "خطوات صامتة", prey: "صيد ثمين",
+      luck0: "هدوء قبل العاصفة", luck1: "مفاجأة آخر السهرة", luck2: "نكهة السهرة", luck3: "روح السهرة", luck4: "طاقة مخفية", luck5: "شرف الحضور",
+      luck6: "سرّ السهرة", luck7: "على نار هادية", luck8: "ضحكة السهرة", luck9: "احتياط استراتيجي", luck10: "سكّر السهرة", luck11: "حماس مؤجّل",
+    },
   },
 
   offer: { // the big screen was closed and opened again

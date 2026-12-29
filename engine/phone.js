@@ -4,7 +4,7 @@ import { fullButton } from "./full.js";
 import { leadControls } from "./lead.js";
 import { isCode, joinRoom, randomKey } from "./net.js";
 import { art, cardLook, findGame, setTheme, showSteps, stepsList } from "./theme.js";
-import { createWheel } from "./wheel.js";
+import { boardView, createWheel, nickView } from "./wheel.js";
 import { cleanName, el, keepAwake, session, store, testNet } from "./ui.js";
 
 // A secret that identifies this phone, so it can come back as the same player.
@@ -132,9 +132,19 @@ export function runPhone(app) {
     /** This player's place in the ranking of the evening. */
     function myPlace() {
       const { me } = view, from = me && findGame(me.game);
-      return me && el("div.panel.myPlace", el("h3", S.evening.title),
+      return me && el("div.panel.myPlace",
+        el("header", el("h3", S.evening.title), me.all && el("button", { onclick: () => showBoard(me.all) }, S.evening.all)),
         el("p.lead", S.evening.place, " ", el("b.bigPlace", String(me.place)), " ", S.evening.with(S.evening.points(me.p))),
+        me.nick && S.evening.nicks[me.nick] && el("p.note", S.evening.nick, " ", nickView(me.nick)),
         me.gain > 0 && from && el("p.note", S.evening.gained(S.evening.points(me.gain), from.name)));
+    }
+
+    /** Everybody's place, on this phone. */
+    function showBoard(list) {
+      const box = el("dialog.howBox", { onclose: () => box.remove() },
+        el("h3", S.evening.title), boardView(list, true), el("button.go.wide", { onclick: () => box.close() }, S.common.gotIt));
+      document.body.append(box);
+      if (box.showModal) box.showModal(); else box.setAttribute("open", "");
     }
 
     /** For whoever can't see the big screen: whether the game can do without it, and the button to switch this on or off. */
@@ -164,7 +174,13 @@ export function runPhone(app) {
         if (turning) { disc.turned = true; disc.view.spin(w.i, w.ms); }
         return;
       }
-      if (!view.g && leads && !view.wait) { if (lead.lobby.parentNode !== body) body.replaceChildren(lead.lobby); return; }
+      if (!view.g && leads && !view.wait) {
+        if (lead.lobby.parentNode !== body) body.replaceChildren(lead.lobby);
+        for (const old of body.querySelectorAll(".myPlace")) old.remove();
+        const mine = myPlace();
+        if (mine) body.append(mine);
+        return;
+      }
       if (!view.g) {
         const [heading, text] = view.wait ? [S.play.waitTitle, S.play.waitText]
           : [S.play.joinedTitle, entry ? (view.need ? S.play.joinedAuto(view.here, view.need) : far ? S.far.joined : S.play.joinedText) : far ? S.far.choosing : S.play.choosing];

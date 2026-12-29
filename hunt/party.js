@@ -60,6 +60,7 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
   /* The first four are enough here: the button above them shows everybody. */
   .lobby.choosing:has(.huntBoard:not([hidden])) .board { grid-template-columns: 1fr 1fr; }
   .lobby.choosing:has(.huntBoard:not([hidden])) .board > :nth-child(n+5) { display: none; }
+  .lobby.choosing:has(.huntBoard:not([hidden])) .board .nick { display: none; } /* the list behind the button has them */
   .lobby.choosing .gameCard .art { flex-basis: 3.3rem; } /* a few pixels less at least, for 1280 x 720 with everything on */
   .choosing .huntMore { position: fixed; z-index: 5; bottom: 16px; right: calc(30vw + 2vw); box-sizing: border-box; width: 34rem; max-height: calc(100vh - 32px); overflow: auto; padding: 1rem; background: #2b1838; border: 3px solid var(--accent); border-radius: 18px; }
   .choosing .huntMore .row { margin: 0; }
@@ -86,7 +87,7 @@ change("style.css", ["/* On the phone. */", `.eyes { position: relative; min-wid
 change("engine/lobby.js",
   ['    if (msg.t === "far")', '    if (msg.t === "hunter") { if (hunt) hunt.hunter(players.get(id).key, msg.id); return; }\n    if (msg.t === "far")'],
   ["  const keepEvening = () => { if (!testNet && !bots) store.set(EVENING, evening); };", "  const keepEvening = () => { if (!testNet && !bots) store.set(EVENING, evening); if (hunt) hunt.sync(); };\n  const anyPoints = () => evening.games > 0 || Object.values(evening.people).some((p) => p.p > 0); // the secret game gives some too\n  const drawRanking = () => { if (!round && !entry && !finale && !offer) drawPlayers(); };"],
-  ["const mine = evening.games ? ", "const mine = anyPoints() ? "],
+  ["const mine = evening.games ? list", "const mine = anyPoints() ? list"],
   ["const ranked = !entry && evening.games > 0;", "const ranked = !entry && anyPoints();"],
   ['import S from "../strings.js";', 'import S from "../strings.js";\nimport { tellRoom } from "./eyes.js";'],
   ["  let looking = null; ", "  let hunt = null;        // the switch of the secret game\n  let looking = null; "],
@@ -94,5 +95,5 @@ change("engine/lobby.js",
   ["      box: remote.openBox(),\n", "      box: remote.openBox(),\n      hunt: hunt ? hunt.state() : null,\n"],
   ["    if (msg.a === \"close\") closeRoom();", "    if (msg.a === \"hunt\" && hunt) msg.m && hunt.use(msg.m);\n    if (msg.a === \"close\") closeRoom();"],
   ["        playersTitle, chips),", "        !entry && hunt && hunt.panel, playersTitle, chips),"],
-  ["  // Anything that changes on this screen may change what the leader can press.\n", "  if (!testNet) hunt = tellRoom(room.code, (id) => { room.broadcast({ t: \"hunt\", id }); leadChanged(); }, showError,\n    { evening: tonight, people: present, ranking, keep: () => { keepEvening(); refresh(); drawRanking(); } });\n  // Anything that changes on this screen may change what the leader can press.\n"]);
+  ["  // Anything that changes on this screen may change what the leader can press.\n", "  if (!testNet) hunt = tellRoom(room.code, (id) => { room.broadcast({ t: \"hunt\", id }); leadChanged(); }, showError,\n    { evening: tonight, people: present, ranking: () => ranking().map((x) => ({ ...x, nick: S.evening.nicks[x.nick] })), keep: () => { keepEvening(); refresh(); drawRanking(); } });\n  // Anything that changes on this screen may change what the leader can press.\n"]);
 change("sw.js", ['"engine/phone.js"', '"engine/eyes.js", "engine/hunt-words.js", "engine/hunt-send.js", "engine/phone.js"']);

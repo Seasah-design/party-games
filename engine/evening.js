@@ -3,12 +3,12 @@
 // lobby.js), so points survive a lost connection. Never send these keys to a phone.
 //
 // evening = {at (last change), games (finished), people: {key: {name, p}}, last: null | {id, game, give: {key: points}},
-//   tried: [game ids], played: [those that are off the wheel], skipped: [the same], turn: the key of who spun last}
+//   log: [{game, give}] (all that gave points, for the nicknames), tried: [game ids], played: [those that are off the wheel], skipped: [the same], turn: the key of who spun last}
 
 const POINTS = [3, 2, 1];
 export const STALE = 6 * 60 * 60 * 1000; // after this long without a game, a new evening begins
 
-export const newEvening = (now) => ({ at: now, games: 0, people: {}, last: null, tried: [], played: [], skipped: [], turn: null });
+export const newEvening = (now) => ({ at: now, games: 0, people: {}, last: null, log: [], tried: [], played: [], skipped: [], turn: null });
 
 /** The saved evening, or a new one if there is none or it is long over. */
 export function openEvening(saved, now) {
@@ -37,6 +37,7 @@ export function uncount(e) {
   if (!e.last) return;
   for (const [key, n] of Object.entries(e.last.give)) e.people[key].p -= n;
   e.last = null;
+  if (e.log) e.log.pop();
   e.games--;
 }
 
@@ -48,11 +49,12 @@ export function count(e, { id, game, give, names }, now) {
     e.people[key].p += n;
   }
   e.last = { id, game, give };
+  (e.log = e.log || []).push({ game, give }); // an evening saved by an older page has none
   e.games++;
   e.at = now;
 }
 
-/** Everyone in the room and everyone with points, the best first: [{key, name, p, gain, place, here}]. */
+/** Everyone in the room and everyone with points, the best first: [{key, name, p, gain, place, here, nick}]. */
 export function board(e, present) {
   const here = new Map(present.map((p) => [p.key, p.name]));
   const keys = new Set([...here.keys(), ...Object.keys(e.people).filter((k) => e.people[k].p)]);
@@ -60,7 +62,53 @@ export function board(e, present) {
     key, name: here.get(key) || e.people[key].name, p: e.people[key] ? e.people[key].p : 0,
     gain: (e.last && e.last.give[key]) || 0, here: here.has(key),
   })).sort((a, b) => b.p - a.p);
-  return list.map((x) => ({ ...x, place: list.filter((y) => y.p > x.p).length + 1 }));
+  const nicks = nicknames(e, list.map((x) => x.key));
+  return list.map((x) => ({ ...x, nick: nicks.get(x.key) || null, place: list.filter((y) => y.p > x.p).length + 1 }));
+}
+
+const LUCK = 12; // so many nicknames for those whom nothing stands out for: "luck0", "luck1", ...
+
+/**
+ * A nickname for everybody who has played, from how they have played: the game they are best at, or a habit
+ * such as winning three times in a row. No two people have the same one. Returns Map(key -> id in strings.js).
+ */
+export function nicknames(e, keys) {
+  const wishes = [], active = new Set(), { log = [], hunt = null } = e;
+  const wish = (key, nick, weight) => wishes.push({ key, nick, weight });
+  for (const key of keys) {
+    const mine = log.filter((g) => key in g.give && Object.values(g.give).some((n) => n > 0));
+    const got = mine.map((g) => g.give[key]), wins = mine.map((g) => g.give[key] === Math.max(...Object.values(g.give)));
+    const caught = (hunt && hunt.give[key]) || 0, out = !!hunt && !!hunt.out && hunt.out.includes(key);
+    if (mine.length || caught || out) active.add(key);
+    const best = new Map(); // game -> how good, a later one counts a little more
+    mine.forEach(({ game }, i) => {
+      if (game === "imposter") { // 2 is an imposter who got away, 1 is everybody who caught one
+        if (got[i] === 2) best.set("escaped", (best.get("escaped") || 0) + 13);
+        else if (got[i]) best.set(game, (best.get(game) || 0) + 2);
+      } else if (got[i]) best.set(game, (best.get(game) || 0) + (wins[i] ? 10 : 3 * got[i]) + i / 100);
+    });
+    for (const [nick, weight] of best) wish(key, nick, weight);
+    if (wins.length > 2 && wins.slice(-3).every(Boolean)) wish(key, "streak", 35);
+    if (wins.length > 2 && wins[wins.length - 1] && got.slice(-3, -1).every((n) => !n)) wish(key, "comeback", 25);
+    if (got.length > 3 && got.every(Boolean)) wish(key, "steady", 14);
+    const seconds = mine.filter((g, i) => got[i] === 2 && !wins[i]).length;
+    if (seconds > 1) wish(key, "second", 8 * seconds);
+    if (got.length > 1 && !got.some(Boolean)) wish(key, "unlucky", 5 * got.length);
+    if (caught) wish(key, caught > 1 ? "hunter" : "quiet", caught > 1 ? 12 * caught : 11);
+    else if (out) wish(key, "prey", 9);
+  }
+  const result = new Map(), taken = new Set();
+  const give = (key, nick) => { result.set(key, nick); taken.add(nick); };
+  for (const { key, nick } of wishes.sort((a, b) => b.weight - a.weight)) if (!result.has(key) && !taken.has(nick)) give(key, nick);
+  const order = [...new Set([...Object.keys(e.people), ...keys])]; // it doesn't change, so a nickname stays the same
+  for (const key of keys) {
+    if (result.has(key) || !active.has(key)) continue;
+    for (let i = 0, at = order.indexOf(key); i < LUCK; i++) {
+      const nick = `luck${(at + i) % LUCK}`;
+      if (!taken.has(nick)) { give(key, nick); break; }
+    }
+  }
+  return result;
 }
 
 /** A game has started: it comes off the wheel. */

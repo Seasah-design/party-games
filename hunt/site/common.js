@@ -113,7 +113,7 @@ export function board(v) {
   return el("section.board", el("h3", B.title), el("p.note", B.all), v.s !== "end" && el("p.left", B.left(list.filter((p) => p.in).length, hunting.length)),
     el("ol", list.map((p) => el(p.in !== false || v.s === "end" ? "li" : "li.gone",
       el("span.place", p.p ? ["🥇", "🥈", "🥉"][place(p) - 1] || String(place(p)) : ""),
-      el("bdi", p.name), p.in === false && v.s !== "end" && el("small", B.out), el("b", String(p.p))))));
+      el("span.who", el("bdi", p.name), p.k && el("small.nick", p.k)), p.in === false && v.s !== "end" && el("small", B.out), el("b", String(p.p))))));
 }
 
 /** Who caught whom, for both pages. */

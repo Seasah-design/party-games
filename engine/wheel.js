@@ -62,11 +62,14 @@ export function createWheel(games) {
 
 const MOST = 12; // more names don't fit beside the QR code; everyone sees their own place on their phone
 
-/** The ranking of the evening. */
-export function boardView(list) {
-  return el(`div.board${list.length > 4 ? ".two" : ""}${list.length > 6 ? ".many" : ""}`, list.slice(0, MOST).map((p) =>
-    el(`div${p.place === 1 && p.p ? ".first" : ""}${p.here ? "" : ".off"}`,
-      el("span.boardPlace", String(p.place)), el("bdi", p.name),
+/** What someone is called tonight. */
+export const nickView = (nick) => S.evening.nicks[nick] && el("small.nick", S.evening.nicks[nick]);
+
+/** The ranking of the evening. A phone shows everybody (`all`), and marks its own player. */
+export function boardView(list, all = false) {
+  return el(`div.board${all ? ".all" : `${list.length > 4 ? ".two" : ""}${list.length > 6 ? ".many" : ""}`}`, list.slice(0, all ? list.length : MOST).map((p) =>
+    el(`div${p.place === 1 && p.p ? ".first" : ""}${p.here ? "" : ".off"}${p.mine ? ".mine" : ""}`,
+      el("span.boardPlace", String(p.place)), el("span.who", el("bdi", p.name), nickView(p.nick)),
       p.gain > 0 && el("i", { dir: "ltr" }, `+${p.gain}`), el("b", String(p.p)))));
 }
 
@@ -82,6 +85,6 @@ export function finaleView(list, games) {
     el("h1", "🏆 ", S.evening.top, " ", names),
     el("p.lead", S.evening.played(games)),
     el("div.podium", [second, first, third].map((p) => p && p.p > 0 && el(`div.p${Math.min(p.place, 3)}`,
-      el("strong", String(p.place)), el("bdi", p.name), el("span", S.evening.points(p.p))))),
-    el("div.chips.center", list.filter((p, i) => i > 2 || !p.p).slice(0, 17).map((p) => el("span.chip", el("bdi", p.name), ` ${p.p}`))));
+      el("strong", String(p.place)), el("bdi", p.name), nickView(p.nick), el("span", S.evening.points(p.p))))),
+    el("div.chips.center", list.filter((p, i) => i > 2 || !p.p).slice(0, 17).map((p) => el("span.chip", el("bdi", p.name), ` ${p.p}`, p.nick && " ", nickView(p.nick)))));
 }
