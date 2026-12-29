@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>ألعاب السهرة</title>
+<script>
+// From the old address, see engine/one-address.js: keeps what the browser had saved there, then opens the page.
+// Anybody can make such a link, so it never removes or replaces anything, takes no keys, and only opens pages of the games.
+let to = "/party/";
+try {
+  const sent = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+  const url = new URL(sent.to, location.origin);
+  if (url.origin === location.origin && url.pathname.startsWith("/party/")) to = url.pathname + url.search + url.hash;
+  for (const [key, value] of Object.entries(sent.data)) {
+    if (!/^(party|catchmic|songs|arena|ahnjb|fahem|forehead|jiran|tayar)-[a-z0-9-]+$/.test(key) || /^(party-(key|account|host|active|room)|songs-bot)/.test(key)) continue;
+    const old = JSON.parse(value), here = JSON.parse(localStorage.getItem(key));
+    if (here === null) localStorage.setItem(key, value);
+    else if (Array.isArray(old) && Array.isArray(here)) localStorage.setItem(key, JSON.stringify([...new Set([...old, ...here])])); // such as the words that came up
+  }
+} catch (e) { /* then only the page opens */ }
+location.replace(to);
+</script>
+</head>
+<body></body>
+</html>
