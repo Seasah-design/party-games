@@ -116,6 +116,10 @@ button.gameCard:hover { transform: translateY(-4px); }
 .gameCard .row { justify-content: center; margin-top: 8px; }
 .hero { text-align: center; padding: 8px 0 32px; }
 .hero h1 { font-size: clamp(52px, 11vw, 104px); line-height: 1.05; }
+/* The site's logo: over its name on the first page, beside it on the big screen (not during a game) and where phones join. */
+.hero h1::before, .host:has(.lobby.choosing) > .top h2::before, .phone:has(#code) > .top h2::before { content: ""; flex: none; width: 1.5em; aspect-ratio: 1; margin-block: -.2em; background: url(icon.svg) center / contain; }
+.hero h1::before { display: block; margin: 0 auto .1em; }
+.host:has(.lobby.choosing) > .top h2, .phone:has(#code) > .top h2 { display: flex; align-items: center; gap: .35em; }
 .hero .row { justify-content: center; margin-top: 1.2rem; }
 
 /* ---------- big screen: everything scales with the window ---------- */
