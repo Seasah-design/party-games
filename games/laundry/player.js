@@ -8,6 +8,7 @@ let clock = null;
 let drawn = "";
 let draft = { key: "", text: "" }; // what is being typed, kept when the screen is drawn again
 let sendDraft = null;
+let offer = null; // puts the ready answers on the page while somebody is typing
 
 /** The question, with the name of whoever it is about. */
 const question = ({ q, name }) => el("div.laQ", el("b", q.split(/(@)/).filter(Boolean).map((part) => (part === "@" ? el("bdi.laWho", name) : part))));
@@ -15,10 +16,11 @@ const big = (icon) => el("div.laEmoji", icon);
 
 const game = {
   playerView(v, api) {
-    const key = JSON.stringify(v);
-    if (key === drawn && api.root.firstChild) return;
+    // Somebody else took a ready answer: change only those buttons, or the keyboard would close.
+    const key = JSON.stringify({ ...v, ideas: undefined });
+    if (key === drawn && api.root.firstChild) { if (offer && v.ideas) offer(v.ideas); return; }
     drawn = key;
-    sendDraft = null;
+    sendDraft = offer = null;
     const send = (msg) => api.send({ ...msg, id: v.id, r: v.r });
     const time = el("span.laTime");
     api.root.replaceChildren(el("div.laPhone",
@@ -39,7 +41,7 @@ const game = {
 };
 
 const SCREENS = {
-  intro: (v) => [big("🧺"), el("h1", S.kinds[v.kind][0]), el("p", S.kinds[v.kind][1]), v.double && el("p.laDouble", S.double)],
+  intro: (v) => [big("🧺"), el("h1", S.kinds[v.kind][0]), el("p", S.kinds[v.kind][1]), el("p", S.votePoint)],
 
   write: (v, send) => {
     if (v.mine == null) return [question(v), el("p", S.lookUp)];
@@ -48,8 +50,8 @@ const SCREENS = {
     if (draft.key !== id) draft = { key: id, text: "" };
     const input = el("textarea.laInput", { rows: 2, maxLength: v.max, value: draft.text, autocomplete: "off", enterKeyHint: "send", "aria-label": S.fill, placeholder: S.fill });
     const go = el("button.go.wide", { "data-main": "" }, S.send);
-    const idea = el("button.laIdea", S.noIdea);
-    const sent = () => { sendDraft = null; go.disabled = idea.disabled = input.disabled = true; };
+    const ideas = el("div.laIdeas");
+    const sent = () => { sendDraft = null; for (const b of [go, input, ...ideas.querySelectorAll("button")]) b.disabled = true; };
     const submit = () => { if (!go.disabled && send({ t: "text", v: input.value })) sent(); };
     const check = () => {
       draft.text = input.value;
@@ -59,9 +61,13 @@ const SCREENS = {
     input.addEventListener("input", check);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
     go.addEventListener("click", submit);
-    idea.addEventListener("click", () => { if (send({ t: "idea" })) sent(); });
+    offer = (list) => {
+      ideas.replaceChildren(...(list.length ? [el("p", S.orPick)] : []), ...list.map((text) => (
+        el("button", { disabled: input.disabled, onclick: () => { if (send({ t: "idea", v: text })) sent(); } }, el("bdi", text)))));
+    };
+    offer(v.ideas);
     check();
-    return [question(v), input, go, idea];
+    return [question(v), input, go, ideas];
   },
 
   show: (v, send) => {
@@ -86,10 +92,16 @@ const SCREENS = {
     return [el("h2", S.pickBest), question(v), box];
   },
 
-  result: (v) => [big(v.best ? "🥇" : v.pts ? "👏" : "🧦"), v.best && el("h1", S.won),
-    ...(v.pts ? [el("div.laPlus", `+${v.pts}`), el("p", S.got)] : [el("p", S.nothing)])],
+  result: (v, send) => [
+    v.won ? el("h1", S.won) : v.best.length ? el("h2", S.roundWon([...new Set(v.best.map((b) => b.by))])) : el("h2", S.noVotes),
+    ...(v.won ? [] : v.best.slice(0, 2).map((b) => el("div.laMine", el("bdi", b.text)))),
+    v.own && el("div.laQ", el("small", S.yours), el("b", el("bdi", v.own.text)),
+      el("small", v.own.from.length ? [S.votedForYou, el("bdi", v.own.from.join("، "))] : S.nobody)),
+    v.own && el("div.laPlus", v.own.from.length ? S.plus(v.own.from.length) : "0"),
+    el("button.go.wide", { "data-main": "", disabled: v.ready, onclick: () => send({ t: "ready" }) }, v.ready ? S.waiting : S.next)],
 
-  final: (v) => [big(["🏆", "🥈", "🥉"][v.rank - 1] || "🎉"), el("h1", S.place(v.rank)), el("h2", S.points(v.score)), el("p", S.seeHall)],
+  final: (v) => [big(["🏆", "🥈", "🥉"][v.rank - 1] || "🎉"), el("h1", S.place(v.rank)), el("h2", S.points(v.score)),
+    v.first.length ? el("p", S.winner(v.first)) : null, el("p", S.seeHall)],
 };
 
 export default game;
