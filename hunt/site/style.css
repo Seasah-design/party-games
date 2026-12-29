@@ -396,6 +396,7 @@ main:has(.steps) .bigPlace { font-size: var(--t6); }
 .led .host :is(button, a.button):not([data-tv], [data-tv] *, .chip, .both, .gameCard, .swatch, [aria-pressed]),
 .led body > dialog:not([data-tv]) button, .led body > dialog.ask, .led .host form, .led .host .chip .x { display: none; }
 .led body > dialog.ask::backdrop { display: none; }
+.led .host > header .exit { min-height: 48px; padding-block: 0; } /* as high as what stands beside it: the menu has no room to spare */
 .led .host select { appearance: none; }
 .leadLine { font-size: var(--t4); font-weight: 800; margin: 0 0 .6rem; }
 .gameCard.at { outline: 5px solid #fff; outline-offset: 2px; }
@@ -464,6 +465,7 @@ body:has(> .firstPress) .full { display: none; } /* the same thing twice */
 .leadBar > button { flex: 1 1 40%; font-size: var(--t4); }
 .leadBar .leadGap, .leadStart .leadGap { display: none; }
 .leadMain { font-size: var(--t5); }
+.choices { width: min(24rem, calc(100vw - 24px)); }
 .leadSheet, .leadBox { width: min(26rem, calc(100vw - 24px)); font-size: var(--t3); }
 .leadSheet { max-height: 88dvh; }
 .leadSheet > h3 { margin-top: 18px; }

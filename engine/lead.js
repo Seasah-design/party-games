@@ -3,7 +3,7 @@
 import S from "../strings.js";
 import { art, cardLook, cardName, findGame, playersMark, showSteps, stepsList } from "./theme.js";
 import { shareButton } from "./share.js";
-import { ask, el } from "./ui.js";
+import { ask, choices as choose, el } from "./ui.js";
 
 /** Draws a list of items into `root`. Items that stayed the same keep their element, so no tap gets lost. */
 function drawer(root, send) {
@@ -76,6 +76,7 @@ function drawer(root, send) {
  *   button     goes in the header: opens everything else
  *   lobby      what the leader sees instead of the waiting screen
  *   show(msg)  a new "lead" message from the big screen. Returns whether this phone leads.
+ *   exit(alone) the exit button: during a game the leader may mean the game, not the room. alone() leaves the room.
  *   close()    leaves nothing open
  */
 export function leadControls(send, code, more = null) {
@@ -112,9 +113,11 @@ export function leadControls(send, code, more = null) {
   const rest = el("div.leadItems"), people = el("div.leadPeople"), message = el("p.err");
   const drawRest = drawer(rest, send);
   const how = el("button.wide", { onclick: () => { sheet.close(); showSteps(findGame(now.game)); } }, S.common.how);
+  const stop = () => send({ a: "stop" });
+  const other = el("button.wide", { onclick: async () => { if (await ask(S.host.confirmStop)) { sheet.close(); stop(); } } }, S.host.stopGame);
   const sheet = el("dialog.leadSheet",
     el("header.top", el("h3", "👑 ", S.lead.title), el("button", { onclick: () => sheet.close() }, S.lead.done)),
-    message, how, rest, el("h3", S.lead.people), people, shareButton(code, "button.wide"), more,
+    message, how, other, rest, el("h3", S.lead.people), people, shareButton(code, "button.wide"), more,
     el("button.wide", { onclick: async () => { if (await ask(S.host.confirmExit)) { sheet.close(); send({ a: "close" }); } } }, S.lead.close));
   const button = el("button", { hidden: true, onclick: () => { if (!sheet.isConnected) document.body.append(sheet); open(sheet); } }, "👑 ", S.lead.button);
   let peopleKey = "";
@@ -179,7 +182,7 @@ export function leadControls(send, code, more = null) {
     bar.hidden = !playing || !main.length;
     drawBar(playing ? main : []);
     drawRest(playing ? others : []);
-    how.hidden = now.stage !== "game";
+    how.hidden = other.hidden = now.stage !== "game";
     message.textContent = now.err;
     drawPeople();
     if (now.box) {
@@ -191,5 +194,10 @@ export function leadControls(send, code, more = null) {
     return true;
   }
 
-  return { bar, button, lobby, show, close };
+  function exit(alone) {
+    if (now && now.stage === "game") choose(S.lead.exitTitle, [[S.host.stopGame, stop], [S.lead.alonePlease, alone]]);
+    else alone();
+  }
+
+  return { bar, button, lobby, show, exit, close };
 }
