@@ -1,12 +1,15 @@
 // التقط المايك - the word lists: kept in this browser, changed in a window on the host,
 // and taken to another computer in a file.
 import strings from "../../strings.js";
-import { el, store } from "../../engine/ui.js";
-import WORDS from "./words.js";
+import { wanted as botsPlay } from "../../engine/bots.js";
+import { el, shuffle, store, testNet } from "../../engine/ui.js";
+import WORDS, { FIRST, LATEST, VERSION } from "./words.js";
 
 const S = strings.mic.words;
 export const LISTS = ["mine", "ar", "en", "nl"];
-const SAVED = "catchmic-words-v1"; // {mine: [], ar: [], en: [], nl: []}
+const SAVED = "catchmic-words-v1"; // {mine: [], ar: [], en: [], nl: [], version: the batches of words.js it knows}
+const SUNG = "catchmic-sung-v1";   // the words that came up in this browser, the oldest first
+const SMALL = 20;                  // a list with fewer words waits for the others before it starts again
 const MAX_LENGTH = 40;
 const MAX_WORDS = 2000;
 
@@ -18,7 +21,45 @@ const clean = (list) => [...new Set(list.filter((w) => typeof w === "string").ma
 
 const saved = store.get(SAVED) || {};
 export const words = Object.fromEntries(LISTS.map((k) => [k, Array.isArray(saved[k]) ? clean(saved[k]) : original(k)]));
-const save = () => store.set(SAVED, words);
+const save = () => store.set(SAVED, { ...words, version: VERSION });
+
+// Someone who changed the lists gets the new words too, but nothing they deleted.
+if ((saved.version || 1) < VERSION && LISTS.some((k) => Array.isArray(saved[k]))) {
+  for (const k of LISTS) words[k] = clean([...words[k], ...(LATEST[k] || [])]);
+  save();
+}
+
+// ---------- which word comes next ----------
+
+// A word does not come back until its list has run out, also on another evening. At first,
+// the oldest words of the game count as sung: people have seen them.
+const before = store.get(SUNG);
+let sung = new Set(Array.isArray(before) ? before : shuffle(Object.values(FIRST).flat()));
+let had = []; // the lists that had their turn
+
+/** A new word from the chosen lists. They take turns in a random order: a long list must not crowd out a short one. */
+export function drawWord(lists, last) {
+  const fresh = (k) => words[k].filter((w) => !sung.has(w));
+  const again = (list) => { // the half that was sung longest ago may come back
+    const seen = [...sung].filter((w) => list.includes(w));
+    seen.slice(0, Math.ceil(seen.length / 2)).forEach((w) => sung.delete(w));
+  };
+  const filled = lists.filter((k) => words[k].length);
+  if (!filled.length) return last;
+  for (const k of filled) if (words[k].length >= SMALL && !fresh(k).length) again(words[k]);
+  if (!filled.some((k) => fresh(k).length)) filled.forEach((k) => again(words[k]));
+  const able = filled.filter((k) => fresh(k).length);
+  let next = able.filter((k) => !had.includes(k));
+  if (!next.length) { had = []; next = able; }
+  const [list] = shuffle(next);
+  had.push(list);
+  const options = fresh(list);
+  const [word] = shuffle(options.length > 1 ? options.filter((w) => w !== last) : options);
+  sung.delete(word);
+  sung.add(word);
+  if (!testNet && !botsPlay()) store.set(SUNG, [...sung]); // a trial does not use up words
+  return word;
+}
 
 /** Adds the words that are new. Returns {added: number, known: [words that were there already]}. */
 function add(k, list) {
