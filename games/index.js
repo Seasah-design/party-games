@@ -109,6 +109,16 @@ const games = [
     test: () => import("./wires/test.js"), // the first hints for test.html
   },
   {
+    id: "laundry",
+    ...S.laundry.card,
+    wheel: { from: 3, to: 12, color: "#24749b" },
+    art: "games/laundry/art.svg",
+    host: () => import("./laundry/host.js"),
+    player: () => import("./laundry/player.js"),
+    bot: () => import("./laundry/bot.js"),
+    test: () => import("./laundry/test.js"), // fills the gaps for test.html
+  },
+  {
     id: "forehead",
     ...S.forehead.card,
     wheel: { from: 2, to: 20, color: "#128a80", card: "#0f7168" },
