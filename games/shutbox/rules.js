@@ -48,11 +48,15 @@ export const newGame = (players, colors, first) => ({
   current: players[first].id, dice: [], winner: null,
 });
 
-/** The next player around the box who is connected. */
-export function nextTurn(st, isOnline) {
+/** The id of the next player around the box who is connected. */
+export function nextUp(st, isOnline) {
   const at = st.players.findIndex((p) => p.id === st.current);
   const after = [...st.players.slice(at + 1), ...st.players.slice(0, at + 1)].filter((p) => !p.left);
-  st.current = (after.find((p) => isOnline(p.id)) || after[0]).id;
+  return (after.find((p) => isOnline(p.id)) || after[0]).id;
+}
+
+export function nextTurn(st, isOnline) {
+  st.current = nextUp(st, isOnline);
   st.dice = [];
   enter(st, "roll");
 }

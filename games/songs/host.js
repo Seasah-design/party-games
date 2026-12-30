@@ -51,6 +51,13 @@ function nextSong() {
   putOn();
 }
 
+/** The DJ after this one, or null after the last song. */
+function nextDj() {
+  if (st.n + 1 >= st.total) return null;
+  const at = (st.n + 1) % st.order.length;
+  return [...st.order.slice(at), ...st.order.slice(0, at)].find(isOn) || st.order[at];
+}
+
 /** Another song for the same turn. A DJ who is gone is replaced. */
 function putOn() {
   if (!isOn(st.dj)) {
@@ -63,7 +70,7 @@ function putOn() {
   if (!st.pile.length) { Object.assign(st, { song: null, key: `${st.id}/${st.n}/${++st.put}` }); enter("broken"); return; } // no songs: the folder is closed
   const { id, title, artist, alts, year } = findSong(st.pile.shift());
   st.song = { id, title, artist, alts, year };
-  Object.assign(st, { key: `${st.id}/${st.n}/${++st.put}`, clip: 0, out: {}, buzz: null, winner: null, won: 0, years: {}, near: [] });
+  Object.assign(st, { key: `${st.id}/${st.n}/${++st.put}`, clip: 0, out: {}, buzz: null, winner: null, won: 0, years: {}, near: [], news: null });
   enter("load");
 }
 
@@ -90,6 +97,7 @@ function play() {
   if (st.phase !== "cue") return;
   if (deckAsleep()) { st.ends = 0; return; } // after a refresh the page needs a click first; the DJ presses again
   const { key, clip } = st;
+  st.news = null;
   enter("clip");
   deck.clip(CLIPS[clip] * 1000, () => {
     if (!st || st.key !== key || st.clip !== clip || st.phase !== "clip") return;
@@ -106,7 +114,8 @@ function askYear() {
   enter("year", YEAR);
 }
 
-function judge(ok) {
+/** `late`: nobody judged, the time to answer ran out. */
+function judge(ok, late = false) {
   const id = st.buzz;
   st.buzz = null;
   if (ok) {
@@ -118,6 +127,7 @@ function judge(ok) {
     return;
   }
   st.out[id] = true;
+  st.news = { id, late };
   sounds.miss();
   if (free().length) enter("wait", AGAIN); else nextClip();
 }
@@ -130,7 +140,7 @@ function show() {
   if (st.near.length) sounds.ok();
 }
 
-const NEXT = { cue: play, wait: nextClip, buzz: () => judge(false), year: show, shown: nextSong };
+const NEXT = { cue: play, wait: nextClip, buzz: () => judge(false, true), year: show, shown: nextSong };
 
 /** Songs that were heard come back only when the others have been played. */
 function remember(id) {
@@ -220,12 +230,13 @@ const game = {
     const s = song() || {};
     if (dj) v.dj = { title: s.title, artist: s.artist, alts: s.alts, year: s.year };
     v.out = !!st.out[id];
+    if (st.news && ["cue", "wait"].includes(phase)) v.news = { me: st.news.id === id, late: st.news.late, name: nameOf(st.news.id) };
     if (phase === "buzz") v.buzz = { name: nameOf(st.buzz), me: st.buzz === id };
     if (phase === "year" || phase === "shown") {
-      Object.assign(v, { title: s.title, artist: s.artist, winner: st.winner ? nameOf(st.winner) : "", won: st.winner === id ? st.won : 0 });
+      Object.assign(v, { title: s.title, artist: s.artist, winner: st.winner ? nameOf(st.winner) : "", won: st.winner === id ? st.won : 0, pts: st.won });
     }
     if (phase === "year") Object.assign(v, { said: st.years[id] || 0, span: st.years0 });
-    if (phase === "shown") Object.assign(v, { year: s.year, said: st.years[id] || 0, near: st.near.includes(id) });
+    if (phase === "shown") Object.assign(v, { year: s.year, said: st.years[id] || 0, near: st.near.includes(id), next: nextDj() && nameOf(nextDj()), nextMe: nextDj() === id });
     return v;
   },
 
@@ -281,17 +292,20 @@ const steps = () => el("div.soSteps", CLIPS.map((s, i) => el(`div${i === st.clip
 
 const tag = (id) => el("span.soTag", { style: `--c:${st.colors[id]}` }, el("bdi", nameOf(id)));
 
+const news = () => st.news && el("p.soBad", { role: "status" }, el("bdi", (st.news.late ? S.wasLate : S.wasWrong)(nameOf(st.news.id))));
+
 const STAGES = {
   load: () => [steps(), record("🎧", false), el("h2", S.getsReady)],
-  cue: () => [steps(), record(S.seconds(CLIPS[st.clip]), false), el("h2", deckAsleep() ? S.clickHere : st.clip ? S.quiet : el("bdi", S.djStarts(nameOf(st.dj))))],
+  cue: () => [steps(), record(S.seconds(CLIPS[st.clip]), false), news(), el("h2", deckAsleep() ? S.clickHere : st.clip ? S.quiet : el("bdi", S.djStarts(nameOf(st.dj))))],
   clip: () => [steps(), record(S.seconds(CLIPS[st.clip]), true), el("h2", S.listen)],
-  wait: () => [steps(), record("؟", false), el("h2", S.whoKnows), Object.keys(st.out).length > 0 && el("p", S.outNow, " ", Object.keys(st.out).map(tag))],
+  wait: () => [steps(), record("؟", false), news(), el("h2", st.news ? S.othersTry : S.whoKnows), Object.keys(st.out).length > 0 && el("p", S.outNow, " ", Object.keys(st.out).map(tag))],
   buzz: () => [steps(), el("h1.soBuzz", { style: `--c:${st.colors[st.buzz]}` }, "🔔 ", el("bdi", nameOf(st.buzz))), el("h2", S.sayIt),
     // Only when the DJ is gone: otherwise the leader's phone would get the DJ's buttons.
     !api.players().some((p) => p.id === st.dj && p.online) && el("div.row", el("button", { onclick: act(() => { if (st.phase === "buzz") judge(true); }) }, S.right), el("button", { onclick: act(() => { if (st.phase === "buzz") judge(false); }) }, S.wrong))],
   year: () => [answer(), el("h1.soAsk", S.whenOut), el("p", S.saidYear(Object.keys(st.years).length, guessers().length))],
   shown: () => [answer(), el("div.soYear", String(song().year || "")),
-    el("div.soYears", Object.entries(st.years).sort((a, b) => a[1] - b[1]).map(([id, y]) => el(`div${st.near.includes(id) ? ".near" : ""}`, tag(id), el("b", String(y)), st.near.includes(id) && " +1")))],
+    el("div.soYears", Object.entries(st.years).sort((a, b) => a[1] - b[1]).map(([id, y]) => el(`div${st.near.includes(id) ? ".near" : ""}`, tag(id), el("b", String(y)), st.near.includes(id) && " +1"))),
+    nextDj() && el("p", el("bdi", S.nextDj(nameOf(nextDj()))))],
   broken: () => [el("h1", "🎵"), el("h2", allSongs().length ? S.broken : S.openAgain), library(act(() => { if (st.phase === "broken" && allSongs().length) { st.fails = 0; putOn(); } })),
     allSongs().length > 0 && el("button.go.huge", { onclick: act(() => { st.fails = 0; putOn(); }) }, S.again)],
   end: () => [el("div.soCrown", "👑"), el("h1", el("bdi", S.champion(nameOf(ranking()[0])))),

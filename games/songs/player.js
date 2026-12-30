@@ -32,7 +32,8 @@ export default {
 const big = (icon) => el("div.soEmoji", icon);
 
 function buzzer(v, send) {
-  if (v.out) return [big("🙊"), el("h2", S.youOut), el("p", S.nextClip)];
+  const { news } = v;
+  if (v.out) return [big("🙊"), el("h2", news && news.me ? (news.late ? S.youLate : S.youWrong) : S.youOut), el("p", S.nextClip)];
   const open = v.phase !== "cue";
   const buzz = el("button.soBuzzer", { "data-main": "", disabled: !open }, open ? S.buzz : S.soon);
   const pass = open && el("button", S.dontKnow);
@@ -40,7 +41,7 @@ function buzzer(v, send) {
   buzz.addEventListener("pointerdown", () => { if (!buzz.disabled && send({ t: "buzz", clip: v.clip })) buzz.disabled = true; });
   buzz.addEventListener("click", () => { if (!buzz.disabled && send({ t: "buzz", clip: v.clip })) buzz.disabled = true; });
   if (pass) pass.addEventListener("click", () => { if (send({ t: "pass", clip: v.clip })) pass.disabled = buzz.disabled = true; });
-  return [el("h2", S.clipOf(CLIPS[v.clip])), buzz, pass];
+  return [news && el("p.soBad", news.me ? (news.late ? S.youLate : S.youWrong) : el("bdi", (news.late ? S.wasLate : S.wasWrong)(news.name))), el("h2", S.clipOf(CLIPS[v.clip])), buzz, pass];
 }
 
 const SCREENS = {
@@ -50,7 +51,7 @@ const SCREENS = {
   wait: buzzer,
   buzz: (v) => (v.buzz.me ? [big("🔔"), el("h1", S.youBuzzed)] : [big("🤐"), el("h2", el("bdi", S.answers(v.buzz.name)))]),
   year(v, send) {
-    const song = [el("h2", el("bdi", v.title)), el("p", el("bdi", v.artist)), v.won > 0 && el("p.soGold", S.youWon(v.won))];
+    const song = [el("h2", el("bdi", v.title)), el("p", el("bdi", v.artist)), v.won > 0 ? el("p.soGold", S.youWon(v.won)) : el("p", v.winner ? el("bdi", S.knewIt(v.winner, S.pointsOf(v.pts))) : S.nobody)];
     if (v.said) return [...song, big(String(v.said)), el("p", S.yearSent)];
     if (picked.key !== v.key) picked = { key: v.key, y: MIDDLE };
     const [FIRST, LAST] = v.span;
@@ -64,7 +65,8 @@ const SCREENS = {
       slide, el("p", S.yearRule), go];
   },
   shown: (v) => [big(v.near ? "🎯" : "🎶"), v.year > 0 && el("h1", String(v.year)), el("h2", el("bdi", v.title)),
-    v.said ? el("p", S.youSaid(v.said)) : null, v.near && el("p.soGold", S.nearYear)],
+    v.said ? el("p", S.youSaid(v.said)) : null, v.near && el("p.soGold", S.nearYear),
+    v.next && el("p", v.nextMe ? S.nextDjYou : el("bdi", S.nextDj(v.next)))],
   broken: () => [big("📡"), el("h2", S.broken)],
   end: (v) => [big(v.rank === 1 ? "👑" : "🎶"), el("h1", v.rank === 1 ? S.youChampion : S.place(v.rank)), v.rank > 1 && el("p", el("bdi", S.champion(v.best))), el("p.soGold", S.pointsOf(v.score))],
 };

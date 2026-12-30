@@ -85,7 +85,7 @@ const SCREENS = {
       el("small", r.who.map((name, i) => [i ? "، " : "", el("bdi", name)])));
     const split = v.leads && v.rows.find((r) => r.id === chosen && r.mixed);
     return [el("h2.tyAsked", v.q),
-      el(`p.tyResult${v.got ? ".good" : ""}`, icon(v.alone ? "slipper" : "fish"), v.got ? S.got : v.alone ? S.alone : v.why === "ok" ? S.none : S.why[v.why]),
+      el(`p.tyResult${v.got ? ".good" : ""}`, icon(v.alone ? "slipper" : "fish"), v.got ? S.got : v.alone ? S.alone : v.why === "ok" ? S.none(v.rows.find((r) => r.won).a) : S.why[v.why]),
       el("div.tyAnswers", v.rows.map(row), v.blank.length > 0 && el("p.tySmall", S.blank, " ", v.blank.map((name, i) => [i ? "، " : "", el("bdi", name)]))),
       v.leads && v.rows.length > 1 && el("p.tySmall", chosen === null ? S.joinHow : S.joinWith),
       split && el("button", { onclick: () => { send({ t: "split", a: split.id }); chosen = null; } }, S.split),

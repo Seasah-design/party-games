@@ -260,12 +260,12 @@ function drawCrowd() {
 }
 
 function drawRows() {
-  const list = rows(), { why } = verdict(), [, blank] = present();
+  const list = rows(), { why, alone } = verdict(), [, blank] = present();
   const now = JSON.stringify([list, blank]);
   if (now !== ui.key) {
     const first = !ui.key;
     ui.key = now;
-    ui.note.textContent = list.length ? S.why[why] : S.nobody;
+    ui.note.textContent = list.length ? [S.why[why], alone && S.slipperTo(nameOf(alone))].filter(Boolean).join(" ") : S.nobody;
     ui.rows.className = `tyRows${list.length > 4 ? ".two" : ""}${list.length > 8 ? ".three" : ""}${list.length > 12 ? ".four" : ""}`.replaceAll(".", " ");
     const cards = list.map((r) => el(`div.tyRow${r.won ? ".won" : ""}`,
       el("div.tyAnswer", el("bdi", r.a), r.won && el("span.tyGet", "+1", icon("fish")), r.slip && icon("slipper", S.slipper)),

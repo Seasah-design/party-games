@@ -97,7 +97,7 @@ const game = {
     if (["roll", "rolling", "moving"].includes(st.phase)) return view;
     Object.assign(view, { cat: st.cat, level: st.level, twist: twistText(st) });
     if (st.phase === "draw") Object.assign(view, { end: st.end, time: st.time, over: st.over });
-    if (st.phase === "result") return { ...view, word: st.word, ok: st.ok, text: st.text, guesser: st.guesser, lost: st.lost };
+    if (st.phase === "result") return { ...view, word: st.word, ok: st.ok, text: st.text, guesser: st.guesser, lost: st.lost, moved: moved(st), next: rules.nextName() };
     if (isDrawer) {
       view.word = st.word;
       view.pad = st.pad === "phone";
@@ -271,7 +271,7 @@ const PARTS = {
 
   side: {
     key: (st) => [st.phase, turnKey(st), st.teams[st.turn].name, st.drawer, st.roll, st.slip, st.word, st.over, st.end, controls(st), st.text,
-      rules.isOnline(st.drawer), st.phase === "who" && rules.guessers()],
+      rules.isOnline(st.drawer), st.phase === "who" && rules.guessers(), st.phase === "result" && rules.nextName()],
     draw: (st) => el("section.panel.side", title(st), SIDES[st.phase](st)),
   },
 
@@ -317,6 +317,9 @@ function title(st) {
     el("h2", dot(t.color), " ", S.turnOf, " ", el("bdi", t.name)),
     namesDrawer(st) && el("p.note", "✎ ", S.draws, " ", nameTag(rules.player(st.drawer).name)));
 }
+
+/** What the result does to the pieces, in one line. */
+const moved = (st) => (!st.ok && st.lost ? S.bothLose : [(st.ok ? S.stays : S.goesBack)(st.teams[st.turn].name), st.extra && S.extra, st.up && S.guesserUp].filter(Boolean).join(" · "));
 
 const button = (spec, label, msg) => el(`button${spec}`, { onclick: () => press(msg) }, label);
 
@@ -370,10 +373,12 @@ const SIDES = {
     el("p.note", S.wordWas),
     el("div.word", st.word),
     el(st.ok ? "p.cheer" : "p.cheer.sad", st.text),
-    st.ok ? el("p.lead", S.guessedBy, " ", nameTag(st.guesser), st.extra && [" · ", S.extra]) : el("p.lead", st.lost ? S.bothLose : S.goesBack),
+    st.ok ? el("p.lead", S.guessedBy, " ", nameTag(st.guesser)) : null,
+    el("p.lead", moved(st)),
     st.ok && st.together && st.teams[st.turn].pos === st.length - 1 && st.teams.some((t) => t.pos < st.length - 1) && el("p.lead", S.oneArrived),
+    rules.nextName() && el("p.lead", S.nextTurn, " ", nameTag(rules.nextName())),
     button(".go.huge.primary", S.next, { t: "next" }),
-  ].flat(),
+  ].flat().filter(Boolean),
 };
 
 // ---------- the board ----------

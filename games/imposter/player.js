@@ -21,7 +21,7 @@ const SCREENS = {
       // The same look for everyone: a different colour would show the imposter to anyone glancing over.
       el("button.reveal", { onclick: flip }, face),
       open && el("p.note.center", S.tapToHide),
-      el("p.lead.center", S.starts, " ", nameTag(view.first)),
+      el("p.lead.center", view.turn === 1 ? S.youStart : [S.starts, " ", nameTag(view.first), " · ", el("bdi", S.yourTurnAfter(view.turn, view.after))]),
       el("p.center", S.whatNow),
     ];
   },
@@ -33,6 +33,8 @@ const SCREENS = {
         "aria-pressed": String(view.mine === id),
         onclick: () => api.send({ t: "vote", round: view.round, to: id }),
       }, el("bdi", name)))),
+      el("p.lead", view.mine ? el("bdi", S.voteSent(view.choices.find((c) => c.id === view.mine).name)) : S.tapName),
+      view.mine && view.waiting.length > 0 && el("p.note", S.waitVotes, " ", el("bdi", view.waiting.join("، "))),
       el("p.note", S.canChange)),
   ],
 
@@ -40,7 +42,10 @@ const SCREENS = {
     el("div.reveal",
       el("span.big", view.won ? strings.common.won : strings.common.lost),
       el("span.mid", view.caught ? S.caught : S.escaped),
+      el("span.mid", view.who.length > 1 ? S.impostersAre : S.imposterIs, " ", view.who.flatMap((n, i) => [i ? S.and : "", nameTag(n)])),
       el("span.mid", S.wordIs, " ", el("b", view.word)),
+      el("span.small", el("bdi", view.why)),
+      el("span.mid", S.point(view.points)),
       view.imposter && view.caught && el("span.small", S.canStillWin)),
   ],
 };

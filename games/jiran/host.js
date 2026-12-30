@@ -10,7 +10,7 @@ import QUESTIONS from "./questions.js";
 import { clean, match, points } from "./rules.js";
 
 const S = strings.jiran;
-const SORTING = 60000, FACE = 30000, FACE_SHOW = 5000, SUSPENSE = 1500, TOLD = 2300, STEAL = 45000, SHOW = 120000;
+const SORTING = 60000, FACE = 30000, FACE_SHOW = 5000, SUSPENSE = 1500, TOLD = 3500, STEAL = 45000, SHOW = 120000;
 const GRACE = 800;   // for the last letters to arrive when the time is up
 const BACK = 15000;  // after a refresh of the big screen: at least this much time to answer
 const POTS = 3;
@@ -39,11 +39,12 @@ const winner = () => (st.score[0] === st.score[1] ? -1 : st.score[0] > st.score[
 function enter(phase, ms) { Object.assign(st, { phase, move: st.move + 1, total: ms, ends: Date.now() + ms, draft: "", again: null }); }
 
 /** Who answers next in a team. Phones that are gone are passed over while others are there. */
-function nextUp(side) {
+function nextUp(side) { return st.last[side] = peekUp(side); }
+function peekUp(side) {
   const all = st.teams[side], from = all.indexOf(st.last[side]) + 1;
   const order = [...all.slice(from), ...all.slice(0, from)].map(player).filter((p) => p && !p.left);
   const next = order.find((p) => p.online) || order[0];
-  return st.last[side] = next ? next.id : null;
+  return next ? next.id : null;
 }
 
 function nextQuestion() {
@@ -119,8 +120,16 @@ function afterCheck() {
   else startTurn();
 }
 
+/** Once the answer is judged: what it did, and who goes on. */
+function outcome() {
+  const g = st.guess, right = g.row >= 0, bad = (n) => (g.a ? S.notThere(n) : S.late(n));
+  if (st.steal) return right ? S.adds(points(st.q, g.row) * double()) : `${bad(0)} ${S.stealFailed} ${S.keep(S.teams[st.side].name)}`;
+  if (right) return `${S.adds(points(st.q, g.row) * double())} ${allOpen() ? S.allOpen : S.nextIs(nameOf(peekUp(st.side)))}`;
+  return `${bad(st.broken)} ${st.broken >= POTS ? `${S.stealBy} ${S.teams[1 - st.side].name}!` : S.nextIs(nameOf(peekUp(st.side)))}`;
+}
+
 function win(side, stolen) {
-  st.gain = { side, points: st.pot * double(), stolen };
+  st.gain = { why: stolen ? "" : st.steal ? S.stealFailed : allOpen() ? S.allOpen : "", side, points: st.pot * double(), stolen };
   st.score[side] += st.gain.points;
   st.ready = {};
   enter("show", SHOW);
@@ -288,7 +297,7 @@ const game = {
     if (show) return { ...view, source: st.q.source, gain: st.gain, ready: !!st.ready[id], leads: leads(id), missed: st.missed };
     const active = st.steal ? 1 - st.side : st.side;
     Object.assign(view, { me: st.who === id, name: nameOf(st.who), active, steal: st.steal, pot: st.pot * double() });
-    if (phase === "check") return { ...view, me: false, guess: { a: st.guess.a, ok: st.guess.told ? st.guess.row >= 0 : null } };
+    if (phase === "check") return { ...view, me: false, guess: { a: st.guess.a, ok: st.guess.told ? st.guess.row >= 0 : null, out: st.guess.told ? outcome() : "" } };
     return { ...view, again: st.again };
   },
 
@@ -421,15 +430,15 @@ const STATUS = {
     el("div.jiFace", [0, 1].map((side) => el(`div${st.face.won === side ? ".won" : ""}`, teamStyle(side), who(st.face.ids[side]),
       el("span", st.face.rows[side] >= 0 ? "✓ " : "✗ ", el("bdi", st.face.ans[side].trim() || S.nothing))))),
     line(st.face.won === null ? S.bothWrong : [S.boardTo, " ", team(st.face.won)])],
-  turn: () => [pots(), el("div.jiNow", line(S.turnOf, " ", who(st.who)), st.again && el("p.jiSmall", S.already(st.again.a))), clock(), potPoints()],
+  turn: () => [pots(), el("div.jiNow", line(S.turnOf, " ", who(st.who), " · ", team(st.side)), st.again && el("p.jiSmall", S.already(st.again.a))), clock(), potPoints()],
   steal: () => [pots(), el("div.jiNow", line(S.stealBy, " ", team(1 - st.side)), el("p.jiSmall", S.stealHow, " ", el("bdi", nameOf(st.who)))), clock(), potPoints()],
   check: () => {
     const g = st.guess;
     return [pots(), el(`div.jiNow.jiGuess${g.told ? (g.row >= 0 ? ".ok" : ".no") : ""}`,
-      el("p.jiSmall", el("bdi", nameOf(g.id))), line(g.a ? el("bdi", g.a) : S.timeUp, g.told && (g.row >= 0 ? " ✓" : " ✗"))), potPoints()];
+      !g.told && el("p.jiSmall", el("bdi", nameOf(g.id))), line(g.a ? el("bdi", g.a) : S.timeUp, g.told && (g.row >= 0 ? " ✓" : " ✗")), g.told && el("p.jiSmall", outcome())), potPoints()];
   },
   show: (here) => [el("div.jiNow", line(st.gain.points ? [team(st.gain.side), " ", S.gain(st.gain.points, st.gain.stolen)] : S.noGain),
-    el("p.jiSmall", S.ready(here.filter((p) => st.ready[p.id]).length, here.length), st.q.source && [" · ", el("span.jiSource", S.source(st.q.source))]))],
+    el("p.jiSmall", st.gain.why && `${st.gain.why} `, S.ready(here.filter((p) => st.ready[p.id]).length, here.length), st.q.source && [" · ", el("span.jiSource", S.source(st.q.source))]))],
 };
 
 function corner() {

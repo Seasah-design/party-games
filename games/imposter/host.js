@@ -53,15 +53,16 @@ const game = {
     const imposter = st.imposters.has(playerId);
     const view = { phase: st.phase, round: st.round };
     if (st.phase === "reveal") {
-      Object.assign(view, { category: st.category, first: st.names.get(st.first), imposter });
+      Object.assign(view, { category: st.category, first: st.names.get(st.first), imposter, ...turnOf(st, playerId) });
       if (imposter) view.hint = st.hint;
       else view.word = st.word;
     } else if (st.phase === "vote") {
       view.choices = [...st.names].filter(([id]) => id !== playerId).map(([id, name]) => ({ id, name }));
       view.mine = st.votes.get(playerId) || null;
+      view.waiting = missing(st);
     } else {
       const { caught } = st.result;
-      Object.assign(view, { imposter, caught, won: imposter ? !caught : caught, word: st.word });
+      Object.assign(view, { imposter, caught, won: imposter ? !caught : caught, word: st.word, who: [...st.imposters].map((id) => st.names.get(id)), why: why(st), points: pointsFor(st, playerId) });
     }
     return view;
   },
@@ -70,8 +71,7 @@ const game = {
   result() {
     const st = game.state;
     if (st.phase !== "result") return null;
-    const { caught } = st.result;
-    return { id: st.round, stay: 20, give: Object.fromEntries([...st.names.keys()].map((id) => [id, st.imposters.has(id) ? (caught ? 0 : 2) : caught ? 1 : 0])) };
+    return { id: st.round, stay: 20, give: Object.fromEntries([...st.names.keys()].map((id) => [id, pointsFor(st, id)])) };
   },
 
   // ---------- big screen ----------
@@ -107,6 +107,27 @@ const game = {
   },
 };
 
+const pointsFor = (st, id) => (st.imposters.has(id) ? (st.result.caught ? 0 : 2) : st.result.caught ? 1 : 0);
+
+/** Everyone in the order they speak, from whoever starts. */
+function order(st) {
+  const ids = [...st.names.keys()], at = ids.indexOf(st.first);
+  return [...ids.slice(at), ...ids.slice(0, at)];
+}
+function turnOf(st, id) {
+  const ids = order(st), at = ids.indexOf(id);
+  return { turn: at + 1, after: at > 0 ? st.names.get(ids[at - 1]) : "" };
+}
+const missing = (st) => [...st.names].filter(([id]) => !st.votes.has(id)).map(([, name]) => name);
+
+/** Why the vote ended like this. */
+function why(st) {
+  const { caught, top } = st.result;
+  if (!top.length) return S.whyNone;
+  if (top.length > 1) return S.whyTie;
+  return (caught ? S.whyCaught : S.whyWrong)(st.names.get(top[0]));
+}
+
 let shown = null; // what is on the big screen: {key, content, actions}
 
 const endButton = (api) => el("button.huge", { onclick: async () => { if (await ask(S.confirmEnd)) api.toLobby(); } }, S.end);
@@ -122,6 +143,7 @@ const SCREENS = {
         el("div.panel",
           el("h3", S.lookAtPhones),
           el("p.lead", S.starts, " ", nameTag(st.names.get(st.first)), "، ", S.thenTurns),
+          el("div.chips.imOrder", el("span.note", S.order), order(st).map((id, i) => el(i ? "span.chip" : "span.chip.on", `${i + 1}. `, el("bdi", st.names.get(id))))),
           el("p.note", S.twoRounds),
           absent > 0 && el("p.note", S.absent(absent))),
       ];
@@ -139,6 +161,7 @@ const SCREENS = {
       el("p.lead", S.voteOnPhones, " ", el("b", S.voted(st.votes.size, st.names.size))),
       el("div.chips", [...st.names].map(([id, name]) =>
         el(st.votes.has(id) ? "span.chip.on" : "span.chip", el("bdi", name), st.votes.has(id) && " ✓"))),
+      el("p.lead", missing(st).length ? [S.waitVotes, " ", el("bdi", missing(st).join("، "))] : S.allVoted),
     ],
     actions: (st, api) => [
       el("button.go.huge", { onclick: () => { st.result = count(st); st.phase = "result"; api.refresh(); } }, S.reveal),
@@ -154,8 +177,8 @@ const SCREENS = {
       return [
         el("div.stage.verdict", caught ? S.caught : S.escaped),
         el("p.answer", names.length > 1 ? S.impostersAre : S.imposterIs, " ",
-          names.flatMap((n, i) => (i ? [S.and, n] : [n]))),
-        el("p.answer", S.wordIs, " ", el("b", st.word)),
+          names.flatMap((n, i) => (i ? [S.and, n] : [n])), " · ", S.wordIs, " ", el("b", st.word)),
+        el("p.lead", el("bdi", why(st)), " ", el("b", caught ? S.pointsCaught : S.pointsEscaped)),
         caught && el("p.lead", S.lastGuess),
         el("div.panel", el("h3", S.votes),
           el("div.bars", [...st.names].map(([id, name]) => {
@@ -180,7 +203,7 @@ function count(st) {
   for (const to of st.votes.values()) tally.set(to, (tally.get(to) || 0) + 1);
   const most = Math.max(0, ...tally.values());
   const top = [...tally.keys()].filter((id) => tally.get(id) === most);
-  return { tally, caught: top.length === 1 && st.imposters.has(top[0]) };
+  return { tally, top, caught: top.length === 1 && st.imposters.has(top[0]) };
 }
 
 export default game;

@@ -24,7 +24,7 @@ const keyOf = (st) => `${st.id} ${st.step}`;
 // These phases end by themselves.
 const TIMED = {
   aim: [() => 1900, rules.settle],
-  shown: [(st) => (st.move.ok ? 2200 : 3600), (st) => rules.next(st, isOnline)],
+  shown: [(st) => (st.move.ok ? 3000 : 4500), (st) => rules.next(st, isOnline)],
 };
 
 /** Starts the timer of this step, once. */
@@ -81,6 +81,8 @@ const game = {
       done: rules.uncut(me).every((w) => w.v === "r"),
       alone: st.phase === "play" && mine ? rules.alone(st, me) : [],
       mates: st.players.filter((p) => p !== me).map((p) => ({ id: p.id, name: p.name, color: p.color, says: p.says, hand: p.hand.map(open) })),
+      ...(st.phase === "aim" && { asks: { v: st.move.v, solo: st.move.solo, to: rules.player(st, st.move.to).name, me: st.move.to === id } }),
+      ...(st.phase === "shown" && { said: verdict(st), ok: st.move.ok, next: upNext(st) && rules.player(st, upNext(st)).name, meNext: upNext(st) === id }),
       won: st.won, why: st.why,
     };
   },
@@ -145,10 +147,20 @@ function headline(st) {
   if (phase === "play") return [[S.turnOf, " ", name(st.turn)], isOnline(st.turn) ? S.choosing : S.offline];
   const title = move.solo ? [name(move.from), " ", S.alone, " ", label(move.v)] : S.isIt(move.v);
   if (phase === "aim") return [title, move.solo ? "✂️" : [name(move.from), " ✂️ ", name(move.to)]];
-  if (move.ok) return [title, move.solo ? S.rightAlone : S.right];
-  const { v } = rules.player(st, move.to).hand[move.at[0]];
-  return [title, v === "r" ? S.wrongRed : S.wrong(v)];
+  const next = upNext(st);
+  return [title, [verdict(st), next && [" ", S.nextIs, " ", name(next)]]];
 }
+
+/** What the last cut did, in one line. */
+function verdict(st) {
+  const { move } = st;
+  if (move.ok) return `✓ ${move.solo ? S.rightAlone : S.right}`;
+  const { v } = rules.player(st, move.to).hand[move.at[0]];
+  return `✗ ${v === "r" ? S.wrongRed : S.wrong(v)}`;
+}
+
+/** Who plays after a cut that everyone can see now, or null when the game ends with it. */
+function upNext(st) { return st.phase === "shown" && !rules.lost(st) ? rules.nextUp(st, isOnline) || null : null; }
 
 function rack(st, p) {
   const { phase, move } = st;

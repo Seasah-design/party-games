@@ -145,18 +145,26 @@ function finish(st, why) {
 
 /** After a cut: blown up, all done, or the next player who still has something to cut. */
 export function next(st, isOnline) {
-  const { move } = st;
-  if (move && !move.ok && player(st, move.to).hand[move.at[0]].v === "r") return finish(st, "red");
-  if (st.heat >= st.max) return finish(st, "heat");
+  const why = lost(st);
+  if (why) return finish(st, why);
   return pass(st, isOnline);
 }
 
-function pass(st, isOnline) {
-  tidy(st);
+/** Whose turn comes after this one, or undefined when nobody has anything left to cut. */
+export function nextUp(st, isOnline) {
   const at = st.players.findIndex((p) => p.id === st.turn);
   const after = [...st.players.slice(at + 1), ...st.players.slice(0, at + 1)].filter((p) => !p.left && toCut(p).length);
-  if (!after.length) return finish(st, "won");
-  st.turn = (after.find((p) => isOnline(p.id)) || after[0]).id;
+  return (after.find((p) => isOnline(p.id)) || after[0] || {}).id;
+}
+
+/** After a cut: whether the game ends here, with a red wire or too much heat. */
+export const lost = (st) => (st.move && !st.move.ok && player(st, st.move.to).hand[st.move.at[0]].v === "r" ? "red" : st.heat >= st.max ? "heat" : "");
+
+function pass(st, isOnline) {
+  tidy(st);
+  const next = nextUp(st, isOnline);
+  if (!next) return finish(st, "won");
+  st.turn = next;
   return enter(st, "play");
 }
 

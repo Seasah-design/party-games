@@ -107,8 +107,8 @@ function recapScreen(v) {
   const won = res.got ? res.me === "attack" : res.me === "defend";
   const title = res.got ? { attack: S.youTook(res.cat), defend: S.youLost(res.cat), "": S.tookFrom(res.a, res.d) }[res.me]
     : { attack: S.notTaken, defend: S.youKept(res.cat), "": S.keeps(res.d) }[res.me];
-  return [won && big(res.got ? "🏆" : "🛡️"), el(`h2${won ? ".arRight" : ""}`, el("bdi", title)), map,
-    el("p", !v.land ? S.noLandText : res.me ? (res.got ? S.nowOwn : S.tilesOf)(v.land, v.of) : S.lookUp)];
+  return [won && big(res.got ? "🏆" : "🛡️"), el(`h2${won ? ".arRight" : ""}`, el("bdi", title)), el("p", el("bdi", res.score), res.tie && [el("br"), S.drawKeeps]), map,
+    el("p", !v.land ? S.noLandText : res.me ? (res.got ? S.nowOwn : S.tilesOf)(v.land, v.of) : S.lookUp), res.next && el("p", res.nextMe ? S.nextTurnYou : el("bdi", S.nextTurnOf(res.next)))];
 }
 
 function askScreen(v, send) {
