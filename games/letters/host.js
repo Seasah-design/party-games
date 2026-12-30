@@ -229,7 +229,7 @@ const game = {
         }),
       };
     }
-    if (st.phase === "summary") view.got = (st.last[id] || { total: 0 }).total;
+    if (st.phase === "summary") Object.assign(view, { got: (st.last[id] || { total: 0 }).total, cells: st.last[id] ? st.cats.map((cat, c) => ({ cat, ...st.last[id].cells[c] })) : [] });
     if (st.phase === "end") view.top = list.slice(0, 3).map((p) => [p.name, st.scores[p.id]]);
     return view;
   },

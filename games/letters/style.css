@@ -183,6 +183,12 @@
 .letSay { font-size: var(--t5); line-height: 1.45; overflow-wrap: anywhere; }
 .letSay.big { font-size: var(--t6); }
 .letSmall { color: var(--mute); font-size: var(--t3); }
+.letMine { display: grid; gap: 4px; width: 100%; }
+.letMine div { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) auto 2.4em; gap: 8px; align-items: baseline; text-align: start; }
+.letMine bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.letMine small { overflow: hidden; color: var(--mute); text-overflow: ellipsis; white-space: nowrap; }
+.letMine b { color: var(--green); text-align: end; }
+.letMine .zero b { color: var(--mute); }
 .letGot { font-size: var(--t8); line-height: 1.2; }
 .letMid .letGot { color: var(--green); font-weight: 800; }
 

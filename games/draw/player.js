@@ -112,7 +112,8 @@ const SCREENS = {
     el("div.word.center", view.word),
     el(view.ok ? "p.cheer" : "p.cheer.sad", view.text),
     view.ok && el("p.lead.center", S.guessedBy, " ", nameTag(view.guesser)),
-    view.lost && el("p.lead.center", S.bothLose),
+    el("p.lead.center", view.moved),
+    view.next && el("p.lead.center", S.nextTurn, " ", nameTag(view.next)),
     view.isDrawer && el("button.go.wide", { onclick: () => send({ t: "next" }) }, S.next),
   ],
 

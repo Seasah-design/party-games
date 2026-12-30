@@ -80,6 +80,7 @@
 .soBody h2 { font-size: var(--t6); }
 .soBody p { margin: 0; color: var(--mute); }
 .soEmoji { font: var(--t9)/1.2 var(--display); }
+.soGame p.soBad, .soPhone p.soBad { margin: 0; color: #ff9a8a; font-size: var(--t5); font-weight: 800; text-align: center; }
 .soPhone .soGold { color: var(--accent); font-weight: 800; }
 .soBuzzer { align-self: center; width: min(72vw, 280px); height: min(72vw, 280px); border: 10px solid #fff6e3; border-radius: 50%; background: var(--coral); color: #10181c; font: var(--t8) var(--display); touch-action: none; box-shadow: 0 12px 0 #b23f2e; }
 .soBuzzer:active { transform: translateY(8px); box-shadow: 0 4px 0 #b23f2e; }

@@ -19,7 +19,7 @@ const VIEWS = {
     : [say([S.turnOf, " ", who(v)], v.help ? S.getReady : S.otherTeam, v.next && S.youNext)]),
   play: (v) => [v.help ? say([S.help, " ", who(v)], catName(v.cat), v.cat.act ? S.lookAct : S.look) : say([S.turnOf, " ", who(v)], S.otherTeam),
     el("p.hbCount", `✓ ${v.right}`)],
-  review: (v, send) => [say(S.got(v.right), v.me && S.fixIt), wordList(v.words, v.marks, v.me && ((n) => send({ t: "fix", n }))),
+  review: (v, send) => [say(S.got(v.right), v.next && (v.nextMe ? S.nextYou : [S.nextIs, " ", el("bdi", v.next)]), v.me && S.fixIt), wordList(v.words, v.marks, v.me && ((n) => send({ t: "fix", n }))),
     v.me && el("button.go.huge.wide", { "data-main": true, onclick: () => send({ t: "next" }) }, S.done)],
   end: (v) => [say(v.place === 1 ? S.won : S.over, S.place(v.place), S.points(v.score))],
 };

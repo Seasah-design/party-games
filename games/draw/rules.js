@@ -160,7 +160,7 @@ function startTurn(team, drawer) {
   st.no++;
   Object.assign(st, {
     phase: "roll", drawer: drawer || chooseDrawer(), roll: st.roll || 6, word: "", note: "", twist: null, asked: false, slip: false,
-    pad: "", over: false, ok: null, text: "", extra: false, lost: false,
+    pad: "", over: false, ok: null, text: "", extra: false, lost: false, up: false,
   });
 }
 
@@ -169,23 +169,36 @@ function startTurn(team, drawer) {
 const isHome = (team) => st.teams[team].pos === st.length - 1;
 const onTheWay = () => st.players.filter((p) => !isHome(p.team) && !hasLeft(p.id));
 
-function nextTogether() {
+function drawsNext() {
   const last = st.players.findIndex((p) => p.id === st.drawer);
   const order = st.players.map((_, i) => st.players[(last + 1 + i) % st.players.length]);
-  const drawer = order.find((p) => isOnline(p.id)) || order[0];
+  return order.find((p) => isOnline(p.id)) || order[0];
+}
+
+function nextTogether() {
+  const drawer = drawsNext();
   const open = onTheWay();
   startTurn(open.includes(drawer) ? drawer.team : open[0].team, drawer.id);
 }
 
-function nextTurn() {
-  if (st.together) { nextTogether(); return; }
+/** The next team. Without the ones where nobody is connected, unless that goes for all of them. */
+function nextTeam() {
   const count = st.teams.length;
-  // Skip a team when nobody in it is connected, unless that goes for all of them.
   for (let i = 1; i <= count; i++) {
     const team = (st.turn + i) % count;
-    if (members(team).some((p) => isOnline(p.id))) { startTurn(team); return; }
+    if (members(team).some((p) => isOnline(p.id))) return team;
   }
-  startTurn((st.turn + 1) % count);
+  return (st.turn + 1) % count;
+}
+
+function nextTurn() {
+  if (st.together) nextTogether(); else startTurn(nextTeam());
+}
+
+/** For the result: who plays next, or "" when the game is over. */
+export function nextName() {
+  if (st.winner != null || (st.together && !onTheWay().length)) return "";
+  return st.together ? drawsNext().name : st.teams[nextTeam()].name;
 }
 
 function roll() {
@@ -293,7 +306,9 @@ function finish(guesserId) {
     play.win();
     if (st.solo && guesser.team !== st.turn) {
       const g = st.teams[guesser.team];
+      const was = g.pos;
       g.pos = Math.max(g.pos, Math.min(st.length - 2, g.pos + 1));
+      st.up = g.pos > was;
     }
     if (team.pos === st.length - 1) { if (!st.together) st.winner = st.turn; }
     else if (st.twist != null && team.pos < st.length - 2) { team.pos++; st.extra = true; }

@@ -69,6 +69,7 @@ const SCREENS = {
   collect: (v) => [points(v), el("div.letMid", tile(v.letter, ".letPhoneTile"), say(S.timeUp), small(S.lookUp))],
   review: (v, send) => review(v, send),
   summary: (v) => [points(v), el("div.letMid", small(S.yourRound), el("p.letGot", `+${v.got}`),
+    v.cells.length > 0 && el("div.letMine", v.cells.map((c) => el(c.pts ? "div" : "div.zero", el("small", el("bdi", c.cat)), el("bdi", c.a || "—"), el("small", S.why[c.v] || ""), el("b", `+${c.pts}`)))),
     small(S.yourTotal(v.score, v.rank, v.total)), small(v.paused ? S.pausedPhone : S.soonPhone))],
   end: (v) => [points(v), el("div.letMid", el("p.letSay.big", S.over), say(S.place(v.rank, v.total)),
     (v.top || []).map(([who, n], i) => small(["🥇", "🥈", "🥉"][i], " ", el("bdi", who), `: ${n}`)))],

@@ -44,6 +44,10 @@
 /* ---------- the big screen on an upright phone ---------- */
 @media (max-width: 599px) and (orientation: portrait) {
   [data-theme="imposter"] .host .stage { font-size: min(3rem, 13vw); }
+  [data-theme="imposter"] .host .answer { font-size: var(--t4); }
+  [data-theme="imposter"] .host .lead { font-size: var(--t3); }
+  .imOrder { gap: 5px; margin: 4px 0; }
+  .imOrder .chip { min-height: 28px; padding: 0 9px; border-width: 2px; font-size: var(--t2); }
   .bar { grid-template-columns: 5em 1fr 1.4em; gap: 8px; margin: .15rem 0; line-height: 1.4; }
   .bar i { height: 1.1rem; }
 }

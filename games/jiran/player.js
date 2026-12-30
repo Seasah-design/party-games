@@ -87,13 +87,13 @@ const SCREENS = {
   turn: playing,
   steal: playing,
   check: (v) => [el("h2", v.q),
-    el(`div.jiSay.jiGuess${v.guess.ok === null ? "" : v.guess.ok ? ".ok" : ".no"}`, el("p.jiSmall", el("bdi", v.name)), el("p.jiBig", v.guess.a ? el("bdi", v.guess.a) : S.timeUp, v.guess.ok === null ? "" : v.guess.ok ? " ✓" : " ✗")),
+    el(`div.jiSay.jiGuess${v.guess.ok === null ? "" : v.guess.ok ? ".ok" : ".no"}`, el("p.jiSmall", el("bdi", v.name)), el("p.jiBig", v.guess.a ? el("bdi", v.guess.a) : S.timeUp, v.guess.ok === null ? "" : v.guess.ok ? " ✓" : " ✗"), v.guess.out && el("p.jiSmall", v.guess.out)),
     pots(v), board(v)],
   show(v, send, again) {
     const closed = v.rows.some((r) => !r[2]), miss = v.missed[chosen];
     if (!miss) chosen = null;
     return [el("h2", v.q),
-      el("p.jiBig", v.gain.points ? [team(v.gain.side), " ", S.gain(v.gain.points, v.gain.stolen)] : S.noGain),
+      el("p.jiBig", v.gain.points ? [team(v.gain.side), " ", S.gain(v.gain.points, v.gain.stolen)] : S.noGain, v.gain.why && el("small.jiSmall", " ", v.gain.why)),
       board(v),
       v.source && el("p.jiSource", S.source(v.source)),
       v.leads && closed && v.missed.length > 0 && el("details.jiFix", { open: chosen !== null }, el("summary", S.unfair),

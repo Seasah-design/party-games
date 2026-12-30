@@ -124,12 +124,14 @@ function correct() {
   enter("result", RESULT);
 }
 
-function wrong() {
+/** `note`: why, for every screen. */
+function wrong(note = S.notCounted(nameOf(st.singer))) {
   st.out[sideOf(st.singer)] = true;
   st.singer = null;
   sounds.wrong();
   if (online().some((p) => !isOut(p.id))) enter("open", OPEN);
-  else enter("nobody", NOBODY);
+  else enter("nobody", NOBODY + 2000);
+  st.note = note;
 }
 
 const accusers = () => voters().filter((p) => st.cheat[p.id]).length;
@@ -137,9 +139,7 @@ const accusers = () => voters().filter((p) => st.cheat[p.id]).length;
 /** The song was someone else's: when half of the voters say so, the mic is free again at once. */
 function caught() {
   if (!accusers() || accusers() * 2 < voters().length) return false;
-  const note = S.thief(nameOf(st.singer));
-  wrong();
-  st.note = note;
+  wrong(S.thief(nameOf(st.singer)));
   return true;
 }
 
@@ -171,9 +171,7 @@ function buzz(id) {
 function sung() {
   st.sang = Date.now() - st.ends;
   if (st.sang < st.min * 1000) {
-    const note = S.tooShort(nameOf(st.singer), S.minSeconds(st.min));
-    wrong();
-    st.note = note;
+    wrong(S.tooShort(nameOf(st.singer), S.minSeconds(st.min)));
     return;
   }
   if (decide(!voters().length)) return;
@@ -198,7 +196,7 @@ function tick() {
     return;
   } else if (JUDGED.includes(st.phase)) {
     const gone = !live().some((p) => p.id === st.singer); // left the room with the mic
-    if (gone) { wrong(); api.refresh(); return; }
+    if (gone) { wrong(S.singerLeft(nameOf(st.singer))); api.refresh(); return; }
     if (caught()) { api.refresh(); return; } // a voter lost the connection
     if (st.phase === "singing") { if (ui.secs) ui.secs.textContent = clock(-left); return; }
     if (left <= 0) sounds.timeUp();
@@ -293,6 +291,7 @@ const game = {
         view.teams = S.teamNames.slice(0, st.teams).map((name, i) => ({ name, colour: COLOURS[i], who: members(i).map((p) => p.name) }));
       }
     }
+    if (["open", "nobody"].includes(phase) && st.note) view.note = st.note;
     if (phase === "countdown") view.ends = st.ends;
     if (phase === "singing") Object.assign(view, { since: st.ends, min: st.min });
     if (!st.sing) view.time = clock(st.time[sideOf(id)] || 0);
@@ -391,7 +390,7 @@ const STAGES = {
       el("button.huge", { onclick: () => { deal(live()); api.refresh(); } }, S.mixTeams),
       el("button.huge", { onclick: api.toLobby }, strings.common.toLobby))],
   countdown: () => [el("p.micRound", S.round(st.round)), bigWord(), ui.count = el("div.micCount", "3"), el("p.micHint", S.locked), ui.early = el("p.micEarly")],
-  open: () => [el("p.micRound", S.round(st.round)), bigWord(), el("div.micOpen", el("i.micIcon"), S.isOpen), bar(), st.note && el("p.micEarly", st.note), el("p.micHint", S.onlyNamed), ui.early = el("p.micEarly"),
+  open: () => [el("p.micRound", S.round(st.round)), bigWord(), el("div.micOpen", el("i.micIcon"), S.isOpen), bar(), st.note && el("p.micEarly", st.note, " ", S.freeAgain), !st.note && el("p.micHint", S.onlyNamed), ui.early = el("p.micEarly"),
     el("button", { onclick: () => { enter("nobody", NOBODY); api.refresh(); } }, S.skip)],
   buzzed: () => [smallWord(), el("i.micIcon.micWinner"), el("div.micName", singer()), singerTeam(), el("p.micSing", S.hostSing),
     ui.secs = el("div.micSecs"), bar(), votes()],
@@ -399,9 +398,9 @@ const STAGES = {
     ui.secs = el("div.micSecs", "0:00"), votes(),
     el("button", { onclick: () => { sung(); api.refresh(); } }, S.sungHost)],
   voting: () => [smallWord(), el("div.micName", singer()), singerTeam(), el("p.micSing", S.voteNow), ui.secs = el("div.micSecs"), bar(), votes()],
-  result: () => [smallWord(), el("div.micPlus", "+1 ", el("bdi", sideName(sideOf(st.singer)))),
+  result: () => [smallWord(), el("div.micPlus", "+1 ", el("bdi", sideName(sideOf(st.singer)))), el("p.micSing", S.itCounts, voters().length > 0 && ` ${S.byVotes(...tally())}`),
     st.sang > 0 && el("p.micSing", S.sangFor(clock(st.sang))), soon()],
-  nobody: () => [smallWord(), st.note && el("p.micEarly", st.note), el("p.micSing", S.nobody), soon()],
+  nobody: () => [smallWord(), st.note && el("p.micEarly", st.note), el("p.micSing", st.note ? S.noPoint : S.nobody), soon()],
   back: () => [el("div.micWordSmall", S.back), el("p.micHint", S.backText), bar()],
   end: () => {
     const [first, second, third] = ranked(), best = longest();

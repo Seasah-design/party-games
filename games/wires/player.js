@@ -64,7 +64,7 @@ function draw(v, api) {
       el("p.wrText", { role: "status" }, text(v, alone))),
     el("section.wrOwn", el("h4", S.yours), own),
     !v.hint && !alone && mates,
-    !acting && el("p.note.center", S.known),
+    !acting && v.phase !== "shown" && el("p.note.center", S.known),
     v.hint && shown !== null && bar(S.showIt, () => send({ t: "hint", at: shown })),
     alone && bar(S.cutAll(value, count), () => send({ t: "alone", v: value })),
     acting && !alone && target && bar(el("span", "✂️ ", S.cut(label(value)), " ", el("bdi", v.mates.find((m) => m.id === target.to).name)),
@@ -84,7 +84,8 @@ function title(v) {
 
 function text(v, alone) {
   if (v.phase === "hint") return v.hint ? S.pickHint : S.waitHints;
-  if (v.phase !== "play" && v.mine) return S.look;
+  if (v.phase === "aim") return v.asks.solo ? [S.alone, " ", label(v.asks.v)] : [S.isIt(v.asks.v), " (", el("bdi", v.asks.to), ")"];
+  if (v.phase === "shown") return [el(v.ok ? "b.wrOk" : "b.wrNo", v.said), v.next && [" ", v.meNext ? S.nowYou : [S.nextIs, " ", el("bdi", v.next)]]];
   if (!v.mine) return v.done ? S.done : S.watch;
   if (value === null || alone) return S.pickNumber;
   return S.pickWire(value);

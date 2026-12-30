@@ -202,6 +202,14 @@ function makeBoard() {
   if (st.set.tour) enter("how"); else nextTurn();
 }
 
+/** Who attacks after this duel, or null when the turns are over or the final decides. */
+function nextChallenger() {
+  const n = st.order.length, list = alive();
+  if (st.champ || list.length === 1 || (st.set.duels && st.duels >= st.set.duels)) return null;
+  const can = list.some(isOn) ? list.filter(isOn) : list;
+  return [...st.order, ...st.order].slice(st.turn % n + 1).find((id) => can.includes(id));
+}
+
 function nextTurn() {
   const n = st.order.length, list = alive();
   st.q = null;
@@ -466,7 +474,8 @@ const game = {
     }
     if (phase === "recap") {
       const { winner, loser, tiles } = st.result;
-      v.res = { got: tiles.length > 0, won: id === winner, lost: id === loser, w: nameOf(winner || st.defender), l: nameOf(loser), me: id === st.challenger ? "attack" : id === st.defender ? "defend" : "", a: nameOf(st.challenger), d: nameOf(st.defender), cat: face(duelCat()).name };
+      v.res = { got: tiles.length > 0, won: id === winner, lost: id === loser, w: nameOf(winner || st.defender), l: nameOf(loser), me: id === st.challenger ? "attack" : id === st.defender ? "defend" : "", a: nameOf(st.challenger), d: nameOf(st.defender), cat: face(duelCat()).name,
+        score: S.scoreLine(...duelists().flatMap((x) => [nameOf(x), pointsOf(x)])), tie: !winner, next: nextChallenger() && nameOf(nextChallenger()), nextMe: nextChallenger() === id };
     }
     if (phase === "end") Object.assign(v, { rank: ranking().indexOf(id) + 1, champ: champions().map(nameOf).join("، "), won: champions().includes(id), why: whyWon(), mind: id === bestMind() });
     return v;
@@ -697,7 +706,7 @@ function sayNow() {
     case "pick": return [el("b", el("bdi", S.picks(nameOf(st.challenger)))), st.champ ? S.picksText : st.set.final ? S.goalFinal : st.set.duels ? S.goal : S.goalAll];
     case "ready": return [el("b", st.champ ? S.speedTitle : S.allAnswer)];
     case "speed": return [el("b", el("bdi", S.picks(nameOf(st.speed.on)))), st.speed.extras ? S.extraTime : S.speedHint];
-    case "recap": return [el("b", el("bdi", S.scoreLine(...duelists().flatMap((x) => [nameOf(x), pointsOf(x)])))), !st.champ && st.duels === st.set.duels && alive().length > 1 ? (st.set.final ? S.lastFinal : S.last) : "", ...waiting()];
+    case "recap": return [el("b", el("bdi", S.scoreLine(...duelists().flatMap((x) => [nameOf(x), pointsOf(x)])))), !st.champ && st.duels === st.set.duels && alive().length > 1 ? (st.set.final ? S.lastFinal : S.last) : nextChallenger() ? el("bdi", S.nextTurnOf(nameOf(nextChallenger()))) : "", ...waiting()];
     case "show": if (!st.q.trial && st.q.n >= QUESTIONS && st.q.n < QUESTIONS + EXTRA && pointsOf(st.challenger) === pointsOf(st.defender)) return [el("b", S.tieBreak), ...waiting()];
       return waiting();
     case "ask": case "try": return [el("b", S.allAnswer)];

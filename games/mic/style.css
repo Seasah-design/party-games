@@ -189,6 +189,7 @@
 /* ---------- the big screen on an upright phone ---------- */
 @media (max-width: 599px) and (orientation: portrait) {
   .micStage { --u: min(1.6cqw, 1.1cqh); }
+  .micEarly { flex: none; min-height: 0; font-size: 15px; line-height: 1.4; }
   .micBoard { flex-wrap: wrap; gap: 5px; overflow: visible; padding: 6px; border-radius: 14px; }
   .micRow { flex: 1 1 40%; min-width: 0; max-width: none; min-height: 32px; padding: 0 8px; border-radius: 10px; font-size: var(--t2); }
   .micRow b { font-size: var(--t3); }

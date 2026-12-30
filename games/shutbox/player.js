@@ -59,10 +59,11 @@ function drawPicked() {
 const whatToShut = (v) => (v.dice.length > 1 ? S.whatToShut : S.whatToShutOne);
 
 function text(v) {
-  if (v.phase === "stuck") return S.stuck;
+  if (v.phase === "stuck") return [S.stuck(sum(v.dice), v.dice.length), v.next && (v.meNext ? S.nowYou : S.nextIs(v.next))].filter(Boolean).join(" ");
   if (v.phase === "boxed") return S.boxShut;
   if (v.phase === "rolling") return S.rolling;
-  if (!v.mine) return S.watch;
+  if (v.phase === "shutting") return !v.left ? S.boxShut : v.mine ? S.youShut(v.left) : S.shutting(v.name, v.left);
+  if (!v.mine) return v.meNext ? S.youNext : v.next ? S.after(v.next) : "";
   if (v.phase === "choose") return whatToShut(v);
   return v.dice.length ? S.again : v.open.length < 9 ? S.goOn : S.yourRoll;
 }
@@ -88,8 +89,8 @@ export default {
     ui.view = v;
     ui.api = api;
     ui.title.style.setProperty("--player", v.color);
-    ui.title.replaceChildren(...(v.mine ? [S.yourTurn] : [S.turnOf, " ", el("bdi", v.name)]));
-    const key = `${v.id} ${v.step}`;
+    ui.title.replaceChildren(...(v.mine ? [v.phase === "stuck" ? S.yourTurnOver : S.yourTurn] : [v.phase === "stuck" ? S.turnOver : S.turnOf, " ", el("bdi", v.name)]));
+    const key = `${v.id} ${v.step} ${v.next}`;
     if (key !== ui.key) {
       ui.key = key;
       ui.picked.clear();

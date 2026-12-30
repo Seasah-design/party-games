@@ -233,7 +233,7 @@ const game = {
     if (phase === "vote") { if (id in st.votes) view.voted = nameOf(st.votes[id]); else view.opts = others(); }
     if (phase === "verdict") {
       view.q = question();
-      view.res = { caught: st.res.caught, top: st.res.top ? nameOf(st.res.top) : null, last: st.res.last, pts: st.res.pts[id] || 0 };
+      view.res = { caught: st.res.caught, top: st.res.top ? nameOf(st.res.top) : null, last: st.res.last, pts: st.res.pts[id] || 0, faker: nameOf(st.faker) };
     }
     if (phase === "roundEnd") Object.assign(view, { faker: nameOf(st.faker), delta: st.delta[id] || 0 });
     if (phase === "final") view.rank = st.order.filter((x) => st.scores[x] > st.scores[id]).length + 1;
@@ -327,7 +327,9 @@ const STAGES = {
     const r = st.res;
     const text = r.caught ? S.caught(nameOf(st.faker))
       : (r.top ? S.innocent(nameOf(r.top)) : S.noAgreement) + S.escaped(nameOf(st.faker));
-    return [el("h2", text), typeLine(), el("div.fhPrompt", question()), el("h3.fhGold", S.oddWas(odd())), answers(),
+    const right = Object.keys(r.pts).filter((id) => id !== st.faker);
+    const gains = r.caught ? S.whyCaught(CAUGHT) : [S.whyEscaped(SURVIVED), right.length && S.whySuspect(right.map(nameOf).join("، "), MISSED)].filter(Boolean).join(" · ");
+    return [el("h2", text), el("h3", el("bdi", gains)), typeLine(), el("div.fhPrompt", question()), el("h3.fhGold", S.oddWas(odd())), answers(),
       !r.tally.length && el("h3", S.noVotes), !r.last && el("h3", S.nextTask(r.k + 2))];
   },
   roundEnd: () => {

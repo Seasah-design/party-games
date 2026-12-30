@@ -22,9 +22,16 @@ const hasLeft = (id) => !host.players().some((p) => p.id === id && !p.left);
 const TIMED = {
   rolling: [ROLL_TIME, rules.settle],
   shutting: [900, rules.afterShut],
-  stuck: [3200, (st) => rules.nextTurn(st, isOnline)],
+  stuck: [4500, (st) => rules.nextTurn(st, isOnline)],
   boxed: [4500, rules.finish],
 };
+
+/** Who plays after this one, or null when nobody else can. */
+function upNext(st) {
+  if (["boxed", "result"].includes(st.phase) || !rules.active(st).length) return null;
+  const id = rules.nextUp(st, isOnline);
+  return id === st.current ? null : rules.player(st, id);
+}
 
 const keyOf = (st) => `${st.id} ${st.step}`;
 
@@ -65,10 +72,11 @@ const game = {
   // No hints: it hears whether something can be shut, never what.
   viewFor(id) {
     const st = game.state;
-    const me = rules.player(st, id), now = rules.player(st, st.current), mine = me === now;
+    const me = rules.player(st, id), now = rules.player(st, st.current), mine = me === now, next = upNext(st);
     return {
       id: st.id, step: st.step, phase: st.phase, mine, name: now.name, color: now.color, myColor: me.color,
       open: me.open, dice: st.phase === "rolling" && !mine ? [] : st.dice, out: me.left,
+      next: next && next.name, meNext: !!next && next === me, left: now.open.length,
       winner: st.winner && rules.player(st, st.winner).name, won: st.winner === id,
     };
   },
@@ -116,7 +124,7 @@ function draw(st) {
     ui.stage.replaceChildren(ui.box.node);
   }
 
-  ui.title.replaceChildren(over ? S.winner : S.turnOf, " ", name);
+  ui.title.replaceChildren(over ? S.winner : st.phase === "stuck" ? S.turnOver : S.turnOf, " ", name);
   ui.status.textContent = over ? (shut ? S.boxShut : S.othersLeft) : status(st, now);
   ui.box.update({
     key: keyOf(st), dice: st.dice, phase: st.phase,
@@ -141,7 +149,9 @@ function draw(st) {
 function status(st, now) {
   if (["roll", "choose"].includes(st.phase) && !isOnline(now.id)) return S.offline;
   if (st.phase === "roll") return rules.diceCount(now.open) === 1 ? S.waitRollOne : S.waitRoll;
-  return { rolling: S.rolling, choose: S.choosing, shutting: S.shutting, stuck: S.stuck, boxed: S.boxShut }[st.phase];
+  if (st.phase === "stuck") return [S.stuck(rules.sum(st.dice), st.dice.length), upNext(st) && S.nextIs(upNext(st).name)].filter(Boolean).join(" ");
+  if (st.phase === "shutting" && now.open.length) return S.shutting(now.name, now.open.length);
+  return { rolling: S.rolling, choose: S.choosing, shutting: S.boxShut, boxed: S.boxShut }[st.phase];
 }
 
 const row = (p, marked) => el(`div.sbRow${marked ? ".on" : ""}${p.left ? ".out" : isOnline(p.id) ? "" : ".off"}`, { style: `--c:${p.color}` },

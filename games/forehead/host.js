@@ -57,6 +57,11 @@ function nextTurn() {
   Object.assign(st, { phase: "ready", offer: offer(st.recent), cat: null, words: [], marks: [], ends: 0, away: 0 });
 }
 
+/** Who guesses after this turn, or undefined after the last one. */
+const nextGuesser = () => st.turns.slice(st.turn + 1).find((id) => live().some((p) => p.id === id));
+/** Who gets the points of this turn. */
+const earner = () => (st.teams ? S.teams[sideOf(guesser())].name : nameOf(guesser()));
+
 function play(cat) {
   const starts = Date.now() + PUT;
   st.recent.push(cat);
@@ -161,7 +166,7 @@ const game = {
     v.cat = about(st.cat);
     // While it runs, the words go to the phone on the forehead only.
     if (st.phase === "play") return me ? { ...v, words: st.words, marks: st.marks, starts: st.starts, ends: st.ends } : v;
-    return { ...v, words: st.words.slice(0, st.marks.length), marks: st.marks };
+    return { ...v, words: st.words.slice(0, st.marks.length), marks: st.marks, next: nextGuesser() && nameOf(nextGuesser()), nextMe: nextGuesser() === id };
   },
 
   save: () => st,
@@ -208,7 +213,9 @@ const STAGES = {
   play: () => [el("h2", S.lookAt, " ", el("bdi", nameOf(guesser()))), ui.clock,
     el("p.hbLine", el("b", catName(about(st.cat)))), el("p.hbLine", about(st.cat).act ? S.actRule : S.talkRule),
     el("p.hbCount", `✓ ${rightNow()}`)],
-  review: () => [el("h2", el("bdi", nameOf(guesser()))), el("h1.hbName", S.got(rightNow())), wordList(st.words, st.marks)],
+  review: () => [el("h2", S.timeUp, " ", el("bdi", nameOf(guesser())), ":"), el("h1.hbName", S.got(rightNow())),
+    el("p.hbLine", [rightNow() > 0 && el("bdi", S.pointsTo(rightNow(), earner())), nextGuesser() && el("span", S.nextIs, " ", el("bdi", nameOf(nextGuesser())))].filter(Boolean).flatMap((x, i) => (i ? [" · ", x] : [x]))),
+    wordList(st.words, st.marks)],
   end: () => {
     const [first, second] = sides();
     return [el("h1.hbName", first.score === second.score ? S.tie : S.winner(first.ids.length > 1 || st.teams ? S.teams[first.team].name : nameOf(first.ids[0]))),
