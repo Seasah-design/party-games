@@ -27,8 +27,17 @@ class Page extends WebView {
         + "  if (tag) { watch.disconnect(); tag.content = 'width=1280'; }"
         + "}).observe(document, { childList: true, subtree: true });";
 
+    // The host's own phone. The way back to the site's menu leads nowhere here, the host is where the big screen is,
+    // and leaves with the app's own button. Not in frames: the secret game's page needs its button to go back.
+    private static final String ON_PHONE =
+        "if (window === top) addEventListener('DOMContentLoaded', () => {"
+        + "  const s = document.createElement('style');"
+        + "  s.textContent = '.top a[href^=\\'index.html\\'], .farCheck, .phone > .top > button:last-child { display: none !important; }';"
+        + "  document.head.append(s);"
+        + "});";
+
     @SuppressLint("SetJavaScriptEnabled")
-    Page(Context context, boolean onTv) {
+    Page(Context context, boolean isBig, boolean onTv) {
         super(context);
         setBackgroundColor(context.getColor(R.color.night));
         WebSettings s = getSettings();
@@ -42,7 +51,7 @@ class Page extends WebView {
         // Android may otherwise stop the page's process first when another app needs memory.
         setRendererPriorityPolicy(RENDERER_PRIORITY_IMPORTANT, false);
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(this, onTv ? AT_START + ON_TV : AT_START, Collections.singleton(Pages.ORIGIN));
+            WebViewCompat.addDocumentStartJavaScript(this, AT_START + (!isBig ? ON_PHONE : onTv ? ON_TV : ""), Collections.singleton(Pages.ORIGIN));
         }
     }
 
